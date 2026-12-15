@@ -88,8 +88,8 @@ func _OnDamaged(_damage: int) -> void:
 	_UpdateVisibility()
 
 
-func _OnStateChanged(_previousState: UnitFSM.State, currentState: UnitFSM.State) -> void:
-	if currentState == UnitFSM.State.DIE:
+func _OnStateChanged(_previousState: BaseState, currentState: BaseState) -> void:
+	if currentState is DieState:
 		_damageTimeLeft = 0.0
 		_isSelected = false
 		set_process(false)
@@ -111,6 +111,6 @@ func _UpdateVisibility() -> void:
 		return
 
 	visible = (
-		_unit.maxHp > 0 and _unit.currentHp > 0 and _fsm.currentState != UnitFSM.State.DIE
+		_unit.maxHp > 0 and _unit.currentHp > 0 and _fsm.GetStateId() != UnitFSM.State.DIE
 		and (_isSelected or _damageTimeLeft > 0.0)
 	)

@@ -143,7 +143,7 @@ func _UpdateAttackerCombat(attacker: Unit) -> void:
 		ResetAttackTick(attacker.unitId)
 		return
 
-	if attacker.fsm == null or attacker.fsm.currentState != UnitFSM.State.ATTACK:
+	if attacker.fsm == null or attacker.fsm.GetStateId() != UnitFSM.State.ATTACK:
 		ResetAttackTick(attacker.unitId)
 		return
 
