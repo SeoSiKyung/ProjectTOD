@@ -1,5 +1,7 @@
 extends VBoxContainer
 
+signal MapChanged
+
 const DefenseMapData = preload("res://editor/defense/DefenseMapData.gd")
 const DefenseSpawnPointData = DefenseMapData.DefenseSpawnPointData
 const MARKER_RADIUS: float = 18.0
@@ -60,6 +62,29 @@ func _ready() -> void:
 	_OnViewResized()
 
 
+func GetMapData() -> DefenseMapData:
+	return _data
+
+
+func GetMapSize() -> Vector2:
+	return _mapSize
+
+
+func FinishEditing() -> void:
+	_CancelDrag()
+	var focus: Control = get_viewport().gui_get_focus_owner()
+	if focus is LineEdit and is_ancestor_of(focus):
+		focus.release_focus()
+
+
+func SetMapData(data: DefenseMapData) -> void:
+	FinishEditing()
+	_data = data
+	_RefreshList()
+	_Select(null)
+	FitMap()
+
+
 func _OnViewResized() -> void:
 	if _view.size.x <= 0 or _view.size.y <= 0:
 		return
@@ -116,6 +141,8 @@ func _OnMapInput(event: InputEvent) -> void:
 				if _dragButton == MOUSE_BUTTON_LEFT:
 					_MovePoint(event.position)
 					_UpdateListEntry()
+					if _selected.position != _originalPosition:
+						MapChanged.emit()
 				_EndDrag()
 				_UpdatePointer(event.position)
 			return
@@ -232,6 +259,7 @@ func _OnLeftPressed(point: Vector2) -> void:
 		_data.spawnPoints.append(spawn)
 		_RefreshList()
 		_Select(spawn)
+		MapChanged.emit()
 		return
 
 	_Select(_HitTest(point))
@@ -298,6 +326,7 @@ func _DeleteSelected() -> void:
 	_data.spawnPoints.erase(_selected)
 	_RefreshList()
 	_Select(null)
+	MapChanged.emit()
 
 
 func _OnListSelected(index: int) -> void:
@@ -355,8 +384,12 @@ func _ApplyFields() -> void:
 		_hint.text = error
 		_ShowFields()
 		return
-	_selected.key = _key.text.to_int()
-	_selected.position = Vector2(_x.text.to_int(), _y.text.to_int())
+	var key: int = _key.text.to_int()
+	var position: Vector2 = Vector2(_x.text.to_int(), _y.text.to_int())
+	if _selected.key != key or _selected.position != position:
+		_selected.key = key
+		_selected.position = position
+		MapChanged.emit()
 	_UpdateListEntry()
 	_ShowFields()
 	_hint.text = "드래그로 이동 · Delete로 삭제"
