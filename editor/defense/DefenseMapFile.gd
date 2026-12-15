@@ -2,7 +2,7 @@ extends RefCounted
 
 const DefenseMapData = preload("res://editor/defense/DefenseMapData.gd")
 const FILE_NAME: String = "map.json"
-const FORMAT_VERSION: int = 1
+const FORMAT_VERSION: int = 2
 const MAP_ID: String = "2"
 
 var errorMessage: String = ""
@@ -21,10 +21,19 @@ static func Encode(data: DefenseMapData) -> String:
 			"x": int(point.position.x),
 			"y": int(point.position.y),
 		})
+	var waves: Array[Dictionary] = []
+	for wave: DefenseSpawnData in data.waves:
+		waves.append({
+			"spawnTimeMs": wave.spawnTimeMs,
+			"spawnPointKey": str(wave.spawnPointKey),
+			"characterKey": str(wave.characterKey),
+			"count": wave.count,
+		})
 	return JSON.stringify({
 		"formatVersion": FORMAT_VERSION,
 		"mapId": MAP_ID,
 		"spawnPoints": points,
+		"waves": waves,
 	}, "\t", false) + "\n"
 
 
@@ -52,8 +61,9 @@ func _ReadFile(path: String) -> DefenseMapData:
 		errorMessage = "맵 데이터는 JSON 객체여야 합니다."
 		return null
 	var document: Dictionary = json.data
-	if not _IsInteger(document.get("formatVersion")) or document.formatVersion != FORMAT_VERSION:
-		errorMessage = "지원하지 않는 저장 형식입니다. 버전 1만 열 수 있습니다."
+	if not _IsInteger(document.get("formatVersion")) \
+			or (document.formatVersion != 1 and document.formatVersion != FORMAT_VERSION):
+		errorMessage = "저장 형식 버전 1과 2만 열 수 있습니다."
 		return null
 	if not document.get("mapId") is String or document.mapId != MAP_ID:
 		errorMessage = "내장 맵 ID 2만 지원합니다."
@@ -79,7 +89,47 @@ func _ReadFile(path: String) -> DefenseMapData:
 			return null
 		keys[key] = true
 		data.spawnPoints.append(DefenseMapData.DefenseSpawnPointData.new(key, Vector2(entry.x, entry.y)))
+	if document.formatVersion == FORMAT_VERSION and not _ReadWaves(document.get("waves"), contents, keys, data):
+		return null
 	return data
+
+
+func _ReadWaves(entries: Variant, contents: String, keys: Dictionary[int, bool], data: DefenseMapData) -> bool:
+	if not entries is Array:
+		errorMessage = "웨이브 목록이 없거나 형식이 잘못되었습니다."
+		return false
+	# JSON의 숫자는 float로 읽힌다. 원래 타입은 유지해 검사하고 두 정수 필드의
+	# 자릿수는 원문에서 별도로 보존해 64비트 정밀도 손실을 피한다.
+	var pattern: RegEx = RegEx.create_from_string(r'("(?:spawnTimeMs|count)"\s*:\s*)([0-9]+)(?:\.0+)?(?=\s*[,}])')
+	var exact: Dictionary = JSON.parse_string(pattern.sub(contents, '$1"$2"', true))
+	var total: int = 0
+	for i: int in entries.size():
+		var entry: Variant = entries[i]
+		if not entry is Dictionary or not _IsKey(entry.get("spawnPointKey")) or not _IsKey(entry.get("characterKey")):
+			errorMessage = "%d번째 웨이브의 Key 형식이 잘못되었습니다." % (i + 1)
+			return false
+		var pointKey: int = entry.spawnPointKey.to_int()
+		var enemyKey: int = entry.characterKey.to_int()
+		if not keys.has(pointKey):
+			errorMessage = "%d번째 웨이브의 스폰 위치 %d가 없습니다." % [i + 1, pointKey]
+			return false
+		var enemy: CharacterData = GameDataManager.GetCharacterData(enemyKey)
+		if enemy == null or enemy.characterType != CharacterType.ENEMY:
+			errorMessage = "%d번째 웨이브의 몬스터 Key %d가 유효하지 않습니다." % [i + 1, enemyKey]
+			return false
+		var raw: Dictionary = exact.waves[i]
+		if not _IsInteger(entry.get("spawnTimeMs")) or not _IsKey(raw.get("spawnTimeMs")) \
+				or not _IsInteger(entry.get("count")) or not _IsKey(raw.get("count")):
+			errorMessage = "%d번째 웨이브의 등장 시간 또는 수량이 잘못되었습니다." % (i + 1)
+			return false
+		var count: int = raw.count.to_int()
+		if not DefenseMapData.CanAddCount(total, count):
+			errorMessage = "%d번째 웨이브 수량 또는 전체 수량이 허용 범위를 벗어났습니다." % (i + 1)
+			return false
+		total += count
+		data.waves.append(DefenseSpawnData.new(raw.spawnTimeMs.to_int(), pointKey, enemyKey, count))
+	data.SortWaves()
+	return true
 
 
 func _IsInteger(value: Variant) -> bool:
@@ -87,10 +137,7 @@ func _IsInteger(value: Variant) -> bool:
 
 
 func _IsKey(value: Variant) -> bool:
-	if not value is String or not value.is_valid_int() or value.begins_with("-") or value.begins_with("+"):
-		return false
-	var limit: String = str(DefenseMapData.MAX_KEY)
-	return value.length() < limit.length() or (value.length() == limit.length() and value <= limit)
+	return value is String and DefenseMapData.IsUnsignedInteger(value)
 
 
 func Write(folder: String, data: DefenseMapData) -> bool:

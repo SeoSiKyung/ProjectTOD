@@ -1,0 +1,200 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://editor/defense/WavePanel.gd" id="1_wave"]
+[ext_resource type="Script" path="res://ui/common/parchment/ParchmentPanel.gd" id="2_panel"]
+[ext_resource type="PackedScene" path="res://ui/common/buttons/BasicButton.tscn" id="3_button"]
+[ext_resource type="Theme" path="res://editor/EditorDialogTheme.tres" id="4_dialog"]
+
+[sub_resource type="StyleBoxFlat" id="Field"]
+bg_color = Color(1, 0.91, 0.69, 0.57)
+border_width_bottom = 2
+border_color = Color(0.36, 0.2, 0.09, 0.6)
+content_margin_left = 14.0
+content_margin_right = 14.0
+content_margin_top = 8.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="Selected"]
+bg_color = Color(0.36, 0.19, 0.075, 1)
+
+[sub_resource type="StyleBoxFlat" id="Title"]
+bg_color = Color(0.4, 0.22, 0.08, 0.18)
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+
+[node name="Waves" type="VBoxContainer"]
+script = ExtResource("1_wave")
+
+[node name="Paper" type="Container" parent="."]
+layout_mode = 2
+script = ExtResource("2_panel")
+contentMarginLeft = 26
+contentMarginRight = 26
+
+[node name="Column" type="VBoxContainer" parent="Paper"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Bar" type="HBoxContainer" parent="Paper/Column"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Toggle" parent="Paper/Column/Bar" instance=ExtResource("3_button")]
+layout_mode = 2
+custom_minimum_size = Vector2(164, 46)
+textKey = "웨이브 접기"
+maxFontSize = 20
+horizontalPadding = 12.0
+
+[node name="Summary" type="Label" parent="Paper/Column/Bar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ParchmentTitleLabel"
+theme_override_font_sizes/font_size = 21
+
+[node name="Filter" type="OptionButton" parent="Paper/Column/Bar"]
+custom_minimum_size = Vector2(315, 0)
+layout_mode = 2
+theme_override_styles/normal = SubResource("Field")
+theme_override_colors/font_color = Color(0.20, 0.10, 0.035, 1)
+theme_override_font_sizes/font_size = 21
+theme_override_styles/hover = SubResource("Field")
+theme_override_styles/pressed = SubResource("Field")
+theme_override_colors/font_hover_color = Color(0.34, 0.16, 0.03, 1)
+theme_override_colors/font_pressed_color = Color(0.34, 0.16, 0.03, 1)
+theme_override_colors/font_focus_color = Color(0.20, 0.10, 0.035, 1)
+fit_to_longest_item = false
+
+[node name="Add" parent="Paper/Column/Bar" instance=ExtResource("3_button")]
+layout_mode = 2
+custom_minimum_size = Vector2(124, 46)
+textKey = "+  추가"
+maxFontSize = 20
+horizontalPadding = 12.0
+
+[node name="Edit" parent="Paper/Column/Bar" instance=ExtResource("3_button")]
+layout_mode = 2
+custom_minimum_size = Vector2(104, 46)
+textKey = "수정"
+maxFontSize = 20
+horizontalPadding = 12.0
+
+[node name="Duplicate" parent="Paper/Column/Bar" instance=ExtResource("3_button")]
+layout_mode = 2
+custom_minimum_size = Vector2(104, 46)
+textKey = "복제"
+maxFontSize = 20
+horizontalPadding = 12.0
+
+[node name="Delete" parent="Paper/Column/Bar" instance=ExtResource("3_button")]
+layout_mode = 2
+custom_minimum_size = Vector2(104, 46)
+textKey = "삭제"
+maxFontSize = 20
+horizontalPadding = 12.0
+
+[node name="List" type="Tree" parent="Paper/Column"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 222)
+columns = 4
+column_titles_visible = true
+hide_root = true
+select_mode = 1
+theme_override_styles/panel = SubResource("Field")
+theme_override_styles/selected = SubResource("Selected")
+theme_override_styles/selected_focus = SubResource("Selected")
+theme_override_styles/hovered_selected = SubResource("Selected")
+theme_override_styles/hovered_selected_focus = SubResource("Selected")
+theme_override_styles/title_button_normal = SubResource("Title")
+theme_override_styles/title_button_hover = SubResource("Title")
+theme_override_styles/title_button_pressed = SubResource("Title")
+theme_override_colors/font_color = Color(0.2, 0.10, 0.03, 1)
+theme_override_colors/font_selected_color = Color(1, 0.94, 0.78, 1)
+theme_override_colors/title_button_color = Color(0.23, 0.11, 0.04, 1)
+theme_override_constants/v_separation = 6
+theme_override_font_sizes/font_size = 20
+
+[node name="Dialog" type="ConfirmationDialog" parent="."]
+theme = ExtResource("4_dialog")
+dialog_hide_on_ok = false
+ok_button_text = "적용"
+cancel_button_text = "취소"
+
+[node name="Form" type="VBoxContainer" parent="Dialog"]
+theme_override_constants/separation = 14
+
+[node name="Fields" type="GridContainer" parent="Dialog/Form"]
+layout_mode = 2
+columns = 2
+theme_override_constants/h_separation = 36
+theme_override_constants/v_separation = 14
+
+[node name="TimeLabel" type="Label" parent="Dialog/Form/Fields"]
+layout_mode = 2
+text = "등장 시간 (초)"
+
+[node name="Time" type="LineEdit" parent="Dialog/Form/Fields"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(320, 46)
+theme_override_styles/normal = SubResource("Field")
+theme_override_colors/font_color = Color(0.20, 0.10, 0.035, 1)
+theme_override_font_sizes/font_size = 21
+theme_override_colors/caret_color = Color(0.19, 0.1, 0.04, 1)
+select_all_on_focus = true
+
+[node name="PointLabel" type="Label" parent="Dialog/Form/Fields"]
+layout_mode = 2
+text = "스폰 위치"
+
+[node name="Point" type="OptionButton" parent="Dialog/Form/Fields"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(320, 46)
+theme_override_styles/normal = SubResource("Field")
+theme_override_colors/font_color = Color(0.20, 0.10, 0.035, 1)
+theme_override_font_sizes/font_size = 21
+theme_override_styles/hover = SubResource("Field")
+theme_override_styles/pressed = SubResource("Field")
+theme_override_colors/font_hover_color = Color(0.34, 0.16, 0.03, 1)
+theme_override_colors/font_pressed_color = Color(0.34, 0.16, 0.03, 1)
+theme_override_colors/font_focus_color = Color(0.20, 0.10, 0.035, 1)
+fit_to_longest_item = false
+
+[node name="EnemyLabel" type="Label" parent="Dialog/Form/Fields"]
+layout_mode = 2
+text = "몬스터"
+
+[node name="Enemy" type="OptionButton" parent="Dialog/Form/Fields"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(320, 46)
+theme_override_styles/normal = SubResource("Field")
+theme_override_colors/font_color = Color(0.20, 0.10, 0.035, 1)
+theme_override_font_sizes/font_size = 21
+theme_override_styles/hover = SubResource("Field")
+theme_override_styles/pressed = SubResource("Field")
+theme_override_colors/font_hover_color = Color(0.34, 0.16, 0.03, 1)
+theme_override_colors/font_pressed_color = Color(0.34, 0.16, 0.03, 1)
+theme_override_colors/font_focus_color = Color(0.20, 0.10, 0.035, 1)
+fit_to_longest_item = false
+
+[node name="CountLabel" type="Label" parent="Dialog/Form/Fields"]
+layout_mode = 2
+text = "수량"
+
+[node name="Count" type="LineEdit" parent="Dialog/Form/Fields"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(320, 46)
+theme_override_styles/normal = SubResource("Field")
+theme_override_colors/font_color = Color(0.20, 0.10, 0.035, 1)
+theme_override_font_sizes/font_size = 21
+theme_override_colors/caret_color = Color(0.19, 0.1, 0.04, 1)
+select_all_on_focus = true
+
+[node name="Hint" type="Label" parent="Dialog/Form"]
+layout_mode = 2
+custom_minimum_size = Vector2(500, 48)
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.41, 0.115, 0.04, 1)

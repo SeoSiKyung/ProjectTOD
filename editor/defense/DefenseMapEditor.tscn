@@ -4,6 +4,8 @@
 [ext_resource type="Texture2D" path="res://maps/2.png" id="2_map"]
 [ext_resource type="Script" path="res://ui/common/parchment/ParchmentPanel.gd" id="3_panel"]
 [ext_resource type="PackedScene" path="res://ui/common/buttons/BasicButton.tscn" id="4_button"]
+[ext_resource type="PackedScene" path="res://editor/defense/WavePanel.tscn" id="5_wave"]
+[ext_resource type="Theme" path="res://editor/EditorDialogTheme.tres" id="6_dialog"]
 
 [sub_resource type="StyleBoxFlat" id="Field"]
 bg_color = Color(1, 0.91, 0.69, 0.57)
@@ -26,22 +28,36 @@ layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 0
 
-[node name="MapView" type="ColorRect" parent="Workspace"]
+[node name="Canvas" type="VBoxContainer" parent="Workspace"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="MapView" type="ColorRect" parent="Workspace/Canvas"]
+layout_mode = 2
+size_flags_vertical = 3
 clip_contents = true
 color = Color(0.19, 0.13, 0.085, 1)
 
-[node name="WorldMap" type="Sprite2D" parent="Workspace/MapView"]
+[node name="WorldMap" type="Sprite2D" parent="Workspace/Canvas/MapView"]
 texture = ExtResource("2_map")
 centered = false
 
-[node name="Markers" type="Control" parent="Workspace/MapView"]
+[node name="Markers" type="Control" parent="Workspace/Canvas/MapView"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
+
+[node name="Waves" parent="Workspace/Canvas" instance=ExtResource("5_wave")]
+layout_mode = 2
+
+[node name="DeletePoint" type="ConfirmationDialog" parent="."]
+theme = ExtResource("6_dialog")
+title = "스폰 위치 삭제"
+ok_button_text = "함께 삭제"
+cancel_button_text = "취소"
 
 [node name="Inspector" type="Container" parent="Workspace"]
 custom_minimum_size = Vector2(360, 0)

@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://editor/defense/DefenseMapEditor.tscn" id="3_defense"]
 [ext_resource type="PackedScene" path="res://ui/common/buttons/BasicButton.tscn" id="4_button"]
 [ext_resource type="Script" path="res://editor/Editor.gd" id="5_editor"]
-[ext_resource type="Texture2D" path="res://assets/picture/ui/parchment/common/texture.png" id="6_paper"]
+[ext_resource type="Theme" path="res://editor/EditorDialogTheme.tres" id="6_dialog"]
 
 [sub_resource type="StyleBoxFlat" id="MenuPaper"]
 bg_color = Color(0.94, 0.8, 0.58, 1)
@@ -21,38 +21,6 @@ content_margin_bottom = 10.0
 
 [sub_resource type="StyleBoxFlat" id="MenuHover"]
 bg_color = Color(0.36, 0.19, 0.075, 1)
-
-[sub_resource type="StyleBoxTexture" id="Paper"]
-texture = ExtResource("6_paper")
-content_margin_left = 20.0
-content_margin_right = 20.0
-content_margin_top = 18.0
-content_margin_bottom = 18.0
-
-[sub_resource type="StyleBoxFlat" id="Frame"]
-bg_color = Color(0.25, 0.14, 0.07, 1)
-expand_margin_left = 5.0
-expand_margin_right = 5.0
-expand_margin_top = 36.0
-expand_margin_bottom = 5.0
-
-[sub_resource type="StyleBoxFlat" id="DialogButton"]
-bg_color = Color(0.33, 0.17, 0.07, 1)
-content_margin_left = 14.0
-content_margin_right = 14.0
-content_margin_top = 7.0
-content_margin_bottom = 7.0
-
-[sub_resource type="Theme" id="DialogTheme"]
-AcceptDialog/styles/panel = SubResource("Paper")
-Window/styles/embedded_border = SubResource("Frame")
-Window/styles/embedded_unfocused_border = SubResource("Frame")
-Window/constants/title_height = 36
-Window/constants/close_v_offset = 27
-Label/colors/font_color = Color(0.19, 0.1, 0.04, 1)
-Button/styles/normal = SubResource("DialogButton")
-Button/styles/hover = SubResource("MenuHover")
-Button/styles/pressed = SubResource("DialogButton")
 
 [node name="Editor" type="VBoxContainer"]
 anchors_preset = 15
@@ -131,26 +99,26 @@ theme_override_constants/v_separation = 16
 theme_override_font_sizes/font_size = 20
 
 [node name="Folder" type="FileDialog" parent="."]
-theme = SubResource("DialogTheme")
+theme = ExtResource("6_dialog")
 file_mode = 2
 access = 2
 size = Vector2i(940, 640)
 
 [node name="Unsaved" type="ConfirmationDialog" parent="."]
-theme = SubResource("DialogTheme")
+theme = ExtResource("6_dialog")
 title = "미저장 변경사항"
 dialog_text = "현재 맵의 변경사항을 저장하시겠습니까?"
 ok_button_text = "저장"
 cancel_button_text = "취소"
 
 [node name="Overwrite" type="ConfirmationDialog" parent="."]
-theme = SubResource("DialogTheme")
+theme = ExtResource("6_dialog")
 title = "기존 맵 덮어쓰기"
 ok_button_text = "덮어쓰기"
 cancel_button_text = "취소"
 
 [node name="Message" type="AcceptDialog" parent="."]
-theme = SubResource("DialogTheme")
+theme = ExtResource("6_dialog")
 title = "디펜스 맵"
 ok_button_text = "확인"
 

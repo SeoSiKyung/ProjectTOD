@@ -3,14 +3,17 @@ extends VBoxContainer
 signal MapChanged
 
 const DefenseMapData = preload("res://editor/defense/DefenseMapData.gd")
+const WavePanel = preload("res://editor/defense/WavePanel.gd")
 const DefenseSpawnPointData = DefenseMapData.DefenseSpawnPointData
 const MARKER_RADIUS: float = 18.0
 const ZOOM_STEP: float = 1.25
 const MAX_ZOOM: float = 4.0
 
-@onready var _view: ColorRect = $Workspace/MapView
-@onready var _map: Sprite2D = $Workspace/MapView/WorldMap
-@onready var _markers: Control = $Workspace/MapView/Markers
+@onready var _view: ColorRect = $Workspace/Canvas/MapView
+@onready var _map: Sprite2D = $Workspace/Canvas/MapView/WorldMap
+@onready var _markers: Control = $Workspace/Canvas/MapView/Markers
+@onready var _waves: WavePanel = $Workspace/Canvas/Waves
+@onready var _deletePoint: ConfirmationDialog = $DeletePoint
 @onready var _list: ItemList = $Workspace/Inspector/Column/List
 @onready var _add: BasicButton = $Workspace/Inspector/Column/Add
 @onready var _delete: BasicButton = $Workspace/Inspector/Column/Delete
@@ -40,6 +43,14 @@ var _originalPosition: Vector2
 func _ready() -> void:
 	_mapSize = _map.texture.get_size()
 	_data.ReadSpawnPoints(preload("res://scene/DefenseScene.tscn"))
+	for wave: DefenseSpawnData in GameDataManager.GetDefenseSpawnData(1):
+		_data.waves.append(DefenseSpawnData.new(
+			wave.spawnTimeMs, wave.spawnPointKey, wave.characterKey, wave.count
+		))
+	_waves.SetData(_data)
+	_waves.PointSelected.connect(_OnWavePointSelected)
+	_waves.WavesChanged.connect(MapChanged.emit)
+	_deletePoint.confirmed.connect(_RemovePoint)
 	_markers.draw.connect(_DrawMarkers)
 	_list.item_selected.connect(_OnListSelected)
 	_add.pressed.connect(_ToggleAdd)
@@ -62,6 +73,10 @@ func _ready() -> void:
 	_OnViewResized()
 
 
+func IsDialogVisible() -> bool:
+	return _waves.IsEditing() or _deletePoint.visible
+
+
 func GetMapData() -> DefenseMapData:
 	return _data
 
@@ -80,6 +95,7 @@ func FinishEditing() -> void:
 func SetMapData(data: DefenseMapData) -> void:
 	FinishEditing()
 	_data = data
+	_waves.SetData(data)
 	_RefreshList()
 	_Select(null)
 	FitMap()
@@ -257,6 +273,7 @@ func _OnLeftPressed(point: Vector2) -> void:
 			return
 		var spawn := DefenseSpawnPointData.new(_data.NextKey(), world)
 		_data.spawnPoints.append(spawn)
+		_waves.RefreshPoints()
 		_RefreshList()
 		_Select(spawn)
 		MapChanged.emit()
@@ -294,12 +311,13 @@ func _CancelDrag() -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
-	if get_viewport().gui_get_focus_owner() is LineEdit:
+	if get_viewport().gui_get_focus_owner() is LineEdit or IsDialogVisible():
 		return
 	if event.keycode == KEY_ESCAPE:
 		_CancelDrag()
 		_Select(null)
-	elif event.keycode == KEY_DELETE and _selected != null and _dragButton == MOUSE_BUTTON_NONE:
+	elif event.keycode == KEY_DELETE and _selected != null \
+			and _dragButton == MOUSE_BUTTON_NONE and not _waves.HasPanelFocus():
 		_DeleteSelected()
 	else:
 		return
@@ -323,10 +341,33 @@ func _ToggleAdd() -> void:
 func _DeleteSelected() -> void:
 	if _selected == null:
 		return
+	var linked: int = 0
+	for wave: DefenseSpawnData in _data.waves:
+		if wave.spawnPointKey == _selected.key:
+			linked += 1
+	if linked > 0:
+		_deletePoint.dialog_text = "Key %d에 연결된 웨이브 %d건도 함께 삭제하시겠습니까?" % [_selected.key, linked]
+		_deletePoint.popup_centered(Vector2i(660, 180))
+		return
+	_RemovePoint()
+
+
+func _RemovePoint() -> void:
+	for i: int in range(_data.waves.size() - 1, -1, -1):
+		if _data.waves[i].spawnPointKey == _selected.key:
+			_data.waves.remove_at(i)
 	_data.spawnPoints.erase(_selected)
+	_waves.RefreshPoints()
 	_RefreshList()
 	_Select(null)
 	MapChanged.emit()
+
+
+func _OnWavePointSelected(key: int) -> void:
+	for point: DefenseSpawnPointData in _data.spawnPoints:
+		if point.key == key:
+			_Select(point)
+			return
 
 
 func _OnListSelected(index: int) -> void:
@@ -338,6 +379,7 @@ func _Select(spawn: DefenseSpawnPointData) -> void:
 	_add.textKey = "+  스폰 추가"
 	_EndDrag()
 	_selected = spawn
+	_waves.SetSelectedPoint(spawn)
 	_list.deselect_all()
 	if spawn != null:
 		_list.select(_data.spawnPoints.find(spawn))
@@ -387,7 +429,12 @@ func _ApplyFields() -> void:
 	var key: int = _key.text.to_int()
 	var position: Vector2 = Vector2(_x.text.to_int(), _y.text.to_int())
 	if _selected.key != key or _selected.position != position:
-		_selected.key = key
+		if _selected.key != key:
+			for wave: DefenseSpawnData in _data.waves:
+				if wave.spawnPointKey == _selected.key:
+					wave.spawnPointKey = key
+			_selected.key = key
+			_waves.RefreshPoints()
 		_selected.position = position
 		MapChanged.emit()
 	_UpdateListEntry()
@@ -397,7 +444,6 @@ func _ApplyFields() -> void:
 
 
 func _ValidateFields() -> String:
-	var limit: String = str(DefenseMapData.MAX_KEY)
 	for field: LineEdit in [_key, _x, _y]:
 		var number: String = field.text.strip_edges()
 		if not number.is_valid_int():
@@ -406,7 +452,7 @@ func _ValidateFields() -> String:
 			return "Key와 좌표는 0 이상이어야 합니다."
 		# to_int()는 범위를 넘으면 엔진 오류를 출력한다.
 		number = number.trim_prefix("+").lstrip("0")
-		if number.length() > limit.length() or (number.length() == limit.length() and number > limit):
+		if not number.is_empty() and not DefenseMapData.IsUnsignedInteger(number):
 			return "입력한 숫자가 너무 큽니다."
 		field.text = "0" if number.is_empty() else number
 	var key: int = _key.text.to_int()

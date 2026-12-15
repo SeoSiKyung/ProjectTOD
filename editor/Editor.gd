@@ -61,7 +61,7 @@ func _ShowMenu() -> void:
 
 
 func _DialogVisible() -> bool:
-	return _folder.visible or _unsaved.visible or _overwrite.visible or _message.visible
+	return _folder.visible or _unsaved.visible or _overwrite.visible or _message.visible or _editor.IsDialogVisible()
 
 
 func _shortcut_input(event: InputEvent) -> void:

@@ -1,6 +1,6 @@
 extends RefCounted
 
-const MAX_KEY: int = 9223372036854775807
+const MAX_INT: int = 9223372036854775807
 
 
 class DefenseSpawnPointData:
@@ -13,6 +13,41 @@ class DefenseSpawnPointData:
 
 
 var spawnPoints: Array[DefenseSpawnPointData] = []
+var waves: Array[DefenseSpawnData] = []
+
+
+static func IsUnsignedInteger(text: String) -> bool:
+	if not text.is_valid_int() or text.begins_with("-") or text.begins_with("+"):
+		return false
+	var limit: String = str(MAX_INT)
+	return text.length() < limit.length() or (text.length() == limit.length() and text <= limit)
+
+
+func SortWaves() -> void:
+	# 같은 시간에는 파일 또는 편집 목록의 순서를 유지한다.
+	var order: Dictionary[DefenseSpawnData, int] = {}
+	for i: int in waves.size():
+		order[waves[i]] = i
+	waves.sort_custom(func(a: DefenseSpawnData, b: DefenseSpawnData) -> bool:
+		if a.spawnTimeMs == b.spawnTimeMs:
+			return order[a] < order[b]
+		return a.spawnTimeMs < b.spawnTimeMs
+	)
+
+
+static func CanAddCount(total: int, count: int) -> bool:
+	return total >= 0 and count > 0 and count <= MAX_INT - total
+
+
+func CanSetCount(count: int, replacing: DefenseSpawnData) -> bool:
+	var total: int = 0
+	for wave: DefenseSpawnData in waves:
+		if wave == replacing:
+			continue
+		if not CanAddCount(total, wave.count):
+			return false
+		total += wave.count
+	return CanAddCount(total, count)
 
 
 func ReadSpawnPoints(scene: PackedScene) -> void:
@@ -43,7 +78,7 @@ func NextKey() -> int:
 	var largest: int = -1
 	for point: DefenseSpawnPointData in spawnPoints:
 		largest = maxi(largest, point.key)
-	if largest == MAX_KEY:
+	if largest == MAX_INT:
 		return -1
 	return largest + 1
 
