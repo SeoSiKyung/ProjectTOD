@@ -5,19 +5,150 @@
 [ext_resource type="Script" path="res://ui/common/parchment/ParchmentPanel.gd" id="3_panel"]
 [ext_resource type="PackedScene" path="res://ui/common/buttons/BasicButton.tscn" id="4_button"]
 
+[sub_resource type="StyleBoxFlat" id="Field"]
+bg_color = Color(1, 0.91, 0.69, 0.57)
+border_width_bottom = 2
+border_color = Color(0.36, 0.2, 0.09, 0.6)
+content_margin_left = 12.0
+content_margin_right = 12.0
+content_margin_top = 8.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="Selected"]
+bg_color = Color(0.36, 0.19, 0.075, 1)
+
 [node name="DefenseMapEditor" type="VBoxContainer"]
 theme_override_constants/separation = 0
 script = ExtResource("1_editor")
 
-[node name="MapView" type="ColorRect" parent="."]
+[node name="Workspace" type="HBoxContainer" parent="."]
 layout_mode = 2
 size_flags_vertical = 3
+theme_override_constants/separation = 0
+
+[node name="MapView" type="ColorRect" parent="Workspace"]
+layout_mode = 2
+size_flags_horizontal = 3
 clip_contents = true
 color = Color(0.19, 0.13, 0.085, 1)
 
-[node name="WorldMap" type="Sprite2D" parent="MapView"]
+[node name="WorldMap" type="Sprite2D" parent="Workspace/MapView"]
 texture = ExtResource("2_map")
 centered = false
+
+[node name="Markers" type="Control" parent="Workspace/MapView"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Inspector" type="Container" parent="Workspace"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+script = ExtResource("3_panel")
+contentMarginLeft = 26
+contentMarginRight = 26
+contentMarginTop = 28
+contentMarginBottom = 26
+
+[node name="Column" type="VBoxContainer" parent="Workspace/Inspector"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Workspace/Inspector/Column"]
+layout_mode = 2
+theme_type_variation = &"ParchmentTitleLabel"
+theme_override_font_sizes/font_size = 28
+text = "스폰 위치"
+
+[node name="List" type="ItemList" parent="Workspace/Inspector/Column"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("Field")
+theme_override_styles/selected = SubResource("Selected")
+theme_override_styles/selected_focus = SubResource("Selected")
+theme_override_colors/font_color = Color(0.21, 0.12, 0.045, 1)
+theme_override_colors/font_selected_color = Color(1, 0.93, 0.73, 1)
+theme_override_colors/font_hovered_color = Color(0.42, 0.17, 0.04, 1)
+theme_override_constants/v_separation = 10
+theme_override_font_sizes/font_size = 21
+
+[node name="Add" parent="Workspace/Inspector/Column" instance=ExtResource("4_button")]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+textKey = "+  스폰 추가"
+maxFontSize = 22
+
+[node name="Properties" type="Label" parent="Workspace/Inspector/Column"]
+layout_mode = 2
+theme_type_variation = &"ParchmentTitleLabel"
+theme_override_font_sizes/font_size = 23
+text = "선택 속성"
+
+[node name="Fields" type="GridContainer" parent="Workspace/Inspector/Column"]
+layout_mode = 2
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 10
+columns = 2
+
+[node name="KeyLabel" type="Label" parent="Workspace/Inspector/Column/Fields"]
+layout_mode = 2
+theme_type_variation = &"ParchmentLabel"
+text = "Key"
+
+[node name="Key" type="LineEdit" parent="Workspace/Inspector/Column/Fields"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/normal = SubResource("Field")
+theme_override_styles/read_only = SubResource("Field")
+theme_override_colors/font_color = Color(0.19, 0.1, 0.04, 1)
+theme_override_colors/caret_color = Color(0.19, 0.1, 0.04, 1)
+theme_override_font_sizes/font_size = 22
+select_all_on_focus = true
+
+[node name="XLabel" type="Label" parent="Workspace/Inspector/Column/Fields"]
+layout_mode = 2
+theme_type_variation = &"ParchmentLabel"
+text = "X"
+
+[node name="X" type="LineEdit" parent="Workspace/Inspector/Column/Fields"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/normal = SubResource("Field")
+theme_override_styles/read_only = SubResource("Field")
+theme_override_colors/font_color = Color(0.19, 0.1, 0.04, 1)
+theme_override_colors/caret_color = Color(0.19, 0.1, 0.04, 1)
+theme_override_font_sizes/font_size = 22
+select_all_on_focus = true
+
+[node name="YLabel" type="Label" parent="Workspace/Inspector/Column/Fields"]
+layout_mode = 2
+theme_type_variation = &"ParchmentLabel"
+text = "Y"
+
+[node name="Y" type="LineEdit" parent="Workspace/Inspector/Column/Fields"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/normal = SubResource("Field")
+theme_override_styles/read_only = SubResource("Field")
+theme_override_colors/font_color = Color(0.19, 0.1, 0.04, 1)
+theme_override_colors/caret_color = Color(0.19, 0.1, 0.04, 1)
+theme_override_font_sizes/font_size = 22
+select_all_on_focus = true
+
+[node name="Delete" parent="Workspace/Inspector/Column" instance=ExtResource("4_button")]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+textKey = "선택 삭제"
+maxFontSize = 22
+
+[node name="Hint" type="Label" parent="Workspace/Inspector/Column"]
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+theme_type_variation = &"ParchmentSmallLabel"
+theme_override_font_sizes/font_size = 19
+autowrap_mode = 2
 
 [node name="Status" type="Container" parent="."]
 layout_mode = 2
