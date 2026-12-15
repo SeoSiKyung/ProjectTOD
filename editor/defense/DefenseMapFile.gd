@@ -1,16 +1,19 @@
 extends RefCounted
 
 const DefenseMapData = preload("res://editor/defense/DefenseMapData.gd")
+const CommandPostPlacement = preload("res://editor/defense/DefenseCommandPostPlacement.gd")
 const FILE_NAME: String = "map.json"
-const FORMAT_VERSION: int = 2
+const FORMAT_VERSION: int = 3
 const MAP_ID: String = "2"
 
 var errorMessage: String = ""
 var _size: Vector2
+var _placement: CommandPostPlacement
 
 
-func _init(mapSize: Vector2) -> void:
+func _init(mapSize: Vector2, placement: CommandPostPlacement) -> void:
 	_size = mapSize
+	_placement = placement
 
 
 static func Encode(data: DefenseMapData) -> String:
@@ -32,6 +35,7 @@ static func Encode(data: DefenseMapData) -> String:
 	return JSON.stringify({
 		"formatVersion": FORMAT_VERSION,
 		"mapId": MAP_ID,
+		"commandPostCell": {"x": data.commandPostCell.x, "y": data.commandPostCell.y},
 		"spawnPoints": points,
 		"waves": waves,
 	}, "\t", false) + "\n"
@@ -62,8 +66,8 @@ func _ReadFile(path: String) -> DefenseMapData:
 		return null
 	var document: Dictionary = json.data
 	if not _IsInteger(document.get("formatVersion")) \
-			or (document.formatVersion != 1 and document.formatVersion != FORMAT_VERSION):
-		errorMessage = "저장 형식 버전 1과 2만 열 수 있습니다."
+			or document.formatVersion < 1 or document.formatVersion > FORMAT_VERSION:
+		errorMessage = "저장 형식 버전 1~3만 열 수 있습니다."
 		return null
 	if not document.get("mapId") is String or document.mapId != MAP_ID:
 		errorMessage = "내장 맵 ID 2만 지원합니다."
@@ -73,6 +77,17 @@ func _ReadFile(path: String) -> DefenseMapData:
 		return null
 
 	var data: DefenseMapData = DefenseMapData.new()
+	if document.formatVersion >= 3:
+		var cell: Variant = document.get("commandPostCell")
+		var size: Vector2i = _placement.grid.gridSize
+		if not cell is Dictionary or not _IsInteger(cell.get("x")) or not _IsInteger(cell.get("y")) \
+				or cell.x < 0 or cell.y < 0 or cell.x >= size.x or cell.y >= size.y:
+			errorMessage = "지휘소 셀은 배치 그리드 안의 정수 좌표여야 합니다."
+			return null
+		data.commandPostCell = Vector2i(int(cell.x), int(cell.y))
+	if not _placement.CanPlace(data.commandPostCell):
+		errorMessage = "셀 %s에 지휘소를 배치할 수 없습니다." % data.commandPostCell
+		return null
 	var keys: Dictionary[int, bool] = {}
 	for entry: Variant in document.spawnPoints:
 		var index: int = data.spawnPoints.size() + 1
@@ -89,7 +104,7 @@ func _ReadFile(path: String) -> DefenseMapData:
 			return null
 		keys[key] = true
 		data.spawnPoints.append(DefenseMapData.DefenseSpawnPointData.new(key, Vector2(entry.x, entry.y)))
-	if document.formatVersion == FORMAT_VERSION and not _ReadWaves(document.get("waves"), contents, keys, data):
+	if document.formatVersion >= 2 and not _ReadWaves(document.get("waves"), contents, keys, data):
 		return null
 	return data
 

@@ -2,6 +2,7 @@ extends RefCounted
 
 const DefenseMapData = preload("res://editor/defense/DefenseMapData.gd")
 const BattleMap = DefenseStartData.DefenseBattleMapData
+const CommandPostPlacement = preload("res://editor/defense/DefenseCommandPostPlacement.gd")
 
 
 static func Prepare(data: DefenseMapData, start: DefenseStartData, size: Vector2) -> String:
@@ -11,6 +12,7 @@ static func Prepare(data: DefenseMapData, start: DefenseStartData, size: Vector2
 		return error
 
 	var map := BattleMap.new()
+	map.commandPostCell = data.commandPostCell
 	for point: DefenseMapData.DefenseSpawnPointData in data.spawnPoints:
 		if point.key < 0 or map.spawnPositions.has(point.key):
 			return "스폰 위치 Key가 음수이거나 중복됩니다. (Key %d)" % point.key
@@ -35,11 +37,12 @@ static func CheckPlacement(start: DefenseStartData, manager: DefenseSceneManager
 	var navigation: NavigationService = manager.PrepareNavigation()
 	if navigation == null:
 		return "맵의 Navigation 데이터를 초기화하지 못했습니다."
-	var grid := DefenseDeploymentFlowController.BuildGrid(manager.GetNavigationWorldRect())
-	var cpPosition: Vector2 = grid.CellToWorldCenter(DefenseDeploymentFlowController.CP_CELL)
-	var cpSize: int = _GetHalfSize(start.commandPostKey)
-	if cpSize <= 0 or not navigation.CanPlaceStatic(cpPosition, cpSize):
-		return "현재 지휘소 위치에 지휘소를 배치할 수 없습니다."
+	var placement := CommandPostPlacement.new(navigation, start.commandPostKey)
+	var cell: Vector2i = start.battleMapData.commandPostCell
+	if not placement.CanPlace(cell):
+		return "셀 %s에 지휘소를 배치할 수 없습니다." % cell
+	var cpPosition: Vector2 = placement.grid.CellToWorldCenter(cell)
+	var cpSize: int = placement.halfSize
 
 	var snapshot := StageSnapshot.new(BattleMap.MAX_PER_TICK + 1)
 	var positions := DefenseSpawnPositionManager.new(null, navigation, snapshot)
@@ -59,9 +62,9 @@ static func CheckPlacement(start: DefenseStartData, manager: DefenseSceneManager
 			snapshot.RegisterUnit(0, cpPosition, cpSize)
 
 		var center: Vector2 = start.battleMapData.spawnPositions[wave.spawnPointKey]
-		var component: int = navigation.GetComponentId(cpPosition, halfSize)
+		var enemy: CharacterData = GameDataManager.GetCharacterData(wave.characterKey)
 		var label: String = "%dms · 스폰 Key %d · %s" % [
-			wave.spawnTimeMs, wave.spawnPointKey, GameDataManager.GetCharacterData(wave.characterKey).characterName
+			wave.spawnTimeMs, wave.spawnPointKey, enemy.characterName
 		]
 		var next: int = 0
 		for index: int in wave.count:
@@ -69,11 +72,31 @@ static func CheckPlacement(start: DefenseStartData, manager: DefenseSceneManager
 			if candidate < 0:
 				return "%s\n배치 가능한 공간이 부족합니다. (%d/%d마리)\n스폰 위치를 이동하거나 등장 수량을 줄이세요." % [label, index, wave.count]
 			var position: Vector2 = positions.GetSpawnPosition(center, halfSize, candidate)
-			if component < 0 or navigation.GetComponentId(position, halfSize) != component:
-				return "%s\n%d번째 등장 위치에서 지휘소까지 이동할 수 없습니다." % [label, index + 1]
+			if not _CanReachAttackRange(navigation, position, halfSize, enemy.stats, cpPosition, cpSize):
+				return "%s\n%d번째 등장 위치에서 지휘소를 공격할 수 있는 곳까지 이동할 수 없습니다." % [label, index + 1]
 			snapshot.RegisterUnit(snapshot.GetUnitCount(), position, halfSize)
 			next = candidate + 1
 	return ""
+
+
+static func _CanReachAttackRange(
+	navigation: NavigationService, position: Vector2, halfSize: int,
+	stats: CharacterStats, cpPosition: Vector2, cpSize: int,
+) -> bool:
+	# DefenseTargetSelector와 같은 외곽 거리로 스폰 즉시 공격 가능한 경우도 인정한다.
+	var attackRange: int = stats.Get(CharacterStats.Type.ATK_RANGE)
+	if attackRange < 0:
+		return false
+	var extent: Vector2 = Vector2.ONE * halfSize
+	var cpExtent: Vector2 = Vector2.ONE * cpSize
+	var limit: float = float(attackRange) * attackRange
+	if Math.AabbDistanceSquared(position, extent, cpPosition, cpExtent) <= limit:
+		return true
+	if stats.Get(CharacterStats.Type.MOVE_SPEED) <= 0 or navigation.GetComponentId(position, halfSize) < 0:
+		return false
+	# MoveCommandProcessor처럼 몬스터가 속한 영역에서 접근할 수 있는 목적지로 보정한다.
+	var target: Vector2 = navigation.GetNearestReachablePoint(cpPosition, halfSize, position)
+	return Math.AabbDistanceSquared(target, extent, cpPosition, cpExtent) <= limit
 
 
 static func _GetHalfSize(key: int) -> int:

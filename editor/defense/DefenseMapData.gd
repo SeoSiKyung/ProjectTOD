@@ -12,6 +12,7 @@ class DefenseSpawnPointData:
 		position = pointPosition
 
 
+var commandPostCell: Vector2i = DefenseDeploymentGrid.DEFAULT_COMMAND_POST_CELL
 var spawnPoints: Array[DefenseSpawnPointData] = []
 var waves: Array[DefenseSpawnData] = []
 

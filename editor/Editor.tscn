@@ -101,15 +101,11 @@ layer = 10
 visible = false
 
 [node name="Stop" parent="Playtest/Overlay" instance=ExtResource("4_button")]
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -92.0
-offset_right = 92.0
+offset_left = 16.0
+offset_right = 200.0
 offset_top = 16.0
 offset_bottom = 72.0
 custom_minimum_size = Vector2(184, 56)
-grow_horizontal = 2
 textKey = "테스트 종료"
 maxFontSize = 22
 

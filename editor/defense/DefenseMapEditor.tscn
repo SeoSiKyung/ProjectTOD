@@ -72,6 +72,12 @@ contentMarginBottom = 26
 layout_mode = 2
 theme_override_constants/separation = 16
 
+[node name="CommandPost" parent="Workspace/Inspector/Column" instance=ExtResource("4_button")]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+textKey = "지휘소"
+maxFontSize = 22
+
 [node name="Title" type="Label" parent="Workspace/Inspector/Column"]
 layout_mode = 2
 theme_type_variation = &"ParchmentTitleLabel"
@@ -157,6 +163,13 @@ select_all_on_focus = true
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 textKey = "선택 삭제"
+maxFontSize = 22
+
+[node name="Restore" parent="Workspace/Inspector/Column" instance=ExtResource("4_button")]
+visible = false
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+textKey = "기본 위치 복원"
 maxFontSize = 22
 
 [node name="Hint" type="Label" parent="Workspace/Inspector/Column"]

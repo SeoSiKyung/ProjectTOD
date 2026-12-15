@@ -29,7 +29,7 @@ var _previousAutoQuit: bool
 
 
 func _ready() -> void:
-	_file = DefenseMapFile.new(_editor.GetMapSize())
+	_file = DefenseMapFile.new(_editor.GetMapSize(), _editor.commandPostPlacement)
 	_editor.MapChanged.connect(_UpdateStatus)
 	_play.pressed.connect(_Play)
 	_playtest.Started.connect(_OnPlayStarted)

@@ -6,8 +6,6 @@ signal DeploymentFinished
 const DEPLOYMENT_CELL_SIZE: int = 128
 const DEPLOYMENT_TOWER_HALF_SIZE: int = 16
 
-const CP_CELL: Vector2i = Vector2i(4, 1)
-
 var _defenseSceneManager: DefenseSceneManager
 var _startData: DefenseStartData
 
@@ -65,7 +63,10 @@ static func BuildGrid(worldRect: Rect2) -> DefenseDeploymentGrid:
 
 func CreateDeploymentGrid() -> void:
 	_deploymentGrid = BuildGrid(_defenseSceneManager.GetNavigationWorldRect())
-	_cp.global_position = _deploymentGrid.CellToWorldCenter(CP_CELL)
+	var cpCell: Vector2i = DefenseDeploymentGrid.DEFAULT_COMMAND_POST_CELL
+	if _startData.battleMapData != null:
+		cpCell = _startData.battleMapData.commandPostCell
+	_cp.global_position = _deploymentGrid.CellToWorldCenter(cpCell)
 
 	_unitDeploymentPhase = DefenseTowerDeploymentPhase.new(
 		_defenseSceneManager,
@@ -74,7 +75,7 @@ func CreateDeploymentGrid() -> void:
 		_deploymentGridView,
 		_deploymentInfoView,
 		_deploymentView,
-		CP_CELL,
+		cpCell,
 		DEPLOYMENT_TOWER_HALF_SIZE,
 	)
 
@@ -85,7 +86,7 @@ func CreateDeploymentGrid() -> void:
 		_deploymentGridView,
 		_deploymentInfoView,
 		_deploymentView,
-		CP_CELL,
+		cpCell,
 		DEPLOYMENT_TOWER_HALF_SIZE,
 	)
 
@@ -96,7 +97,7 @@ func CreateDeploymentGrid() -> void:
 		_deploymentGridView,
 		_deploymentInfoView,
 		_deploymentView,
-		CP_CELL,
+		cpCell,
 		DEPLOYMENT_TOWER_HALF_SIZE,
 	)
 

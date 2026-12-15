@@ -1,6 +1,8 @@
 class_name DefenseDeploymentGrid
 extends RefCounted
 
+const DEFAULT_COMMAND_POST_CELL: Vector2i = Vector2i(4, 1)
+
 var cellSize: int
 var worldOrigin: Vector2
 var gridSize: Vector2i

@@ -54,6 +54,8 @@ func _ready() -> void:
 		return
 
 	_worldCamera.SetWorldRect(_defenseSceneManager.GetNavigationWorldRect())
+	if _startData.battleMapData != null:
+		_FocusCommandPost()
 
 	_deploymentFlowController.InitializeGridView()
 	_deploymentFlowController.ConnectSignals()
@@ -126,6 +128,17 @@ func _CreateCP() -> bool:
 	add_child(_cp)
 
 	return true
+
+
+func _FocusCommandPost() -> void:
+	# 맵 끝에서 카메라가 제한될 때에도 배치 패널 위로 지휘소 셀이 보이게 한다.
+	var halfCell: float = DefenseDeploymentFlowController.DEPLOYMENT_CELL_SIZE * 0.5
+	var clearance: float = _worldCamera.worldRect.end.y - _cp.global_position.y - halfCell
+	var panelHeight: float = -_deploymentDock.offset_top + 16.0
+	if clearance * _worldCamera.zoom.y < panelHeight:
+		var scale: float = minf(_worldCamera.maxZoom, panelHeight / maxf(1.0, clearance))
+		_worldCamera.zoom = Vector2.ONE * scale
+	_worldCamera.MoveToWorldPosition(_cp.global_position)
 
 
 func _InitializeUI() -> void:
