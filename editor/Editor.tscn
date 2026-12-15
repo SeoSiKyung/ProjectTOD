@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://ui/common/buttons/BasicButton.tscn" id="4_button"]
 [ext_resource type="Script" path="res://editor/Editor.gd" id="5_editor"]
 [ext_resource type="Theme" path="res://editor/EditorDialogTheme.tres" id="6_dialog"]
+[ext_resource type="Script" path="res://editor/defense/DefensePlaytestController.gd" id="7_playtest"]
 
 [sub_resource type="StyleBoxFlat" id="MenuPaper"]
 bg_color = Color(0.94, 0.8, 0.58, 1)
@@ -84,6 +85,33 @@ theme_type_variation = &"ParchmentSmallLabel"
 theme_override_font_sizes/font_size = 18
 text = "오른쪽 또는 가운데 버튼 드래그로 이동     ·     휠로 확대 / 축소"
 horizontal_alignment = 2
+
+[node name="Play" parent="Header/Row" instance=ExtResource("4_button")]
+custom_minimum_size = Vector2(200, 48)
+layout_mode = 2
+textKey = "테스트 플레이"
+maxFontSize = 21
+
+[node name="Playtest" type="Node" parent="."]
+process_mode = 3
+script = ExtResource("7_playtest")
+
+[node name="Overlay" type="CanvasLayer" parent="Playtest"]
+layer = 10
+visible = false
+
+[node name="Stop" parent="Playtest/Overlay" instance=ExtResource("4_button")]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -92.0
+offset_right = 92.0
+offset_top = 16.0
+offset_bottom = 72.0
+custom_minimum_size = Vector2(184, 56)
+grow_horizontal = 2
+textKey = "테스트 종료"
+maxFontSize = 22
 
 [node name="DefenseMapEditor" parent="." instance=ExtResource("3_defense")]
 layout_mode = 2

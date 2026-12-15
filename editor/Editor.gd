@@ -3,10 +3,13 @@ extends VBoxContainer
 const DefenseMapEditor = preload("res://editor/defense/DefenseMapEditor.gd")
 const DefenseMapData = preload("res://editor/defense/DefenseMapData.gd")
 const DefenseMapFile = preload("res://editor/defense/DefenseMapFile.gd")
+const DefensePlaytestController = preload("res://editor/defense/DefensePlaytestController.gd")
 
 enum Action { NONE, NEW, OPEN, SAVE, SAVE_AS, QUIT }
 
 @onready var _editor: DefenseMapEditor = $DefenseMapEditor
+@onready var _play: BasicButton = $Header/Row/Play
+@onready var _playtest: DefensePlaytestController = $Playtest
 @onready var _fileButton: BasicButton = $Header/Row/File
 @onready var _nameLabel: Label = $Header/Row/ProjectName
 @onready var _menu: PopupMenu = $FileMenu
@@ -28,6 +31,9 @@ var _previousAutoQuit: bool
 func _ready() -> void:
 	_file = DefenseMapFile.new(_editor.GetMapSize())
 	_editor.MapChanged.connect(_UpdateStatus)
+	_play.pressed.connect(_Play)
+	_playtest.Started.connect(_OnPlayStarted)
+	_playtest.Stopped.connect(_OnPlayStopped)
 	_SetCurrentFolder("")
 	_fileButton.pressed.connect(_ShowMenu)
 	_menu.add_item("새로 만들기", Action.NEW, KEY_MASK_CTRL | KEY_N)
@@ -55,6 +61,28 @@ func _exit_tree() -> void:
 	get_tree().auto_accept_quit = _previousAutoQuit
 
 
+func _Play() -> void:
+	if _DialogVisible() or _playtest.IsActive():
+		return
+	_editor.FinishEditing()
+	_playtest.Start(_editor.GetMapData(), _editor.GetMapSize())
+
+
+func _OnPlayStarted() -> void:
+	hide()
+	_editor.process_mode = Node.PROCESS_MODE_DISABLED
+	set_process_shortcut_input(false)
+
+
+func _OnPlayStopped(message: String) -> void:
+	if not visible:
+		_editor.process_mode = Node.PROCESS_MODE_INHERIT
+		set_process_shortcut_input(true)
+		show()
+	if not message.is_empty():
+		_ShowMessage(message)
+
+
 func _ShowMenu() -> void:
 	var rect: Rect2 = _fileButton.get_global_rect()
 	_menu.popup(Rect2i(Vector2i(rect.position.x, rect.end.y + 6), Vector2i(360, 0)))
@@ -74,6 +102,10 @@ func _shortcut_input(event: InputEvent) -> void:
 
 
 func _Request(action: Action) -> void:
+	if _playtest.IsActive():
+		if action == Action.QUIT:
+			_playtest.Stop()
+		return
 	if _DialogVisible():
 		return
 	_editor.FinishEditing()

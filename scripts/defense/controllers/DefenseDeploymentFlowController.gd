@@ -50,20 +50,21 @@ func Start() -> bool:
 
 #region Initialize
 
-func CreateDeploymentGrid() -> void:
-	var worldRect: Rect2 = _defenseSceneManager.GetNavigationWorldRect()
-
+static func BuildGrid(worldRect: Rect2) -> DefenseDeploymentGrid:
 	var deploymentGridSize: Vector2i = Vector2i(
 		floori(worldRect.size.x / DEPLOYMENT_CELL_SIZE),
 		floori(worldRect.size.y / DEPLOYMENT_CELL_SIZE),
 	)
 
-	_deploymentGrid = DefenseDeploymentGrid.new(
+	return DefenseDeploymentGrid.new(
 		DEPLOYMENT_CELL_SIZE,
 		worldRect.position,
 		deploymentGridSize,
 	)
 
+
+func CreateDeploymentGrid() -> void:
+	_deploymentGrid = BuildGrid(_defenseSceneManager.GetNavigationWorldRect())
 	_cp.global_position = _deploymentGrid.CellToWorldCenter(CP_CELL)
 
 	_unitDeploymentPhase = DefenseTowerDeploymentPhase.new(

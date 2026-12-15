@@ -346,7 +346,7 @@ func _QueueEnemyRetarget(enemy: Enemy) -> void:
 
 
 func _CancelPendingEnemyRetarget(unit: Unit) -> void:
-	if not _pendingEnemyIds.has(unit):
+	if not unit is Enemy or not _pendingEnemyIds.has(unit):
 		return
 
 	_pendingEnemyIds.erase(unit)
@@ -539,7 +539,7 @@ func _UpdateTargetAcquisitionByType(characterType: CharacterType.Type, cursor: i
 		if character.fsm == null or not character.fsm.CanReceiveCommands():
 			continue
 
-		if _pendingEnemyIds.has(character):
+		if character is Enemy and _pendingEnemyIds.has(character):
 			continue
 
 		var currentTarget: Unit = GetTarget(character)

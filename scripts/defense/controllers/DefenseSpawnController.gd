@@ -21,17 +21,17 @@ func _init(
 	_unitLifecycle = unitLifecycle
 
 
-func SpawnBatch(spawnPointKey: int, characterData: CharacterData, count: int) -> void:
+func SpawnBatch(spawnPointKey: int, characterData: CharacterData, count: int) -> int:
 	if count <= 0:
-		return
+		return 0
 
 	var spawnPoint: Marker2D = _spawnPositionManager.GetSpawnPoint(spawnPointKey)
 	if spawnPoint == null:
 		push_error("DefenseSpawnController: SpawnPoint를 찾을 수 없습니다. key: " + str(spawnPointKey))
-		return
+		return 0
 
 	if characterData == null:
-		return
+		return 0
 
 	var spawnedEnemies: Array[Unit] = []
 	var nextCandidateIndex: int = 0
@@ -54,10 +54,6 @@ func SpawnBatch(spawnPointKey: int, characterData: CharacterData, count: int) ->
 
 		if candidateIndex < 0:
 			_enemyPoolManager.Return(enemy)
-			push_error(
-				"DefenseSpawnController: Enemy Spawn 위치를 찾지 못했습니다. spawnPointKey: "
-				+ str(spawnPointKey)
-			)
 			break
 
 		nextCandidateIndex = candidateIndex + 1
@@ -79,3 +75,4 @@ func SpawnBatch(spawnPointKey: int, characterData: CharacterData, count: int) ->
 
 	if not spawnedEnemies.is_empty():
 		EnemiesSpawned.emit(spawnedEnemies)
+	return spawnedEnemies.size()

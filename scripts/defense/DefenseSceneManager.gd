@@ -1,10 +1,12 @@
 class_name DefenseSceneManager
 extends Node
 
-const BASE_PHYSICS_TICKS_PER_SECOND: int = 60
+const DefenseBattleMapData = DefenseStartData.DefenseBattleMapData
+const BASE_PHYSICS_TICKS_PER_SECOND: int = DefenseBattleMapData.TICKS_PER_SECOND
 const ATTACK_BUFFER_CAPACITY_MULTIPLIER: int = 2
 
 signal DefenseFinished(result: DefenseResult)
+signal BattleFailed(message: String)
 
 enum DefensePhase {
 	TOWER_DEPLOYMENT,
@@ -47,6 +49,7 @@ var _navigationService: NavigationService
 var _unitRuntime: UnitRuntime
 
 var _spawnDataList: Array[DefenseSpawnData] = []
+var _spawnedThisTick: int = 0
 
 var _mercenaryAssignmentManager: DefenseMercenaryAssignmentManager
 
@@ -78,7 +81,7 @@ var _phase: DefensePhase = DefensePhase.TOWER_DEPLOYMENT
 func _ready() -> void:
 	set_physics_process(false)
 
-	if not _InitializeNavigation():
+	if PrepareNavigation() == null:
 		return
 
 	_unitRuntime = UnitRuntime.new()
@@ -86,6 +89,10 @@ func _ready() -> void:
 		return
 
 	_InitializeRuntime()
+
+
+func IsRuntimeReady() -> bool:
+	return _spawnManager != null
 
 
 func BindCP(cp: CommandPost) -> bool:
@@ -115,7 +122,12 @@ func Initialize(startData: DefenseStartData) -> bool:
 		return false
 
 	_startData = startData
-	_spawnDataList = GameDataManager.GetDefenseSpawnData(_startData.cycle)
+	if startData.battleMapData == null:
+		_spawnDataList = GameDataManager.GetDefenseSpawnData(_startData.cycle)
+	else:
+		_spawnDataList = startData.battleMapData.waves
+		if not DefenseBattleMapData.ValidateScale(_spawnDataList).is_empty():
+			return false
 
 	if not _deploymentController.Initialize(_startData.population):
 		push_error("DefenseSceneManager: DeploymentController 초기화에 실패했습니다.")
@@ -144,7 +156,10 @@ func _physics_process(fixedDelta: float) -> void:
 
 	_elapsedBattleTimeSeconds += fixedDelta
 	var elapsedTimeMs: int = int(_elapsedBattleTimeSeconds * 1000.0)
+	_spawnedThisTick = 0
 	_spawnManager.Update(elapsedTimeMs)
+	if _phase != DefensePhase.BATTLE:
+		return
 
 	_unitRuntime.Simulate(fixedDelta)
 	var movementEnd: int = Time.get_ticks_usec() if enableTimingDiagnostics else 0
@@ -190,10 +205,12 @@ func _physics_process(fixedDelta: float) -> void:
 		_timingCPFollowup = cpChanged
 
 
-func _InitializeNavigation() -> bool:
+func PrepareNavigation() -> NavigationService:
+	if _navigationService != null:
+		return _navigationService
 	if navigationData == null:
 		push_error("DefenseSceneManager: NavigationData가 지정되지 않았습니다.")
-		return false
+		return null
 
 	_navigationService = NavigationService.new()
 	_navigationService.navigationData = navigationData
@@ -204,9 +221,7 @@ func _InitializeNavigation() -> bool:
 	if not _navigationService.IsReady():
 		push_error("DefenseSceneManager: NavigationService 초기화에 실패했습니다.")
 		_navigationService = null
-		return false
-
-	return true
+	return _navigationService
 
 
 func _InitializeRuntime() -> void:
@@ -736,10 +751,36 @@ func _OnEnemySpawnBatchRequested(spawnPointKey: int, characterKey: int, count: i
 
 	var characterData: CharacterData = GameDataManager.GetCharacterData(characterKey)
 	if characterData == null:
+		if _startData.battleMapData != null:
+			_FailSpawn("몬스터 Key %d를 찾지 못했습니다." % characterKey)
+			return
 		push_error("DefenseSceneManager: CharacterData를 찾을 수 없습니다. key: " + str(characterKey))
 		return
 
-	_spawnController.SpawnBatch(spawnPointKey, characterData, count)
+	if _startData.battleMapData == null:
+		if _spawnController.SpawnBatch(spawnPointKey, characterData, count) != count:
+			push_error("DefenseSceneManager: 일부 몬스터를 배치하지 못했습니다. spawnPointKey: " + str(spawnPointKey))
+		return
+
+	# 부동소수점 누적 오차 등으로 사전 계산과 실제 등장 틱이 다를 수 있다.
+	var context: String = "%dms · 스폰 Key %d · %s" % [GetElapsedTimeMs(), spawnPointKey, characterData.characterName]
+	if count > DefenseBattleMapData.MAX_PER_TICK - _spawnedThisTick:
+		_FailSpawn("%s\n한 틱의 등장 한도 %d마리를 초과합니다." % [context, DefenseBattleMapData.MAX_PER_TICK])
+		return
+	if count > DefenseBattleMapData.MAX_ACTIVE - _enemyManager.GetActiveCount():
+		_FailSpawn("%s\n동시 생존 한도 %d마리를 초과합니다." % [context, DefenseBattleMapData.MAX_ACTIVE])
+		return
+
+	var spawned: int = _spawnController.SpawnBatch(spawnPointKey, characterData, count)
+	_spawnedThisTick += spawned
+	if spawned != count:
+		_FailSpawn("%s\n%d마리 중 %d마리만 등장했습니다. 배치 공간과 유닛 등록을 확인하세요." % [context, count, spawned])
+
+
+func _FailSpawn(message: String) -> void:
+	_phase = DefensePhase.FINISHED
+	set_physics_process(false)
+	BattleFailed.emit(message)
 
 #endregion
 

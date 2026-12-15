@@ -1,6 +1,7 @@
 extends Node2D
 
 signal DefenseFinished(result: DefenseResult)
+signal BattleFailed(message: String)
 
 @onready var _defenseSceneManager: DefenseSceneManager = $DefenseSceneManager
 @onready var _selectController: SelectController = $SelectController
@@ -22,6 +23,7 @@ var _startData: DefenseStartData
 var _cp: CommandPost
 
 var _isBattlePaused: bool = false
+var initialized: bool = false
 
 
 #region Lifecycle
@@ -29,7 +31,10 @@ var _isBattlePaused: bool = false
 func _ready() -> void:
 	_selectController.SetSelectionEnabled(false)
 
-	_InitializeStartData()
+	if _startData == null:
+		_startData = DefenseStartData.CreateStandalone()
+	if not _defenseSceneManager.IsRuntimeReady():
+		return
 
 	if not _CreateCP():
 		return
@@ -57,9 +62,9 @@ func _ready() -> void:
 	_InitializeUI()
 
 	_defenseSceneManager.DefenseFinished.connect(_OnDefenseFinished)
+	_defenseSceneManager.BattleFailed.connect(BattleFailed.emit)
 
-	if not _deploymentFlowController.Start():
-		return
+	initialized = _deploymentFlowController.Start()
 
 
 func _process(_delta: float) -> void:
@@ -69,6 +74,19 @@ func _process(_delta: float) -> void:
 
 func Initialize(startData: DefenseStartData) -> void:
 	_startData = startData
+	if startData == null or startData.battleMapData == null:
+		return
+
+	# 자식 매니저가 _ready에서 참조하는 루트는 유지하고 인스턴스의 마커만 교체한다.
+	var points: Node2D = $SpawnPoints
+	for child: Node in points.get_children():
+		if child is Marker2D:
+			child.free()
+	for key: int in startData.battleMapData.spawnPositions:
+		var marker := Marker2D.new()
+		marker.name = "SpawnPoint" + str(key)
+		marker.position = startData.battleMapData.spawnPositions[key]
+		points.add_child(marker)
 
 #endregion
 
@@ -108,24 +126,6 @@ func _CreateCP() -> bool:
 	add_child(_cp)
 
 	return true
-
-
-func _InitializeStartData() -> void:
-	if _startData != null:
-		return
-
-	_startData = DefenseStartData.new()
-	_startData.cycle = 1
-	_startData.population = 100
-
-	_startData.commandPostKey = 20000
-
-	_startData.installableCountByCharacterKey[500] = 2
-	_startData.installableCountByCharacterKey[501] = 2
-	_startData.installableCountByCharacterKey[750] = 2
-	_startData.installableCountByCharacterKey[751] = 2
-
-	_startData.availableMercenaryKeys = [0, 1, 2]
 
 
 func _InitializeUI() -> void:
