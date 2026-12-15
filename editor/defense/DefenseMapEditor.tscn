@@ -1,0 +1,61 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://editor/defense/DefenseMapEditor.gd" id="1_editor"]
+[ext_resource type="Texture2D" path="res://maps/2.png" id="2_map"]
+[ext_resource type="Script" path="res://ui/common/parchment/ParchmentPanel.gd" id="3_panel"]
+[ext_resource type="PackedScene" path="res://ui/common/buttons/BasicButton.tscn" id="4_button"]
+
+[node name="DefenseMapEditor" type="VBoxContainer"]
+theme_override_constants/separation = 0
+script = ExtResource("1_editor")
+
+[node name="MapView" type="ColorRect" parent="."]
+layout_mode = 2
+size_flags_vertical = 3
+clip_contents = true
+color = Color(0.19, 0.13, 0.085, 1)
+
+[node name="WorldMap" type="Sprite2D" parent="MapView"]
+texture = ExtResource("2_map")
+centered = false
+
+[node name="Status" type="Container" parent="."]
+layout_mode = 2
+script = ExtResource("3_panel")
+contentMarginLeft = 32
+contentMarginRight = 24
+
+[node name="Row" type="HBoxContainer" parent="Status"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="MapInfo" type="Label" parent="Status/Row"]
+layout_mode = 2
+theme_type_variation = &"ParchmentTitleLabel"
+theme_override_font_sizes/font_size = 20
+
+[node name="Coordinates" type="Label" parent="Status/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ParchmentLabel"
+horizontal_alignment = 1
+
+[node name="ZoomOut" parent="Status/Row" instance=ExtResource("4_button")]
+custom_minimum_size = Vector2(64, 48)
+layout_mode = 2
+textKey = "−"
+maxFontSize = 24
+horizontalPadding = 8.0
+
+[node name="Zoom" type="Label" parent="Status/Row"]
+custom_minimum_size = Vector2(88, 0)
+layout_mode = 2
+theme_type_variation = &"ParchmentLabel"
+horizontal_alignment = 1
+
+[node name="ZoomIn" parent="Status/Row" instance=ExtResource("4_button")]
+custom_minimum_size = Vector2(64, 48)
+layout_mode = 2
+textKey = "+"
+maxFontSize = 24
+horizontalPadding = 8.0

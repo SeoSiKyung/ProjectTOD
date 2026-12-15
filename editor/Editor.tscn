@@ -1,0 +1,62 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/common/parchment/ParchmentPanel.gd" id="1_panel"]
+[ext_resource type="PackedScene" path="res://ui/common/parchment/ParchmentBadge.tscn" id="2_badge"]
+[ext_resource type="PackedScene" path="res://editor/defense/DefenseMapEditor.tscn" id="3_defense"]
+[ext_resource type="PackedScene" path="res://ui/common/buttons/BasicButton.tscn" id="4_button"]
+
+[node name="Editor" type="VBoxContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
+
+[node name="Header" type="Container" parent="."]
+layout_mode = 2
+script = ExtResource("1_panel")
+contentMarginLeft = 32
+contentMarginRight = 32
+
+[node name="Row" type="HBoxContainer" parent="Header"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Title" type="Label" parent="Header/Row"]
+layout_mode = 2
+theme_type_variation = &"ParchmentTitleLabel"
+theme_override_font_sizes/font_size = 28
+text = "TOD 에디터"
+
+[node name="ContentType" parent="Header/Row" instance=ExtResource("2_badge")]
+layout_mode = 2
+size_flags_vertical = 4
+text = "디펜스 맵"
+
+[node name="Fit" parent="Header/Row" instance=ExtResource("4_button")]
+custom_minimum_size = Vector2(144, 48)
+layout_mode = 2
+textKey = "전체 보기"
+maxFontSize = 20
+
+[node name="ActualSize" parent="Header/Row" instance=ExtResource("4_button")]
+custom_minimum_size = Vector2(144, 48)
+layout_mode = 2
+textKey = "100% 보기"
+maxFontSize = 20
+
+[node name="Controls" type="Label" parent="Header/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ParchmentSmallLabel"
+theme_override_font_sizes/font_size = 18
+text = "오른쪽 또는 가운데 버튼 드래그로 이동     ·     휠로 확대 / 축소"
+horizontal_alignment = 2
+
+[node name="DefenseMapEditor" parent="." instance=ExtResource("3_defense")]
+layout_mode = 2
+size_flags_vertical = 3
+
+[connection signal="pressed" from="Header/Row/Fit" to="DefenseMapEditor" method="FitMap"]
+[connection signal="pressed" from="Header/Row/ActualSize" to="DefenseMapEditor" method="ShowActualSize"]
