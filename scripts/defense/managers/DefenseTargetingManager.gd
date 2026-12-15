@@ -209,7 +209,7 @@ func _UpdateCharacterTargeting(character: Unit, characterType: CharacterType.Typ
 		var distanceSquared: float = _GetFootprintDistanceSquared(trap.unitId, target.unitId)
 		if trap.CanTrigger(target, distanceSquared):
 			_EnterAttack(trap, target, characterType)
-		elif trap.fsm.currentState == UnitFSM.State.ATTACK:
+		elif trap.fsm.GetStateId() == UnitFSM.State.ATTACK:
 			trap.fsm.ReturnFromAttackOutOfRange()
 
 		return
@@ -218,7 +218,7 @@ func _UpdateCharacterTargeting(character: Unit, characterType: CharacterType.Typ
 		_EnterAttack(character, target, characterType)
 		return
 
-	if character.fsm.currentState != UnitFSM.State.ATTACK:
+	if character.fsm.GetStateId() != UnitFSM.State.ATTACK:
 		return
 
 	match characterType:
@@ -376,7 +376,7 @@ func _RefreshEnemyChase(enemy: Enemy) -> void:
 	if enemy == null or enemy.fsm == null:
 		return
 
-	if enemy.fsm.currentState != UnitFSM.State.CHASE:
+	if enemy.fsm.GetStateId() != UnitFSM.State.CHASE:
 		return
 
 	var target: Unit = GetTarget(enemy)
@@ -392,12 +392,12 @@ func _RefreshEnemyChase(enemy: Enemy) -> void:
 
 
 func _ReturnUnitToIdle(unit: Unit) -> void:
-	if unit.fsm.currentState == UnitFSM.State.ATTACK:
+	if unit.fsm.GetStateId() == UnitFSM.State.ATTACK:
 		unit.fsm.RequestIdle()
 
 
 func _EnterAttack(attacker: Unit, target: Unit, characterType: CharacterType.Type) -> void:
-	if attacker.fsm.currentState == UnitFSM.State.ATTACK:
+	if attacker.fsm.GetStateId() == UnitFSM.State.ATTACK:
 		return
 
 	var returnState: UnitFSM.State = UnitFSM.State.IDLE
@@ -533,7 +533,7 @@ func _ShouldAcquireTarget(
 ) -> bool:
 	match characterType:
 		CharacterType.ENEMY:
-			if character.fsm != null and character.fsm.currentState == UnitFSM.State.ATTACK:
+			if character.fsm != null and character.fsm.GetStateId() == UnitFSM.State.ATTACK:
 				return false
 
 			var policy: TargetPolicy = _GetEnemyTargetPolicy(character as Enemy)

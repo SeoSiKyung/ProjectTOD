@@ -7,9 +7,14 @@ var _unitManager: UnitManager
 var _stageSnapshot: StageSnapshot
 var _movementSimulator: MovementSimulator
 var _moveCommandProcessor: MoveCommandProcessor
+var _navigationService: NavigationService
+var _drivesCombat: bool
+var _healthChanges: Dictionary[Unit, int] = {}
+var _skillEffects: Array[Callable] = []
+var _moveRequests: Dictionary[Unit, Vector2] = {}
 
 
-func Initialize(navigationService: NavigationService, initialCapacity: int) -> bool:
+func Initialize(navigationService: NavigationService, initialCapacity: int, drivesCombat: bool = false) -> bool:
 	if navigationService == null or not navigationService.IsReady():
 		push_error("UnitRuntime: NavigationService가 준비되지 않았습니다.")
 		return false
@@ -19,6 +24,8 @@ func Initialize(navigationService: NavigationService, initialCapacity: int) -> b
 		return false
 
 	_unitManager = UnitManager.new()
+	_navigationService = navigationService
+	_drivesCombat = drivesCombat
 	_stageSnapshot = StageSnapshot.new(initialCapacity)
 	_movementSimulator = MovementSimulator.new(navigationService, _unitManager)
 	_moveCommandProcessor = MoveCommandProcessor.new(navigationService, _movementSimulator)
@@ -122,11 +129,87 @@ func Simulate(fixedDelta: float) -> bool:
 	if _movementSimulator == null or _stageSnapshot == null or _unitManager == null:
 		return false
 
+	var unitIds := _stageSnapshot.GetUnitIds()
+	unitIds.sort()
+	for unitId: int in unitIds:
+		var unit := GetUnit(unitId)
+		if is_instance_valid(unit) and unit.fsm != null:
+			unit.fsm.Tick(_stageSnapshot, fixedDelta)
+	_ResolveCombatEffects()
+	_ApplyMoveRequests()
 	if not _movementSimulator.SimulateTick(_stageSnapshot, fixedDelta):
 		return false
 
 	_unitManager.SyncPositions(_stageSnapshot)
 	return true
+
+
+func DrivesCombat() -> bool:
+	return _drivesCombat
+
+
+func QueueMove(unit: Unit, destination: Vector2) -> bool:
+	if not IsManagedUnit(unit) or not destination.is_finite():
+		return false
+	_moveRequests[unit] = destination
+	return true
+
+
+func HasMoveRequest(unit: Unit) -> bool:
+	return _moveRequests.has(unit)
+
+
+func _ApplyMoveRequests() -> void:
+	var groups: Dictionary[Vector2, Array] = {}
+	for unit: Unit in _moveRequests:
+		if not IsManagedUnit(unit) or unit.IsDead() or unit.fsm == null or not unit.fsm.CanMove():
+			continue
+		var destination: Vector2 = _moveRequests[unit]
+		if not groups.has(destination):
+			var units: Array[Unit] = []
+			groups[destination] = units
+		groups[destination].append(unit)
+	_moveRequests.clear()
+	for destination: Vector2 in groups:
+		IssueMoveCommand(groups[destination], destination)
+
+
+func GetReachableDestination(unit: Unit, destination: Vector2) -> Vector2:
+	if not IsManagedUnit(unit) or not destination.is_finite():
+		return Vector2.INF
+	return _navigationService.GetNearestReachablePoint(
+		destination, _stageSnapshot.GetHalfSize(unit.unitId), _stageSnapshot.GetPosition(unit.unitId)
+	)
+
+
+func QueueHealthChange(target: Unit, amount: int) -> void:
+	if IsManagedUnit(target) and amount != 0:
+		_healthChanges[target] = _healthChanges.get(target, 0) + amount
+
+
+func QueueSkillEffect(effect: Callable) -> void:
+	if effect.is_valid():
+		_skillEffects.append(effect)
+
+
+func _ResolveCombatEffects() -> void:
+	var effects := _skillEffects
+	_skillEffects = []
+	for effect: Callable in effects:
+		if effect.is_valid():
+			effect.call()
+	var healthChanges := _healthChanges
+	_healthChanges = {}
+	for unit: Unit in healthChanges:
+		if not IsManagedUnit(unit) or not unit.HasCharacterStats() or unit.IsDead():
+			continue
+		var amount := healthChanges[unit]
+		if amount < 0:
+			unit.TakeDamage(-amount)
+		else:
+			unit.currentHp = mini(unit.maxHp, unit.currentHp + amount)
+		if unit.IsDead():
+			unit.Die()
 
 
 func RegisterUnit(unit: Unit, unitId: int, worldPosition: Vector2) -> bool:
@@ -214,6 +297,9 @@ func Clear() -> void:
 		UnregisterUnit(unit)
 
 	_movementSimulator.Clear()
+	_healthChanges.clear()
+	_skillEffects.clear()
+	_moveRequests.clear()
 	_stageSnapshot.Clear()
 	_unitManager.Clear()
 

@@ -232,7 +232,7 @@ func _initializeSystems() -> bool:
 		return false
 
 	_unitRuntime = UnitRuntime.new()
-	return _unitRuntime.Initialize(_navigationService, initialUnitCapacity)
+	return _unitRuntime.Initialize(_navigationService, initialUnitCapacity, true)
 
 
 func _registerExistingUnits() -> void:

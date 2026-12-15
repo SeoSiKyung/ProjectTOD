@@ -1,8 +1,10 @@
 class_name IdleState
 extends BaseState
 
-func IsMoving() -> bool:
-	return false
-	
-func Action(snapshot: StageSnapshot) -> void:
-	pass
+
+func Enter() -> void:
+	_unit.StopMovement()
+
+
+func Action(snapshot: StageSnapshot, _delta: float) -> void:
+	GetFSM().EvaluateCombat(snapshot)

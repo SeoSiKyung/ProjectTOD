@@ -8,11 +8,6 @@ enum CommandMode {
 	SKILL,
 }
 
-enum TrackingMode {
-	FOLLOW,
-	CHASE,
-}
-
 signal commandModeChanged(mode: CommandMode)
 signal followCommandIssued(units, target)
 signal chaseCommandIssued(units, target)
@@ -22,16 +17,10 @@ signal skillCommandIssued(units, targetWorld, targetUnit, skillSlot)
 @export var offenseSceneManager: OffenseSceneManager
 @export var selectController: SelectController
 @export var moveClickEffectScene: PackedScene
-@export var trackingRefreshInterval: float = 0.1
-@export var trackingRepathDistance: float = 8.0
 
 var commandMode: CommandMode = CommandMode.SMART
 var activeSkillSlot: int = 0
 
-var _trackingElapsed: float = 0.0
-var _trackingTargetByUnit: Dictionary[int, Unit] = { }
-var _trackingModeByUnit: Dictionary[int, int] = { }
-var _trackingLastGoalByUnit: Dictionary[int, Vector2] = { }
 
 
 func _ready() -> void:
@@ -56,16 +45,6 @@ func _ready() -> void:
 	if selectController != null:
 		if not selectController.selection_changed.is_connected(_OnSelectionChanged):
 			selectController.selection_changed.connect(_OnSelectionChanged)
-
-
-func _physics_process(delta: float) -> void:
-	_trackingElapsed += delta
-
-	if _trackingElapsed < maxf(trackingRefreshInterval, 0.01):
-		return
-
-	_trackingElapsed = 0.0
-	_RefreshTrackingOrders()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -126,126 +105,57 @@ func IssueSmartCommandAt(targetWorld: Vector2) -> bool:
 
 
 func IssueMoveCommand(targetWorld: Vector2) -> int:
-	if offenseSceneManager == null:
+	var accepted: int = 0
+	for unit: Unit in _GetCommandableSelectedUnits():
+		if unit.fsm.RequestMove(targetWorld):
+			accepted += 1
+	if accepted == 0:
 		return -1
-
-	var units: Array[Unit] = _GetCommandableSelectedUnits()
-
-	if units.is_empty():
-		return -1
-
-	_ClearTrackingForUnits(units)
-
-	var commandId: int = offenseSceneManager.IssueMoveCommand(units, targetWorld)
-
-	if commandId < 0:
-		return commandId
-
-	for unit: Unit in units:
-		if unit.fsm != null:
-			unit.fsm.RequestMove()
-
 	_ShowMoveClickEffect(targetWorld)
-
-	return commandId
+	return accepted
 
 
 func IssueStopCommand() -> int:
 	CancelTargetingCommand()
+	var accepted: int = 0
+	for unit: Unit in _GetCommandableSelectedUnits():
+		if unit.fsm.RequestIdle():
+			accepted += 1
+	return accepted if accepted > 0 else -1
 
-	if offenseSceneManager == null:
-		return -1
 
-	var units: Array[Unit] = _GetCommandableSelectedUnits()
-
-	if units.is_empty():
-		return -1
-
-	_ClearTrackingForUnits(units)
-
-	return offenseSceneManager.IssueStopCommand(units)
+func IssueHoldCommand() -> bool:
+	CancelTargetingCommand()
+	var accepted: bool = false
+	for unit: Unit in _GetCommandableSelectedUnits():
+		if unit.fsm.RequestHold():
+			accepted = true
+	return accepted
 
 
 func IssueFollowCommand(target: Unit) -> bool:
 	if not _IsValidUnitTarget(target):
 		return false
-
-	if offenseSceneManager == null:
-		return false
-
-	var units: Array[Unit] = _GetCommandableSelectedUnits()
-	var followers: Array[Unit] = []
-
-	for unit: Unit in units:
-		if unit == target:
-			continue
-
-		followers.append(unit)
-
-	if followers.is_empty():
-		return false
-
-	_ClearTrackingForUnits(followers)
-
-	var commandId: int = offenseSceneManager.IssueMoveCommand(followers, target.global_position)
-
-	if commandId < 0:
-		return false
-
 	var acceptedUnits: Array[Unit] = []
-
-	for unit: Unit in followers:
-		if unit.fsm == null:
-			continue
-
-		if not unit.fsm.RequestFollow(target):
-			continue
-
-		_RegisterTracking(unit, target, TrackingMode.FOLLOW)
-		acceptedUnits.append(unit)
-
+	for unit: Unit in _GetCommandableSelectedUnits():
+		if unit.fsm.RequestFollow(target):
+			acceptedUnits.append(unit)
 	if acceptedUnits.is_empty():
 		return false
-
-	followCommandIssued.emit(acceptedUnits.duplicate(), target)
+	followCommandIssued.emit(acceptedUnits, target)
 	return true
 
 
 func IssueChaseCommand(target: Unit) -> bool:
 	if not _IsHostileTarget(target):
 		return false
-
-	if offenseSceneManager == null:
-		return false
-
-	var units: Array[Unit] = _GetCommandableSelectedUnits()
-
-	if units.is_empty():
-		return false
-
-	_ClearTrackingForUnits(units)
-
-	var commandId: int = offenseSceneManager.IssueMoveCommand(units, target.global_position)
-
-	if commandId < 0:
-		return false
-
 	var acceptedUnits: Array[Unit] = []
-
-	for unit: Unit in units:
-		if unit.fsm == null:
-			continue
-
-		if not unit.fsm.RequestChase(target):
-			continue
-
-		_RegisterTracking(unit, target, TrackingMode.CHASE)
-		acceptedUnits.append(unit)
-
+	for unit: Unit in _GetCommandableSelectedUnits():
+		if unit.fsm.RequestChase(target):
+			acceptedUnits.append(unit)
 	if acceptedUnits.is_empty():
 		return false
-
-	chaseCommandIssued.emit(acceptedUnits.duplicate(), target)
+	chaseCommandIssued.emit(acceptedUnits, target)
 	return true
 
 
@@ -254,47 +164,25 @@ func IssueAttackCommand(target: Unit) -> bool:
 
 
 func IssueAttackMoveCommand(targetWorld: Vector2) -> bool:
-	if offenseSceneManager == null:
-		return false
-
-	var units: Array[Unit] = _GetCommandableSelectedUnits()
-
-	if units.is_empty():
-		return false
-
-	_ClearTrackingForUnits(units)
-
-	var commandId: int = offenseSceneManager.IssueMoveCommand(units, targetWorld)
-
-	if commandId < 0:
-		return false
-
 	var acceptedUnits: Array[Unit] = []
-
-	for unit: Unit in units:
-		if unit.fsm == null:
-			continue
-
-		if not unit.fsm.RequestAttackMove():
-			continue
-
-		acceptedUnits.append(unit)
-
+	for unit: Unit in _GetCommandableSelectedUnits():
+		if unit.fsm.RequestAttackMove(targetWorld):
+			acceptedUnits.append(unit)
 	if acceptedUnits.is_empty():
 		return false
-
 	_ShowMoveClickEffect(targetWorld)
-	attackMoveCommandIssued.emit(acceptedUnits.duplicate(), targetWorld)
+	attackMoveCommandIssued.emit(acceptedUnits, targetWorld)
 	return true
 
 
 func IssueSkillCommand(targetWorld: Vector2, targetUnit: Unit = null) -> bool:
-	var units: Array[Unit] = _GetCommandableSelectedUnits()
-
-	if units.is_empty():
+	var acceptedUnits: Array[Unit] = []
+	for unit: Unit in _GetCommandableSelectedUnits():
+		if unit.fsm.RequestSkillSlot(activeSkillSlot, targetWorld, targetUnit):
+			acceptedUnits.append(unit)
+	if acceptedUnits.is_empty():
 		return false
-
-	skillCommandIssued.emit(units.duplicate(), targetWorld, targetUnit, activeSkillSlot)
+	skillCommandIssued.emit(acceptedUnits, targetWorld, targetUnit, activeSkillSlot)
 	return true
 
 
@@ -317,6 +205,10 @@ func _HandleKeyInput(keyEvent: InputEventKey) -> void:
 		if IssueStopCommand() < 0:
 			return
 
+		get_viewport().set_input_as_handled()
+		return
+
+	if _MatchesKey(keyEvent, KEY_H) and IssueHoldCommand():
 		get_viewport().set_input_as_handled()
 		return
 
@@ -396,129 +288,6 @@ func _HandleMouseInput(mouseEvent: InputEventMouseButton) -> void:
 	get_viewport().set_input_as_handled()
 
 
-func _RefreshTrackingOrders() -> void:
-	if offenseSceneManager == null:
-		return
-
-	if not offenseSceneManager.IsReady():
-		return
-
-	var groups: Dictionary[String, Array] = { }
-	var targetByGroup: Dictionary[String, Unit] = { }
-	var removeIds: Array[int] = []
-	var invalidTargetUnits: Array[Unit] = []
-	var repathDistance: float = maxf(trackingRepathDistance, 1.0)
-
-	for unitId: int in _trackingTargetByUnit:
-		var unit: Unit = offenseSceneManager.GetUnit(unitId)
-		var target: Unit = _trackingTargetByUnit[unitId]
-
-		if unit == null or not is_instance_valid(unit):
-			removeIds.append(unitId)
-			continue
-
-		if not _IsValidUnitTarget(target):
-			removeIds.append(unitId)
-			invalidTargetUnits.append(unit)
-			continue
-
-		if not _TrackingStateActive(unit, unitId):
-			removeIds.append(unitId)
-			continue
-
-		if unit.fsm.currentState == UnitFSM.State.STUN:
-			continue
-
-		if unit.fsm.currentState == UnitFSM.State.ATTACK:
-			continue
-
-		var lastGoal: Vector2 = _trackingLastGoalByUnit.get(unitId, target.global_position)
-
-		if lastGoal.distance_to(target.global_position) < repathDistance:
-			continue
-
-		var mode: int = _trackingModeByUnit[unitId]
-		var groupKey: String = "%d:%d" % [mode, target.unitId]
-
-		if not groups.has(groupKey):
-			groups[groupKey] = []
-			targetByGroup[groupKey] = target
-
-		groups[groupKey].append(unit)
-
-	for unitId: int in removeIds:
-		_RemoveTracking(unitId)
-
-	if not invalidTargetUnits.is_empty():
-		var invalidUnitIds: Array[int] = []
-
-		for unit: Unit in invalidTargetUnits:
-			invalidUnitIds.append(unit.unitId)
-			unit.fsm.RequestIdle()
-
-		offenseSceneManager.StopUnits(PackedInt32Array(invalidUnitIds))
-
-	for groupKey: String in groups:
-		var target: Unit = targetByGroup[groupKey]
-		var units: Array[Unit] = []
-
-		for value: Variant in groups[groupKey]:
-			if value is Unit:
-				units.append(value as Unit)
-
-		if units.is_empty():
-			continue
-
-		var commandId: int = offenseSceneManager.IssueMoveCommand(units, target.global_position)
-
-		if commandId < 0:
-			continue
-
-		for unit: Unit in units:
-			_trackingLastGoalByUnit[unit.unitId] = target.global_position
-
-
-func _TrackingStateActive(unit: Unit, unitId: int) -> bool:
-	if unit.fsm == null:
-		return false
-
-	if unit.fsm.currentState == UnitFSM.State.STUN:
-		return true
-
-	var mode: int = _trackingModeByUnit.get(unitId, -1)
-
-	if mode == TrackingMode.FOLLOW:
-		return unit.fsm.currentState == UnitFSM.State.FOLLOW
-
-	if mode != TrackingMode.CHASE:
-		return false
-
-	if unit.fsm.currentState == UnitFSM.State.CHASE:
-		return true
-
-	return (
-		unit.fsm.currentState == UnitFSM.State.ATTACK
-		and unit.fsm.attackReturnState == UnitFSM.State.CHASE
-	)
-
-
-func _RegisterTracking(unit: Unit, target: Unit, mode: TrackingMode) -> void:
-	_trackingTargetByUnit[unit.unitId] = target
-	_trackingModeByUnit[unit.unitId] = mode
-	_trackingLastGoalByUnit[unit.unitId] = target.global_position
-
-
-func _ClearTrackingForUnits(units: Array[Unit]) -> void:
-	for unit: Unit in units:
-		_RemoveTracking(unit.unitId)
-
-
-func _RemoveTracking(unitId: int) -> void:
-	_trackingTargetByUnit.erase(unitId)
-	_trackingModeByUnit.erase(unitId)
-	_trackingLastGoalByUnit.erase(unitId)
-
-
 func _BeginTargetingMode(mode: CommandMode) -> bool:
 	if not _HasCommandableSelection():
 		return false
@@ -572,18 +341,24 @@ func _IsValidUnitTarget(target: Unit) -> bool:
 		return false
 
 	if target.fsm != null:
-		if target.fsm.currentState == UnitFSM.State.DIE:
+		if target.fsm.GetStateId() == UnitFSM.State.DIE:
 			return false
 
 	return true
 
 
 func _IsFriendlyTarget(target: Unit) -> bool:
-	return _IsValidUnitTarget(target) and target.playerControllable
+	return _IsValidUnitTarget(target) and (
+		target.faction == Faction.Type.ALLY
+		or (target.faction == Faction.Type.NONE and target.playerControllable)
+	)
 
 
 func _IsHostileTarget(target: Unit) -> bool:
-	return _IsValidUnitTarget(target) and not target.playerControllable
+	return _IsValidUnitTarget(target) and (
+		target.faction == Faction.Type.ENEMY
+		or (target.faction == Faction.Type.NONE and not target.playerControllable)
+	)
 
 
 func _OnSelectionChanged(_selectedUnits: Variant) -> void:

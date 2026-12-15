@@ -210,7 +210,7 @@ func _CanAgentMove(agent: MovementAgent) -> bool:
 	if _unitManager == null:
 		return true
 	var unit: Unit = _unitManager.GetUnit(agent.unitId)
-	return (unit != null and (unit.fsm == null or unit.fsm.currentState != UnitFSM.State.IDLE))
+	return unit != null and (unit.fsm == null or unit.fsm.CanMove())
 
 
 func _CommitTick(tick: CollisionGroup, snapshot: StageSnapshot, fixedDelta: float) -> void:
