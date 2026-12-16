@@ -5,7 +5,7 @@ const DefenseMapData = preload("res://editor/defense/DefenseMapData.gd")
 const DefenseMapFile = preload("res://editor/defense/DefenseMapFile.gd")
 const DefensePlaytestController = preload("res://editor/defense/DefensePlaytestController.gd")
 
-enum Action { NONE, NEW, OPEN, SAVE, SAVE_AS, QUIT }
+enum Action { NONE, NEW, OPEN, SAVE, SAVE_AS, QUIT, IMPORT, BACKGROUND, MASK, REPORT }
 
 @onready var _editor: DefenseMapEditor = $DefenseMapEditor
 @onready var _play: BasicButton = $Header/Row/Play
@@ -14,11 +14,19 @@ enum Action { NONE, NEW, OPEN, SAVE, SAVE_AS, QUIT }
 @onready var _nameLabel: Label = $Header/Row/ProjectName
 @onready var _menu: PopupMenu = $FileMenu
 @onready var _folder: FileDialog = $Folder
+@onready var _imagePicker: FileDialog = $ImagePicker
+@onready var _bake: BasicButton = $Header/Row/Bake
+@onready var _busy: CanvasLayer = $Busy
+@onready var _report: AcceptDialog = $BakeReport
+@onready var _details: RichTextLabel = $BakeReport/Details
 @onready var _unsaved: ConfirmationDialog = $Unsaved
 @onready var _overwrite: ConfirmationDialog = $Overwrite
 @onready var _message: AcceptDialog = $Message
 
 var _file: DefenseMapFile
+var _imageAction: Action
+var _backgroundPath: String
+var _worker := Thread.new()
 var _currentFolder: String = ""
 var _savedContents: String
 var _dirty: bool = false
@@ -32,15 +40,23 @@ func _ready() -> void:
 	_file = DefenseMapFile.new(_editor.GetMapSize(), _editor.commandPostPlacement)
 	_editor.MapChanged.connect(_UpdateStatus)
 	_play.pressed.connect(_Play)
+	_bake.pressed.connect(_Bake)
 	_playtest.Started.connect(_OnPlayStarted)
 	_playtest.Stopped.connect(_OnPlayStopped)
 	_SetCurrentFolder("")
 	_fileButton.pressed.connect(_ShowMenu)
 	_menu.add_item("새로 만들기", Action.NEW, KEY_MASK_CTRL | KEY_N)
+	_menu.add_item("외부 이미지로 새 맵 만들기…", Action.IMPORT)
 	_menu.add_item("열기", Action.OPEN, KEY_MASK_CTRL | KEY_O)
 	_menu.add_separator()
 	_menu.add_item("저장", Action.SAVE, KEY_MASK_CTRL | KEY_S)
 	_menu.add_item("다른 이름으로 저장", Action.SAVE_AS, KEY_MASK_CTRL | KEY_MASK_SHIFT | KEY_S)
+	_menu.add_separator()
+	_menu.add_item("배경 교체…", Action.BACKGROUND)
+	_menu.add_item("Navigation 마스크 교체…", Action.MASK)
+	_menu.add_item("베이킹 결과 확인", Action.REPORT)
+	_imagePicker.file_selected.connect(_OnImageSelected)
+	_imagePicker.cancel_button_text = "취소"
 	_menu.id_pressed.connect(_Request)
 	_folder.current_dir = OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
 	_folder.cancel_button_text = "취소"
@@ -58,6 +74,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if _worker.is_started():
+		_worker.wait_to_finish()
 	get_tree().auto_accept_quit = _previousAutoQuit
 
 
@@ -83,13 +101,50 @@ func _OnPlayStopped(message: String) -> void:
 		_ShowMessage(message)
 
 
+func _Bake() -> void:
+	if _DialogVisible() or _playtest.IsActive():
+		return
+	_editor.FinishEditing()
+	var terrain: DefenseMapData.DefenseTerrain = _editor.GetMapData().terrain
+	if terrain == null:
+		return
+	if _worker.start(terrain.Bake) != OK:
+		_ShowMessage("베이킹 작업을 시작할 수 없습니다.")
+		return
+	_busy.show()
+	_editor.process_mode = Node.PROCESS_MODE_DISABLED
+	while _worker.is_alive():
+		await get_tree().process_frame
+	var success: bool = _worker.wait_to_finish() == true
+	_editor.process_mode = Node.PROCESS_MODE_INHERIT
+	_busy.hide()
+	_editor.RefreshTerrain()
+	_UpdateStatus()
+	if success:
+		_ShowReport()
+	else:
+		_ShowMessage("베이킹 실패\n" + terrain.bakeError)
+
+
+func _ShowReport() -> void:
+	var terrain: DefenseMapData.DefenseTerrain = _editor.GetMapData().terrain
+	_details.text = terrain.Report()
+	if terrain.bakePending:
+		_details.text += "\n\n프로젝트를 저장하면 베이킹 결과도 함께 보관됩니다."
+	_details.scroll_to_line(0)
+	_report.popup_centered(Vector2i(820, 330))
+
+
 func _ShowMenu() -> void:
+	for action: Action in [Action.BACKGROUND, Action.MASK, Action.REPORT]:
+		_menu.set_item_disabled(_menu.get_item_index(action), _editor.GetMapData().terrain == null)
 	var rect: Rect2 = _fileButton.get_global_rect()
 	_menu.popup(Rect2i(Vector2i(rect.position.x, rect.end.y + 6), Vector2i(360, 0)))
 
 
 func _DialogVisible() -> bool:
-	return _folder.visible or _unsaved.visible or _overwrite.visible or _message.visible or _editor.IsDialogVisible()
+	return _busy.visible or _report.visible or _imagePicker.visible or _folder.visible \
+		or _unsaved.visible or _overwrite.visible or _message.visible or _editor.IsDialogVisible()
 
 
 func _shortcut_input(event: InputEvent) -> void:
@@ -110,11 +165,15 @@ func _Request(action: Action) -> void:
 		return
 	_editor.FinishEditing()
 	match action:
+		Action.REPORT:
+			_ShowReport()
 		Action.SAVE:
 			_Save()
 		Action.SAVE_AS:
 			_ChooseFolder(true)
-		Action.NEW, Action.OPEN, Action.QUIT:
+		Action.BACKGROUND, Action.MASK:
+			_ChooseImage(action)
+		Action.NEW, Action.OPEN, Action.QUIT, Action.IMPORT:
 			_pending = action
 			if _dirty:
 				_unsaved.popup_centered(Vector2i(540, 180))
@@ -137,6 +196,8 @@ func _Continue() -> void:
 	var action: Action = _pending
 	_Cancel()
 	match action:
+		Action.IMPORT:
+			_ChooseImage(action)
 		Action.NEW:
 			_editor.SetMapData(DefenseMapData.new())
 			_SetCurrentFolder("")
@@ -144,6 +205,45 @@ func _Continue() -> void:
 			_ChooseFolder(false)
 		Action.QUIT:
 			get_tree().quit()
+
+
+func _ChooseImage(action: Action) -> void:
+	_imageAction = action
+	_backgroundPath = ""
+	_ShowImagePicker(action == Action.MASK)
+
+
+func _ShowImagePicker(mask: bool) -> void:
+	_imagePicker.title = "Navigation 마스크 선택 · 흰색 통로 / 검정 장애물 / 빨강 Portal" if mask else "맵 배경 선택 · 가로와 세로는 128의 배수"
+	_imagePicker.filters = PackedStringArray(["*.png ; PNG"] if mask else ["*.png,*.jpg,*.jpeg ; PNG, JPG"])
+	_imagePicker.current_file = ""
+	_imagePicker.popup_centered()
+
+
+func _OnImageSelected(path: String) -> void:
+	if _imageAction == Action.IMPORT:
+		if _backgroundPath.is_empty():
+			_backgroundPath = path
+			_ShowImagePicker.call_deferred(true)
+			return
+		var data := DefenseMapData.new()
+		data.terrain = DefenseMapData.DefenseTerrain.new()
+		var error: String = data.terrain.Import(_backgroundPath, path)
+		if not error.is_empty():
+			_ShowMessage(error)
+			return
+		var grid := DefenseDeploymentFlowController.BuildGrid(Rect2(Vector2.ZERO, data.terrain.texture.get_size()))
+		data.commandPostCell = data.commandPostCell.min(grid.gridSize - Vector2i.ONE)
+		_editor.SetMapData(data)
+		_currentFolder = ""
+		_savedContents = ""
+	else:
+		var error: String = _editor.GetMapData().terrain.Replace(path, _imageAction == Action.MASK)
+		if not error.is_empty():
+			_ShowMessage(error)
+			return
+		_editor.RefreshTerrain()
+	_UpdateStatus()
 
 
 func _ChooseFolder(saving: bool) -> void:
@@ -160,7 +260,8 @@ func _OnFolderSelected(path: String) -> void:
 	if _saving:
 		if FileAccess.file_exists(folder.path_join(DefenseMapFile.FILE_NAME)):
 			_overwriteFolder = folder
-			_overwrite.dialog_text = "선택한 폴더의 map.json을 덮어쓰시겠습니까?\n" + folder
+			var files: String = "map.json" if _editor.GetMapData().terrain == null else "map.json과 맵 이미지 및 관련 베이킹 파일"
+			_overwrite.dialog_text = "선택한 폴더의 %s을 덮어쓰시겠습니까?\n" % files + folder
 			_overwrite.popup_centered(Vector2i(560, 180))
 		else:
 			_Write(folder)
@@ -204,12 +305,15 @@ func _ShowMessage(message: String) -> void:
 
 func _SetCurrentFolder(folder: String) -> void:
 	_currentFolder = folder
-	_savedContents = DefenseMapFile.Encode(_editor.GetMapData())
+	_savedContents = DefenseMapFile.EditState(_editor.GetMapData())
 	_UpdateStatus()
 
 
 func _UpdateStatus() -> void:
-	_dirty = _savedContents != DefenseMapFile.Encode(_editor.GetMapData())
+	var data: DefenseMapData = _editor.GetMapData()
+	_bake.visible = data.terrain != null
+	$Header/Row/Controls.text = "" if _bake.visible else "오른쪽 또는 가운데 버튼 드래그로 이동     ·     휠로 확대 / 축소"
+	_dirty = _savedContents != DefenseMapFile.EditState(data) or (data.terrain != null and data.terrain.bakePending)
 	var title: String = "제목 없음" if _currentFolder.is_empty() else _currentFolder.get_file()
 	_nameLabel.text = ("* " if _dirty else "") + title
 	_nameLabel.tooltip_text = _currentFolder

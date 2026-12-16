@@ -86,6 +86,13 @@ theme_override_font_sizes/font_size = 18
 text = "오른쪽 또는 가운데 버튼 드래그로 이동     ·     휠로 확대 / 축소"
 horizontal_alignment = 2
 
+[node name="Bake" parent="Header/Row" instance=ExtResource("4_button")]
+visible = false
+custom_minimum_size = Vector2(176, 48)
+layout_mode = 2
+textKey = "지형 베이킹"
+maxFontSize = 21
+
 [node name="Play" parent="Header/Row" instance=ExtResource("4_button")]
 custom_minimum_size = Vector2(200, 48)
 layout_mode = 2
@@ -135,6 +142,12 @@ dialog_text = "현재 맵의 변경사항을 저장하시겠습니까?"
 ok_button_text = "저장"
 cancel_button_text = "취소"
 
+[node name="ImagePicker" type="FileDialog" parent="."]
+theme = ExtResource("6_dialog")
+file_mode = 0
+access = 2
+size = Vector2i(940, 640)
+
 [node name="Overwrite" type="ConfirmationDialog" parent="."]
 theme = ExtResource("6_dialog")
 title = "기존 맵 덮어쓰기"
@@ -145,6 +158,39 @@ cancel_button_text = "취소"
 theme = ExtResource("6_dialog")
 title = "디펜스 맵"
 ok_button_text = "확인"
+
+[node name="BakeReport" type="AcceptDialog" parent="."]
+theme = ExtResource("6_dialog")
+title = "Navigation 베이킹"
+ok_button_text = "확인"
+
+[node name="Details" type="RichTextLabel" parent="BakeReport"]
+custom_minimum_size = Vector2(760, 230)
+theme_override_colors/default_color = Color(0.19, 0.1, 0.04, 1)
+theme_override_font_sizes/normal_font_size = 20
+theme_override_constants/line_separation = 10
+selection_enabled = true
+
+[node name="Busy" type="CanvasLayer" parent="."]
+visible = false
+layer = 15
+
+[node name="Shade" type="ColorRect" parent="Busy"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.1, 0.06, 0.02, 0.8)
+
+[node name="Status" type="Label" parent="Busy/Shade"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_colors/font_color = Color(1, 0.88, 0.63, 1)
+theme_override_font_sizes/font_size = 30
+text = "지형 베이킹 중…"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [connection signal="pressed" from="Header/Row/Fit" to="DefenseMapEditor" method="FitMap"]
 [connection signal="pressed" from="Header/Row/ActualSize" to="DefenseMapEditor" method="ShowActualSize"]

@@ -8,6 +8,8 @@ const MAX_ACTIVE: int = 500
 const TICKS_PER_SECOND: int = 60
 
 var commandPostCell: Vector2i = DefenseDeploymentGrid.DEFAULT_COMMAND_POST_CELL
+var background: Texture2D
+var navigation: NavigationData
 var spawnPositions: Dictionary[int, Vector2] = {}
 var waves: Array[DefenseSpawnData] = []
 

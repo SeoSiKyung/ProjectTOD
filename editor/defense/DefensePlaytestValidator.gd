@@ -6,12 +6,17 @@ const CommandPostPlacement = preload("res://editor/defense/DefenseCommandPostPla
 
 
 static func Prepare(data: DefenseMapData, start: DefenseStartData, size: Vector2) -> String:
+	if data.terrain != null and data.terrain.navigation == null:
+		return "Navigation을 먼저 베이킹하세요."
 	# 수량에 비례하는 복사, 씬 생성, 배치 탐색 또는 전투 버퍼 할당보다 먼저 검사한다.
 	var error: String = BattleMap.ValidateScale(data.waves)
 	if not error.is_empty():
 		return error
 
 	var map := BattleMap.new()
+	if data.terrain != null:
+		map.background = data.terrain.texture
+		map.navigation = data.terrain.navigation
 	map.commandPostCell = data.commandPostCell
 	for point: DefenseMapData.DefenseSpawnPointData in data.spawnPoints:
 		if point.key < 0 or map.spawnPositions.has(point.key):

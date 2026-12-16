@@ -220,6 +220,8 @@ func FindPath(start: Vector2, target: Vector2, halfSize: int) -> PackedVector2Ar
 				bestPath = _hierarchicalPathfinder.BuildPath(target)
 				bestCost = _hierarchicalPathfinder.lastPathCost
 				if _benchmarkMetrics != null:
+					if not bestPath.is_empty():
+						_benchmarkMetrics.graphPathsUsed += 1
 					_benchmarkMetrics.pathAssemblyUsec += Time.get_ticks_usec() - phaseStart
 
 	if not bestPath.is_empty():
@@ -718,6 +720,7 @@ func _GetFootprintData(halfSize: int) -> NavigationFootprintData:
 func _FindFallbackGridPath(start: Vector2, target: Vector2, halfSize: int) -> PackedVector2Array:
 	var startUsec: int = 0
 	if _benchmarkMetrics != null:
+		_benchmarkMetrics.fallbackGridCalls += 1
 		startUsec = Time.get_ticks_usec()
 	var path: PackedVector2Array = _localPathfinder.FindCompleteGridPath(
 		start,

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const DefenseTerrain = preload("res://editor/defense/DefenseTerrain.gd")
+
 const MAX_INT: int = 9223372036854775807
 
 
@@ -12,6 +14,7 @@ class DefenseSpawnPointData:
 		position = pointPosition
 
 
+var terrain: DefenseTerrain
 var commandPostCell: Vector2i = DefenseDeploymentGrid.DEFAULT_COMMAND_POST_CELL
 var spawnPoints: Array[DefenseSpawnPointData] = []
 var waves: Array[DefenseSpawnData] = []

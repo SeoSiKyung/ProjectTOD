@@ -3,7 +3,8 @@ extends RefCounted
 const DefenseMapData = preload("res://editor/defense/DefenseMapData.gd")
 const CommandPostPlacement = preload("res://editor/defense/DefenseCommandPostPlacement.gd")
 const FILE_NAME: String = "map.json"
-const FORMAT_VERSION: int = 3
+const Terrain = DefenseMapData.DefenseTerrain
+const FORMAT_VERSION: int = 4
 const MAP_ID: String = "2"
 
 var errorMessage: String = ""
@@ -32,17 +33,35 @@ static func Encode(data: DefenseMapData) -> String:
 			"characterKey": str(wave.characterKey),
 			"count": wave.count,
 		})
-	return JSON.stringify({
-		"formatVersion": FORMAT_VERSION,
+	var document := {
+		"formatVersion": FORMAT_VERSION if data.terrain != null else 3,
 		"mapId": MAP_ID,
 		"commandPostCell": {"x": data.commandPostCell.x, "y": data.commandPostCell.y},
 		"spawnPoints": points,
 		"waves": waves,
-	}, "\t", false) + "\n"
+	}
+	if data.terrain != null:
+		var size: Vector2i = data.terrain.background.get_size()
+		document.mapId = "custom"
+		document.width = size.x
+		document.height = size.y
+		document.background = Terrain.BACKGROUND
+		document.navigationMask = Terrain.MASK
+	return JSON.stringify(document, "\t", false) + "\n"
+
+
+static func EditState(data: DefenseMapData) -> String:
+	var state: String = Encode(data)
+	if data.terrain != null:
+		state += data.terrain.backgroundHash + data.terrain.maskHash
+	return state
 
 
 func Read(folder: String) -> DefenseMapData:
-	return _ReadFile(folder.path_join(FILE_NAME))
+	var data: DefenseMapData = _ReadFile(folder.path_join(FILE_NAME))
+	if data != null and data.terrain != null:
+		data.terrain.RestoreBake(folder)
+	return data
 
 
 func _ReadFile(path: String) -> DefenseMapData:
@@ -67,25 +86,43 @@ func _ReadFile(path: String) -> DefenseMapData:
 	var document: Dictionary = json.data
 	if not _IsInteger(document.get("formatVersion")) \
 			or document.formatVersion < 1 or document.formatVersion > FORMAT_VERSION:
-		errorMessage = "저장 형식 버전 1~3만 열 수 있습니다."
+		errorMessage = "저장 형식 버전 1~4만 열 수 있습니다."
 		return null
-	if not document.get("mapId") is String or document.mapId != MAP_ID:
-		errorMessage = "내장 맵 ID 2만 지원합니다."
+	var custom: bool = document.formatVersion == 4
+	if not document.get("mapId") is String or document.mapId != ("custom" if custom else MAP_ID):
+		errorMessage = "지원하지 않는 맵 ID입니다."
 		return null
 	if not document.get("spawnPoints") is Array:
 		errorMessage = "스폰 위치 목록이 없거나 형식이 잘못되었습니다."
 		return null
 
 	var data: DefenseMapData = DefenseMapData.new()
+	var mapSize: Vector2 = _size
+	var grid: DefenseDeploymentGrid = _placement.grid
+	if custom:
+		if document.get("background") != Terrain.BACKGROUND or document.get("navigationMask") != Terrain.MASK \
+				or not _IsInteger(document.get("width")) or not _IsInteger(document.get("height")):
+			errorMessage = "맵 이미지 경로 또는 크기 형식이 올바르지 않습니다."
+			return null
+		var folder: String = path.get_base_dir()
+		data.terrain = Terrain.new()
+		errorMessage = data.terrain.Import(folder.path_join(Terrain.BACKGROUND), folder.path_join(Terrain.MASK))
+		if not errorMessage.is_empty():
+			return null
+		mapSize = data.terrain.background.get_size()
+		if document.width != mapSize.x or document.height != mapSize.y:
+			errorMessage = "저장된 맵 크기와 실제 이미지 크기가 다릅니다."
+			return null
+		grid = DefenseDeploymentFlowController.BuildGrid(Rect2(Vector2.ZERO, mapSize))
 	if document.formatVersion >= 3:
 		var cell: Variant = document.get("commandPostCell")
-		var size: Vector2i = _placement.grid.gridSize
+		var size: Vector2i = grid.gridSize
 		if not cell is Dictionary or not _IsInteger(cell.get("x")) or not _IsInteger(cell.get("y")) \
 				or cell.x < 0 or cell.y < 0 or cell.x >= size.x or cell.y >= size.y:
 			errorMessage = "지휘소 셀은 배치 그리드 안의 정수 좌표여야 합니다."
 			return null
 		data.commandPostCell = Vector2i(int(cell.x), int(cell.y))
-	if not _placement.CanPlace(data.commandPostCell):
+	if not custom and not _placement.CanPlace(data.commandPostCell):
 		errorMessage = "셀 %s에 지휘소를 배치할 수 없습니다." % data.commandPostCell
 		return null
 	var keys: Dictionary[int, bool] = {}
@@ -99,7 +136,7 @@ func _ReadFile(path: String) -> DefenseMapData:
 			errorMessage = "스폰 Key %d가 중복됩니다." % key
 			return null
 		if not _IsInteger(entry.get("x")) or not _IsInteger(entry.get("y")) \
-				or entry.x < 0 or entry.y < 0 or entry.x >= _size.x or entry.y >= _size.y:
+				or entry.x < 0 or entry.y < 0 or entry.x >= mapSize.x or entry.y >= mapSize.y:
 			errorMessage = "Key %d의 좌표는 맵 범위 안의 정수여야 합니다." % key
 			return null
 		keys[key] = true
@@ -157,6 +194,12 @@ func _IsKey(value: Variant) -> bool:
 
 func Write(folder: String, data: DefenseMapData) -> bool:
 	errorMessage = ""
+	if data.terrain != null:
+		return _WriteCustom(folder, data)
+	return _WriteDocument(folder, data)
+
+
+func _WriteDocument(folder: String, data: DefenseMapData) -> bool:
 	var path: String = folder.path_join(FILE_NAME)
 	var suffix: String = ".%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
 	var temp: String = path + suffix + ".tmp"
@@ -178,7 +221,7 @@ func Write(folder: String, data: DefenseMapData) -> bool:
 		DirAccess.remove_absolute(temp)
 		return false
 	var verified: DefenseMapData = _ReadFile(temp)
-	if verified == null or Encode(verified) != contents:
+	if verified == null or EditState(verified) != EditState(data):
 		errorMessage = "저장 데이터 검증에 실패했습니다. " + errorMessage
 		DirAccess.remove_absolute(temp)
 		return false
@@ -199,3 +242,75 @@ func Write(folder: String, data: DefenseMapData) -> bool:
 	if existing and DirAccess.remove_absolute(backup) != OK:
 		errorMessage = "저장은 완료했지만 이전 파일이 남아 있습니다.\n" + backup
 	return true
+
+
+func _WriteCustom(folder: String, data: DefenseMapData) -> bool:
+	if not FileAccess.file_exists(folder.path_join(FILE_NAME)) and (FileAccess.file_exists(folder.path_join(Terrain.BACKGROUND)) \
+			or FileAccess.file_exists(folder.path_join(Terrain.MASK))):
+		errorMessage = "같은 이름의 이미지가 있습니다. 빈 프로젝트 폴더를 선택하세요."
+		return false
+	var temp: String = folder.path_join(".tod-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()])
+	if DirAccess.make_dir_absolute(temp) != OK:
+		errorMessage = "임시 맵 폴더를 만들지 못했습니다."
+		return false
+	var names: Array[String] = [Terrain.BACKGROUND, Terrain.MASK]
+	var ok: bool = false
+	if data.terrain.background.save_png(temp.path_join(Terrain.BACKGROUND)) != OK \
+			or data.terrain.mask.save_png(temp.path_join(Terrain.MASK)) != OK:
+		errorMessage = "맵 이미지 저장에 실패했습니다."
+	elif _WriteDocument(temp, data):
+		var ready: bool = true
+		if data.terrain.navigation != null:
+			names.append(Terrain.RESOURCE)
+			names.append(Terrain.META)
+			var directory := DirAccess.open(folder)
+			ready = directory != null and not directory.is_link("baked") and data.terrain.SaveBake(temp)
+			if ready:
+				var check: DefenseMapData = Read(temp)
+				ready = check != null and check.terrain.navigation != null \
+					and DirAccess.make_dir_recursive_absolute(folder.path_join("baked")) == OK
+			if not ready:
+				errorMessage = "베이킹 결과 저장 또는 복원 검증에 실패했습니다."
+		names.append(FILE_NAME)
+		if ready:
+			ok = _Install(folder, temp, names)
+			if ok:
+				data.terrain.bakePending = false
+	for name: String in names:
+		if FileAccess.file_exists(temp.path_join(name)):
+			DirAccess.remove_absolute(temp.path_join(name))
+	if DirAccess.dir_exists_absolute(temp.path_join("baked")):
+		DirAccess.remove_absolute(temp.path_join("baked"))
+	if DirAccess.remove_absolute(temp) != OK:
+		errorMessage += "\n보관 폴더를 확인하세요. " + temp
+	return ok
+
+
+# 새 파일을 모두 검증한 뒤 map.json을 마지막으로 교체한다.
+func _Install(folder: String, temp: String, names: Array[String]) -> bool:
+	var installed: Array[String] = []
+	for name: String in names:
+		var target: String = folder.path_join(name)
+		var backup: String = temp.path_join(name + ".bak")
+		if DirAccess.dir_exists_absolute(target) or (FileAccess.file_exists(target) \
+				and DirAccess.rename_absolute(target, backup) != OK):
+			break
+		if DirAccess.rename_absolute(temp.path_join(name), target) != OK:
+			if FileAccess.file_exists(backup):
+				DirAccess.rename_absolute(backup, target)
+			break
+		installed.append(name)
+	var success: bool = installed.size() == names.size()
+	if not success:
+		errorMessage = "맵 파일을 교체하지 못했습니다."
+	for name: String in installed:
+		var backup: String = temp.path_join(name + ".bak")
+		if success:
+			if FileAccess.file_exists(backup):
+				DirAccess.remove_absolute(backup)
+		else:
+			var target: String = folder.path_join(name)
+			DirAccess.remove_absolute(target)
+			if FileAccess.file_exists(backup):
+				DirAccess.rename_absolute(backup, target)
+	return success

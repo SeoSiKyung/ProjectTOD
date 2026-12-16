@@ -33,6 +33,8 @@ const MAX_ZOOM: float = 4.0
 @onready var _zoomOut: BasicButton = $Status/Row/ZoomOut
 
 var commandPostPlacement: CommandPostPlacement
+var _builtinPlacement: CommandPostPlacement
+var _builtinTexture: Texture2D
 var _mapSize: Vector2
 var _center: Vector2
 var _fitZoom: float = 0.0
@@ -55,6 +57,8 @@ func _ready() -> void:
 	navigation.navigationData = preload("res://maps/2_navigation.res")
 	navigation.Reload()
 	commandPostPlacement = CommandPostPlacement.new(navigation, DefenseStartData.CreateStandalone().commandPostKey)
+	_builtinPlacement = commandPostPlacement
+	_builtinTexture = _map.texture
 	_data.ReadSpawnPoints(preload("res://scene/DefenseScene.tscn"))
 	for wave: DefenseSpawnData in GameDataManager.GetDefenseSpawnData(1):
 		_data.waves.append(DefenseSpawnData.new(
@@ -111,10 +115,39 @@ func FinishEditing() -> void:
 func SetMapData(data: DefenseMapData) -> void:
 	FinishEditing()
 	_data = data
+	RefreshTerrain()
+	_OnViewResized()
 	_waves.SetData(data)
 	_RefreshList()
 	_Select(null)
 	FitMap()
+
+
+func RefreshTerrain() -> void:
+	var terrain: DefenseMapData.DefenseTerrain = _data.terrain
+	_map.texture = _builtinTexture if terrain == null else terrain.texture
+	_mapSize = _map.texture.get_size()
+	commandPostPlacement = _builtinPlacement
+	var label: String = _builtinTexture.resource_path.get_file()
+	if terrain != null:
+		var service: NavigationService
+		if terrain.navigation != null:
+			service = NavigationService.new()
+			service.navigationData = terrain.navigation
+			service.Reload()
+		commandPostPlacement = CommandPostPlacement.new(service, DefenseStartData.CreateStandalone().commandPostKey, _mapSize)
+		label = "베이킹 완료"
+		if service == null:
+			label = "베이킹 필요" if terrain.bakeError.is_empty() else "베이킹 실패"
+	_mapInfo.text = "%s    ·    %d × %d" % [label, _mapSize.x, _mapSize.y]
+	_UpdatePlacementStatus()
+	_markers.queue_redraw()
+
+
+func _UpdatePlacementStatus() -> void:
+	if _data.terrain != null and _data.terrain.navigation != null:
+		var label: String = "베이킹 완료" if commandPostPlacement.CanPlace(_data.commandPostCell) else "지휘소 이동 필요"
+		_mapInfo.text = "%s    ·    %d × %d" % [label, _mapSize.x, _mapSize.y]
 
 
 func _OnViewResized() -> void:
@@ -384,6 +417,7 @@ func _SetCommandPost(cell: Vector2i) -> void:
 	else:
 		if _data.commandPostCell != cell:
 			_data.commandPostCell = cell
+			_UpdatePlacementStatus()
 			MapChanged.emit()
 			if _dragButton == MOUSE_BUTTON_NONE:
 				_RevealCommandPost()

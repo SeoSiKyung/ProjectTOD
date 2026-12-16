@@ -18,6 +18,8 @@ const PATH_REGION_PORTAL: int = -2
 
 @export_dir var outputDirectory: String = "res://maps"
 
+var bakeError: String = ""
+
 
 #region Class
 
@@ -103,58 +105,50 @@ class RouteHeap extends IntHeap:
 #region Public
 
 func BakeNavigation() -> bool:
-	if not _ValidateBakeSettings():
+	if navigationMask == null or _GetOutputPath().is_empty():
+		push_error("Navigation Mask의 파일 경로를 찾을 수 없습니다.")
 		return false
+	var data: NavigationData = BuildNavigation(navigationMask.get_image())
+	if data == null:
+		push_error(bakeError)
+		return false
+	return _SaveNavigationData(data, _GetOutputPath())
 
-	var outputPath: String = _GetOutputPath()
-	var image: Image = navigationMask.get_image()
-	if not _ValidateBakeImage(image):
-		return false
+
+func BuildNavigation(image: Image, requirePortals: bool = false) -> NavigationData:
+	bakeError = ""
+	if cellSize <= 0 or not _ValidateBakeHalfSizes() or not _ValidateBakeImage(image):
+		bakeError = "Navigation 베이킹 설정과 이미지 크기를 확인하세요."
+		return null
 
 	var gridWidth: int = Math.DivideInt(image.get_width(), cellSize)
 	var gridHeight: int = Math.DivideInt(image.get_height(), cellSize)
 	var maskData: MaskBakeData = _AnalyzeMask(image, gridWidth, gridHeight)
+	if requirePortals:
+		if not maskData.portalMap.has(1):
+			bakeError = "빨간색 Portal이 없습니다. 통로를 가로질러 두 Region을 분리하세요."
+			return null
+		for index: int in maskData.portalMap.size():
+			if maskData.portalMap[index] != 0 and maskData.blocked[index] != 0:
+				bakeError = "Portal과 장애물이 같은 셀에 있습니다. 픽셀 (%d, %d) 부근을 확인하세요." % [
+					index % gridWidth * cellSize, Math.DivideInt(index, gridWidth) * cellSize
+				]
+				return null
 
 	var prefixSum = _MakePrefixSum(maskData.blocked, gridWidth, gridHeight)
 
-	var data: NavigationData = _MakeNavigationData(
+	return _MakeNavigationData(
 		maskData.blocked,
 		maskData.portalMap,
 		prefixSum,
 		gridWidth,
 		gridHeight,
 	)
-	if data == null:
-		return false
-
-	if not _SaveNavigationData(data, outputPath):
-		return false
-
-	return true
 
 #endregion
 
 
 #region Validation / Setup
-
-func _ValidateBakeSettings() -> bool:
-	if navigationMask == null:
-		push_error("Navigation Mask가 지정되지 않았습니다.")
-		return false
-
-	if cellSize <= 0:
-		push_error("cellSize는 1 이상이어야 합니다.")
-		return false
-
-	if not _ValidateBakeHalfSizes():
-		return false
-
-	if _GetOutputPath().is_empty():
-		push_error("Navigation Mask의 파일 경로를 찾을 수 없습니다.")
-		return false
-
-	return true
-
 
 func _ValidateBakeHalfSizes() -> bool:
 	if bakeHalfSizes.is_empty():
@@ -533,7 +527,7 @@ func _MakePortalData(
 
 	regionIds.sort()
 	if regionIds.size() != 2:
-		push_error("Portal %d의 인접 Region 수가 %d개입니다." % [portalId, regionIds.size()])
+		bakeError = "Portal %d에 인접한 Region이 %d개입니다. 정확히 2개여야 합니다." % [portalId, regionIds.size()]
 		return null
 
 	var endpoints: Array[Vector2i] = _FindPortalEndpoints(portalCells)

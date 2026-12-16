@@ -78,6 +78,9 @@ func Initialize(startData: DefenseStartData) -> void:
 	_startData = startData
 	if startData == null or startData.battleMapData == null:
 		return
+	if startData.battleMapData.navigation != null:
+		$DefenseSceneManager.navigationData = startData.battleMapData.navigation
+		$WorldMap.texture = startData.battleMapData.background
 
 	# 자식 매니저가 _ready에서 참조하는 루트는 유지하고 인스턴스의 마커만 교체한다.
 	var points: Node2D = $SpawnPoints
@@ -131,6 +134,17 @@ func _CreateCP() -> bool:
 
 
 func _FocusCommandPost() -> void:
+	if _startData.battleMapData.navigation != null:
+		var worldSize: Vector2 = _worldCamera.worldRect.size
+		var available: Vector2 = get_viewport_rect().size
+		available.y += 2.0 * (_deploymentDock.offset_top - 16.0)
+		# 큰 사용자 맵에서도 마지막 줄까지 배치 패널 위로 축소할 수 있게 한다.
+		var fit: Vector2 = available / worldSize
+		var scaleToFit: float = clampf(minf(fit.x, fit.y), 0.05, _worldCamera.maxZoom)
+		_worldCamera.minZoom = minf(_worldCamera.minZoom, scaleToFit)
+		_worldCamera.zoom = Vector2.ONE * scaleToFit
+		_worldCamera.MoveToWorldPosition(_cp.global_position)
+		return
 	# 맵 끝에서 카메라가 제한될 때에도 배치 패널 위로 지휘소 셀이 보이게 한다.
 	var halfCell: float = DefenseDeploymentFlowController.DEPLOYMENT_CELL_SIZE * 0.5
 	var clearance: float = _worldCamera.worldRect.end.y - _cp.global_position.y - halfCell

@@ -38,6 +38,8 @@ func Start(data: DefenseMapData, size: Vector2) -> void:
 		return
 
 	var battle: DefenseScene = BATTLE.instantiate()
+	# PrepareNavigation이 서비스를 캐시하기 전에 맵 리소스를 주입한다.
+	battle.Initialize(start)
 	var manager: DefenseSceneManager = battle.get_node("DefenseSceneManager")
 	error = Validator.CheckPlacement(start, manager)
 	if not error.is_empty():
@@ -56,7 +58,6 @@ func Start(data: DefenseMapData, size: Vector2) -> void:
 	get_tree().paused = false
 	manager.SetBattleSpeed(1)
 	_battle.process_mode = Node.PROCESS_MODE_PAUSABLE
-	_battle.Initialize(start)
 	_battle.DefenseFinished.connect(_OnResultConfirmed)
 	_battle.BattleFailed.connect(Stop)
 	add_child(_battle)

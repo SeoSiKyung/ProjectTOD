@@ -48,6 +48,8 @@ var startAnchorConnectionUsec: int = 0
 var targetAnchorConnectionUsec: int = 0
 var anchorGraphUsec: int = 0
 var fallbackGridUsec: int = 0
+var graphPathsUsed: int = 0
+var fallbackGridCalls: int = 0
 
 #endregion
 
@@ -354,6 +356,8 @@ func ToDictionary() -> Dictionary:
 		"target_anchor_connection_usec": targetAnchorConnectionUsec,
 		"anchor_graph_usec": anchorGraphUsec,
 		"fallback_grid_usec": fallbackGridUsec,
+		"graph_paths_used": graphPathsUsed,
+		"fallback_grid_calls": fallbackGridCalls,
 		# Static Query
 		"segment_clear_query_usec": segmentClearQueryUsec,
 		"segment_clear_query_calls": segmentClearQueryCalls,
