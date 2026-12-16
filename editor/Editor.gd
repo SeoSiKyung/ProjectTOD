@@ -1,6 +1,19 @@
 extends VBoxContainer
 
-enum Action { NEW, OPEN, SAVE, SAVE_AS, QUIT }
+enum Action { NEW, OPEN, SAVE, SAVE_AS, QUIT, CREATE_PROJECT, OPEN_PROJECT, SETTINGS, CLOSE_PROJECT, IMPORT_MAP, RENAME, REMOVE }
+
+const ScenarioFile = preload("res://editor/ScenarioFile.gd")
+
+@onready var _column: VBoxContainer = $Workspace/Sidebar/Column
+@onready var _form: ConfirmationDialog = $Form
+@onready var _title: LineEdit = $Form/Fields/Name
+@onready var _tycoon: CheckBox = $Form/Fields/Tycoon
+
+var _project: ScenarioFile
+var _formAction: Action
+var _folderAction: Action
+var _parentFolder: String
+var _importFolder: String
 
 @export var initialContent: PackedScene
 
@@ -24,13 +37,18 @@ var _activeRow: int = 0
 var _currentFolder: String = ""
 var _dirty: bool = false
 var _pending: Callable
-var _saving: bool = false
 var _overwriteFolder: String = ""
 var _previousAutoQuit: bool
 
 
 func _ready() -> void:
 	_Activate(initialContent, "")
+	_column.get_node("Settings").pressed.connect(_Request.bind(Action.SETTINGS))
+	_form.confirmed.connect(_ApplyForm)
+	_column.get_node("Rename").pressed.connect(_Request.bind(Action.RENAME))
+	_column.get_node("Remove").pressed.connect(_Request.bind(Action.REMOVE))
+	$Remove.confirmed.connect(_RemoveMap)
+	_title.text_changed.connect(_NameChanged)
 	_toggle.pressed.connect(_ToggleList)
 	_list.item_selected.connect(_SelectItem)
 	$Workspace/Sidebar/Column/New.pressed.connect(_Request.bind(Action.NEW))
@@ -74,6 +92,12 @@ func _ToggleList() -> void:
 func _SelectItem(index: int) -> void:
 	if index == _activeRow:
 		return
+	if _project != null:
+		_list.select(_activeRow)
+		if not _DialogVisible() and not _content.IsPlaying():
+			_content.FinishEditing()
+			_ConfirmChange(_SwitchMap.bind(index), true)
+		return
 	var folder: String = _list.get_item_metadata(index)
 	# 저장 확인을 취소하거나 로딩에 실패하면 선택도 원래 항목에 남는다.
 	_list.select(_activeRow)
@@ -81,7 +105,7 @@ func _SelectItem(index: int) -> void:
 
 
 func RequestContent(scene: PackedScene, folder: String) -> void:
-	if _DialogVisible() or _content.IsPlaying():
+	if _project != null or _DialogVisible() or _content.IsPlaying():
 		return
 	if scene == _activeScene and not folder.is_empty() and folder == _currentFolder:
 		return
@@ -129,7 +153,7 @@ func _Activate(scene: PackedScene, folder: String) -> void:
 
 
 func _Play() -> void:
-	if _DialogVisible() or _content.IsPlaying():
+	if _Empty() or _DialogVisible() or _content.IsPlaying():
 		return
 	_content.FinishEditing()
 	_content.StartPlaytest()
@@ -149,6 +173,19 @@ func _OnPlayStopped(message: String) -> void:
 
 func _BuildMenu() -> void:
 	_menu.clear()
+	_menu.add_item("새 시나리오…", Action.CREATE_PROJECT)
+	_menu.add_item("시나리오 열기…", Action.OPEN_PROJECT)
+	if _project != null:
+		_menu.add_item("시나리오 설정…", Action.SETTINGS)
+		_menu.add_item("시나리오 닫기", Action.CLOSE_PROJECT)
+		_menu.add_separator()
+		_menu.add_item(_content.CONTENT_NAME + " 추가…", Action.NEW, KEY_MASK_CTRL | KEY_N)
+		_menu.add_item("기존 맵 가져오기…", Action.IMPORT_MAP, KEY_MASK_CTRL | KEY_O)
+		_menu.add_item("모두 저장", Action.SAVE, KEY_MASK_CTRL | KEY_S)
+		if not _Empty():
+			_content.AddFileActions(_menu)
+		return
+	_menu.add_separator()
 	_menu.add_item("새로 만들기", Action.NEW, KEY_MASK_CTRL | KEY_N)
 	_content.AddCreateActions(_menu)
 	_menu.add_item("열기", Action.OPEN, KEY_MASK_CTRL | KEY_O)
@@ -167,7 +204,7 @@ func _ShowMenu() -> void:
 
 
 func _DialogVisible() -> bool:
-	return _content.IsBusy() or _folder.visible or _unsaved.visible or _overwrite.visible or _message.visible
+	return $Remove.visible or _form.visible or _content.IsBusy() or _folder.visible or _unsaved.visible or _overwrite.visible or _message.visible
 
 
 func _shortcut_input(event: InputEvent) -> void:
@@ -188,14 +225,32 @@ func _Request(action: int) -> void:
 		return
 	_content.FinishEditing()
 	match action:
+		Action.CREATE_PROJECT, Action.OPEN_PROJECT:
+			_ConfirmChange(_PickProject.bind(action))
+		Action.SETTINGS:
+			_ShowForm(Action.SETTINGS, _project.data.name)
+		Action.CLOSE_PROJECT:
+			_ConfirmChange(_CloseProject)
+		Action.RENAME:
+			_ShowForm(Action.RENAME, _project.data.contents[_activeRow].name)
+		Action.REMOVE:
+			_ConfirmChange(_ConfirmRemoval, true)
+		Action.IMPORT_MAP:
+			_ConfirmChange(_PickImport, true)
 		Action.SAVE:
 			_Save()
 		Action.SAVE_AS:
 			_ChooseFolder(true)
 		Action.NEW:
-			_ConfirmChange(_CreateNew)
+			if _project != null:
+				_ConfirmChange(_ShowForm.bind(Action.NEW, ""), true)
+			else:
+				_ConfirmChange(_CreateNew)
 		Action.OPEN:
-			_ConfirmChange(_ChooseFolder.bind(false))
+			if _project != null:
+				_ConfirmChange(_PickImport, true)
+			else:
+				_ConfirmChange(_ChooseFolder.bind(false))
 		Action.QUIT:
 			_ConfirmChange(get_tree().quit)
 		_:
@@ -210,9 +265,10 @@ func _CreateNew() -> void:
 	_SetCurrentFolder("")
 
 
-func _ConfirmChange(next: Callable) -> void:
+func _ConfirmChange(next: Callable, switchingMap: bool = false) -> void:
 	_pending = next
-	if _content.HasUnsavedChanges():
+	if _MapDirty() or (not switchingMap and _project != null and _project.HasChanges()):
+		_unsaved.dialog_text = "현재 맵의 변경사항을 저장하시겠습니까?" if switchingMap else "미저장 변경사항을 저장하시겠습니까?"
 		_unsaved.popup_centered(Vector2i(540, 180))
 	else:
 		_Continue()
@@ -236,7 +292,7 @@ func _Continue() -> void:
 
 
 func _ChooseFolder(saving: bool) -> void:
-	_saving = saving
+	_folderAction = Action.SAVE if saving else Action.OPEN
 	_folder.title = _content.SAVE_TITLE if saving else _content.OPEN_TITLE
 	if not _currentFolder.is_empty():
 		_folder.current_dir = _currentFolder.get_base_dir()
@@ -246,7 +302,18 @@ func _ChooseFolder(saving: bool) -> void:
 
 func _OnFolderSelected(path: String) -> void:
 	var folder: String = path.simplify_path()
-	if _saving:
+	if _folderAction == Action.IMPORT_MAP:
+		_importFolder = folder
+		_ShowForm(Action.IMPORT_MAP, folder.get_file())
+		return
+	if _folderAction == Action.CREATE_PROJECT:
+		_parentFolder = folder
+		_ShowForm(Action.CREATE_PROJECT, "")
+		return
+	if _folderAction == Action.OPEN_PROJECT:
+		_OpenProject(folder)
+		return
+	if _folderAction == Action.SAVE:
 		var files: String = _content.OverwriteTarget(folder)
 		if not files.is_empty():
 			_overwriteFolder = folder
@@ -266,7 +333,9 @@ func _Load(folder: String) -> void:
 
 
 func _Save() -> void:
-	if _currentFolder.is_empty():
+	if _project != null:
+		_SaveProject()
+	elif _currentFolder.is_empty():
 		_ChooseFolder(true)
 	else:
 		_Write(_currentFolder)
@@ -313,8 +382,219 @@ func _SetCurrentFolder(folder: String) -> void:
 
 
 func _UpdateStatus() -> void:
-	_dirty = _content.HasUnsavedChanges()
+	_dirty = _MapDirty()
+	if _project != null:
+		_dirty = _dirty or _project.HasChanges()
+		_column.get_node("Title").text = ("* " if _project.HasChanges() else "") + _project.data.name
+		_column.get_node("Title").tooltip_text = _project.folder
+		_column.get_node("Type").text = "타이쿤 포함" if _project.data.includeTycoon else "타이쿤 미포함"
+		var titleText: String = _project.data.name
+		if not _Empty():
+			titleText = _project.data.contents[_activeRow].name
+			_list.set_item_text(_activeRow, ("* " if _MapDirty() else "") + titleText)
+		_nameLabel.text = ("* " if _dirty else "") + titleText
+		_nameLabel.tooltip_text = _project.folder if _Empty() else _currentFolder
+		return
 	var title: String = "제목 없음" if _currentFolder.is_empty() else _currentFolder.get_file()
 	_nameLabel.text = ("* " if _dirty else "") + title
 	_nameLabel.tooltip_text = _currentFolder
 	_list.set_item_text(_activeRow, _nameLabel.text)
+
+
+func _Empty() -> bool:
+	return _project != null and _project.data.contents.is_empty()
+
+
+func _MapDirty() -> bool:
+	return not _Empty() and _content.HasUnsavedChanges()
+
+
+func _PickProject(action: Action) -> void:
+	_folderAction = action
+	var create: bool = action == Action.CREATE_PROJECT
+	_folder.title = "새 시나리오를 만들 상위 폴더 선택" if create else "scenario.json이 있는 폴더 열기"
+	_folder.popup_centered()
+	_folder.get_ok_button().text = "상위 폴더 선택" if create else "시나리오 열기"
+
+
+func _ShowForm(action: Action, value: String) -> void:
+	_formAction = action
+	_form.title = "새 시나리오" if action == Action.CREATE_PROJECT else "시나리오 설정"
+	_form.ok_button_text = "만들기" if action == Action.CREATE_PROJECT else "적용"
+	_tycoon.visible = action in [Action.CREATE_PROJECT, Action.SETTINGS]
+	if not _tycoon.visible:
+		_form.title = {Action.NEW: _content.CONTENT_NAME + " 추가", Action.RENAME: "맵 이름 변경", Action.IMPORT_MAP: "기존 맵 가져오기"}[action]
+		_form.ok_button_text = "적용" if action == Action.RENAME else "추가"
+	_tycoon.button_pressed = action == Action.SETTINGS and _project.data.includeTycoon
+	_title.text = value
+	_NameChanged(value)
+	_form.reset_size()
+	_form.popup_centered()
+	_title.grab_focus()
+	_title.select_all()
+
+
+func _NameChanged(value: String) -> void:
+	_form.get_ok_button().disabled = not ScenarioFile.ValidName(value.strip_edges())
+	var hint: String = "타이쿤 설정은 기존 맵에 영향을 주지 않습니다."
+	if _formAction == Action.CREATE_PROJECT:
+		hint = "새 폴더를 만듭니다.\n" + _parentFolder.path_join(value.strip_edges())
+	elif not _tycoon.visible:
+		hint = "표시 이름을 입력하세요. 맵 폴더 이름은 고정됩니다."
+		if _formAction == Action.IMPORT_MAP:
+			hint = "원본을 유지하고 시나리오에 복사합니다.\n" + _importFolder
+		var except: int = _activeRow if _formAction == Action.RENAME else -1
+		if _project.data.NameTaken(value.strip_edges(), except):
+			hint = "이미 사용 중인 맵 이름입니다."
+			_form.get_ok_button().disabled = true
+	$Form/Fields/Hint.text = hint
+
+
+func _ApplyForm() -> void:
+	var title: String = _title.text.strip_edges()
+	if not ScenarioFile.ValidName(title) or _form.get_ok_button().disabled:
+		return
+	if _formAction == Action.CREATE_PROJECT:
+		var next := ScenarioFile.new()
+		if not next.Create(_parentFolder, title, _tycoon.button_pressed):
+			$Form/Fields/Hint.text = next.errorMessage
+			return
+		_project = next
+		_ShowProject(-1)
+	elif _formAction == Action.RENAME:
+		_project.data.contents[_activeRow].name = title
+		_UpdateStatus()
+	elif _formAction in [Action.NEW, Action.IMPORT_MAP]:
+		var entry := _project.NewEntry(title)
+		if entry == null:
+			$Form/Fields/Hint.text = _project.errorMessage
+			return
+		var source: String = _importFolder if _formAction == Action.IMPORT_MAP else ""
+		if not _content.PrepareProjectMap(source, _project.folder.path_join(entry.path)):
+			$Form/Fields/Hint.text = _content.errorMessage
+			return
+		_project.data.contents.append(entry)
+		_ShowProject(_project.data.contents.size() - 1)
+	else:
+		_project.data.name = title
+		_project.data.includeTycoon = _tycoon.button_pressed
+		_UpdateStatus()
+	_form.hide()
+
+
+func _OpenProject(folder: String) -> void:
+	var next := ScenarioFile.new()
+	if not next.Open(folder):
+		_ShowMessage(next.errorMessage)
+		return
+	for entry in next.data.contents:
+		if not _content.CheckProjectFolder(folder.path_join(entry.path)):
+			_ShowMessage(_content.errorMessage)
+			return
+	var first: int = -1 if next.data.contents.is_empty() else 0
+	if first >= 0 and not _ReadMap(next, first):
+		return
+	_project = next
+	_ShowProject(first)
+
+
+func _ShowProject(index: int) -> void:
+	var active: bool = not _Empty()
+	_activeRow = index
+	_currentFolder = ""
+	_list.clear()
+	$Workspace/Active.visible = active
+	$Workspace/Empty.visible = not active
+	_content.process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
+	_content.tools.visible = active
+	_play.visible = active
+	$Header/Row/ContentType.visible = active
+	_column.get_node("Settings").visible = _project != null
+	_column.get_node("New").textKey = "+ 맵 추가" if _project != null else "새로 만들기"
+	_column.get_node("Open").textKey = "기존 맵 가져오기" if _project != null else "폴더 열기"
+	_column.get_node("Rename").visible = _project != null and active
+	_column.get_node("Remove").visible = _project != null and active
+	_column.get_node("Hint").text = "Ctrl+S로 모두 저장" if _project != null else "목록은 에디터를 닫으면 초기화됩니다."
+	_sidebar.show()
+	_toggle.textKey = "콘텐츠 ◂"
+	_BuildMenu()
+	if _project != null:
+		for entry in _project.data.contents:
+			var row: int = _list.add_item(entry.name)
+			_list.set_item_tooltip(row, entry.name + "\n" + entry.path)
+		if active:
+			_currentFolder = _project.folder.path_join(_project.data.contents[index].path)
+			_list.select(index)
+			_list.ensure_current_is_visible()
+		_UpdateStatus()
+
+
+func _CloseProject() -> void:
+	_project = null
+	_column.get_node("Title").text = "콘텐츠"
+	_column.get_node("Title").tooltip_text = ""
+	_column.get_node("Type").text = "이번에 연 항목"
+	_ShowProject(-1)
+	_CreateNew()
+
+
+func _PickImport() -> void:
+	_folderAction = Action.IMPORT_MAP
+	_folder.title = "가져올 단독 맵 폴더 선택"
+	_folder.popup_centered()
+	_folder.get_ok_button().text = "이 맵 복사"
+
+
+func _ReadMap(project: ScenarioFile, index: int) -> bool:
+	var entry := project.data.contents[index]
+	if not project.CheckPath(entry):
+		_ShowMessage(project.errorMessage)
+		return false
+	var folder: String = project.folder.path_join(entry.path)
+	if not _content.CheckProjectFolder(folder) or not _content.LoadContent(folder):
+		_ShowMessage(_content.errorMessage)
+		return false
+	return true
+
+
+func _SwitchMap(index: int) -> void:
+	if _ReadMap(_project, index):
+		_ShowProject(index)
+
+
+func _ConfirmRemoval() -> void:
+	$Remove.dialog_text = "‘%s’을 목록에서 제거하시겠습니까?\n맵 폴더와 파일은 유지됩니다.\n%s" % [
+			_project.data.contents[_activeRow].name, _currentFolder]
+	$Remove.popup_centered(Vector2i(610, 205))
+
+
+func _RemoveMap() -> void:
+	var index: int = -1
+	if _project.data.contents.size() > 1:
+		index = mini(_activeRow, _project.data.contents.size() - 2)
+		if not _ReadMap(_project, index + 1 if index == _activeRow else index):
+			return
+	_project.data.contents.remove_at(_activeRow)
+	_ShowProject(index)
+
+
+func _SaveProject() -> void:
+	var writingMap: bool = _MapDirty()
+	if writingMap:
+		var error: String = ""
+		if not _project.CheckPath(_project.data.contents[_activeRow]):
+			error = _project.errorMessage
+		elif not _content.CheckProjectFolder(_currentFolder) or not _content.SaveContent(_currentFolder) or not _content.errorMessage.is_empty():
+			error = _content.errorMessage
+		if not error.is_empty():
+			_Cancel()
+			_UpdateStatus()
+			_ShowMessage("맵 저장을 확인하세요. 시나리오 저장을 중단했습니다.\n" + error)
+			return
+	if _project.HasChanges() and (not _project.Save() or not _project.errorMessage.is_empty()):
+		_Cancel()
+		_UpdateStatus()
+		_ShowMessage(("맵은 저장했습니다.\n" if writingMap else "") + _project.errorMessage)
+		return
+	_UpdateStatus()
+	_Continue()

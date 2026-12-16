@@ -13,6 +13,8 @@ const DefensePlaytestController = preload("res://editor/defense/DefensePlaytestC
 
 enum Action { IMPORT = 100, BACKGROUND, MASK, REPORT }
 
+const Terrain = DefenseMapData.DefenseTerrain
+
 const CONTENT_NAME: String = "디펜스 맵"
 const OPEN_TITLE: String = "map.json이 있는 맵 폴더 열기"
 const SAVE_TITLE: String = "저장할 맵 폴더 선택 또는 생성"
@@ -94,6 +96,63 @@ func LoadContent(folder: String) -> bool:
 	if data == null:
 		return false
 	_editor.SetMapData(data)
+	_RememberSaved()
+	return true
+
+
+# 프로젝트 안에서 실제로 접근하는 고정 파일과 중간 폴더 모두 검사한다.
+func CheckProjectFolder(folder: String) -> bool:
+	errorMessage = "맵 폴더가 없거나 외부 링크가 포함되어 있습니다.\n" + folder
+	var dir := DirAccess.open(folder)
+	if dir == null or not dir.file_exists(DefenseMapFile.FILE_NAME):
+		errorMessage = "map.json이 있는 맵 폴더가 필요합니다.\n" + folder
+		return false
+	for name: String in [DefenseMapFile.FILE_NAME, Terrain.BACKGROUND, Terrain.MASK, "baked"]:
+		if dir.is_link(name):
+			return false
+	if dir.dir_exists("baked"):
+		var baked := DirAccess.open(folder.path_join("baked"))
+		if baked == null or baked.is_link(Terrain.RESOURCE.get_file()) or baked.is_link(Terrain.META.get_file()):
+			return false
+	errorMessage = ""
+	return true
+
+
+func PrepareProjectMap(source: String, target: String) -> bool:
+	var files: Array[String] = [DefenseMapFile.FILE_NAME]
+	if not source.is_empty():
+		if not CheckProjectFolder(source):
+			return false
+		var data: DefenseMapData = _file.Read(source)
+		if data == null:
+			errorMessage = _file.errorMessage
+			return false
+		if data.terrain != null:
+			files.append_array([Terrain.BACKGROUND, Terrain.MASK])
+			if data.terrain.navigation != null:
+				files.append_array([Terrain.RESOURCE, Terrain.META])
+	if DirAccess.make_dir_absolute(target) != OK:
+		errorMessage = "새 맵 폴더를 생성할 수 없습니다.\n" + target
+		return false
+	if source.is_empty():
+		if not _file.Write(target, DefenseMapData.new()):
+			errorMessage = _file.errorMessage
+			return false
+	else:
+		if Terrain.RESOURCE in files and DirAccess.make_dir_absolute(target.path_join("baked")) != OK:
+			errorMessage = "베이킹 폴더를 생성할 수 없습니다."
+			return false
+		for name: String in files:
+			var original: String = source.path_join(name)
+			var copy: String = target.path_join(name)
+			if DirAccess.copy_absolute(original, copy) != OK or FileAccess.get_sha256(original) != FileAccess.get_sha256(copy):
+				errorMessage = "맵 파일을 복사할 수 없습니다. " + name
+				return false
+	var verified: DefenseMapData = _file.Read(target)
+	if verified == null or (Terrain.RESOURCE in files and (verified.terrain == null or verified.terrain.navigation == null)):
+		errorMessage = "복사한 맵을 검증할 수 없습니다. " + _file.errorMessage
+		return false
+	_editor.SetMapData(verified)
 	_RememberSaved()
 	return true
 
