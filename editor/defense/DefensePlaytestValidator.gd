@@ -4,6 +4,8 @@ const DefenseMapData = preload("res://editor/defense/DefenseMapData.gd")
 const BattleMap = DefenseStartData.DefenseBattleMapData
 const CommandPostPlacement = preload("res://editor/defense/DefenseCommandPostPlacement.gd")
 
+var errorPoint := Vector2.INF
+
 
 static func Prepare(data: DefenseMapData, start: DefenseStartData, size: Vector2) -> String:
 	if data.terrain != null and data.terrain.navigation == null:
@@ -38,13 +40,16 @@ static func Prepare(data: DefenseMapData, start: DefenseStartData, size: Vector2
 	return ""
 
 
-static func CheckPlacement(start: DefenseStartData, manager: DefenseSceneManager) -> String:
+func CheckPlacement(start: DefenseStartData, manager: DefenseSceneManager) -> String:
+	errorPoint = Vector2.INF
 	var navigation: NavigationService = manager.PrepareNavigation()
 	if navigation == null:
 		return "맵의 Navigation 데이터를 초기화하지 못했습니다."
 	var placement := CommandPostPlacement.new(navigation, start.commandPostKey)
 	var cell: Vector2i = start.battleMapData.commandPostCell
 	if not placement.CanPlace(cell):
+		if placement.grid.IsValidCell(cell):
+			errorPoint = placement.grid.CellToWorldCenter(cell)
 		return "셀 %s에 지휘소를 배치할 수 없습니다." % cell
 	var cpPosition: Vector2 = placement.grid.CellToWorldCenter(cell)
 	var cpSize: int = placement.halfSize
@@ -75,9 +80,11 @@ static func CheckPlacement(start: DefenseStartData, manager: DefenseSceneManager
 		for index: int in wave.count:
 			var candidate: int = positions.FindNextCandidateIndex(center, halfSize, next)
 			if candidate < 0:
+				errorPoint = center
 				return "%s\n배치 가능한 공간이 부족합니다. (%d/%d마리)\n스폰 위치를 이동하거나 등장 수량을 줄이세요." % [label, index, wave.count]
 			var position: Vector2 = positions.GetSpawnPosition(center, halfSize, candidate)
 			if not _CanReachAttackRange(navigation, position, halfSize, enemy.stats, cpPosition, cpSize):
+				errorPoint = center
 				return "%s\n%d번째 등장 위치에서 지휘소를 공격할 수 있는 곳까지 이동할 수 없습니다." % [label, index + 1]
 			snapshot.RegisterUnit(snapshot.GetUnitCount(), position, halfSize)
 			next = candidate + 1

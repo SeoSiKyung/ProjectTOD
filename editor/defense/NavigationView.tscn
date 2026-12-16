@@ -1,0 +1,153 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://editor/defense/NavigationView.gd" id="1_view"]
+
+[sub_resource type="StyleBoxFlat" id="Paper"]
+bg_color = Color(1, 0.91, 0.69, 0.52)
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="Selected"]
+bg_color = Color(0.36, 0.19, 0.075, 1)
+
+[sub_resource type="StyleBoxFlat" id="Check"]
+bg_color = Color(1, 0.9, 0.67, 0.44)
+content_margin_left = 8.0
+content_margin_top = 6.0
+content_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxFlat" id="Checked"]
+bg_color = Color(0.87, 0.61, 0.24, 0.62)
+content_margin_left = 8.0
+content_margin_top = 6.0
+content_margin_bottom = 6.0
+
+[sub_resource type="Theme" id="Layers"]
+CheckBox/colors/font_color = Color(0.21, 0.12, 0.045, 1)
+CheckBox/colors/font_pressed_color = Color(0.38, 0.13, 0.025, 1)
+CheckBox/colors/font_hover_color = Color(0.57, 0.22, 0.03, 1)
+CheckBox/colors/font_hover_pressed_color = Color(0.57, 0.22, 0.03, 1)
+CheckBox/colors/font_disabled_color = Color(0.28, 0.15, 0.05, 0.45)
+CheckBox/font_sizes/font_size = 20
+CheckBox/styles/normal = SubResource("Check")
+CheckBox/styles/pressed = SubResource("Checked")
+CheckBox/styles/hover_pressed = SubResource("Checked")
+CheckBox/styles/hover = SubResource("Paper")
+CheckBox/styles/disabled = SubResource("Check")
+CheckBox/colors/font_focus_color = Color(0.3, 0.14, 0.03, 1)
+CheckBox/colors/checkbox_checked_color = Color(0.29, 0.14, 0.05, 1)
+CheckBox/colors/checkbox_unchecked_color = Color(0.37, 0.23, 0.11, 1)
+
+[node name="NavigationView" type="Container"]
+custom_minimum_size = Vector2(330, 0)
+script = ExtResource("1_view")
+contentMarginLeft = 24
+contentMarginRight = 24
+contentMarginTop = 28
+contentMarginBottom = 26
+
+[node name="Column" type="VBoxContainer" parent="."]
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Column"]
+theme_type_variation = &"ParchmentTitleLabel"
+theme_override_font_sizes/font_size = 27
+text = "지형 보기"
+
+[node name="Summary" type="Label" parent="Column"]
+theme_type_variation = &"ParchmentLabel"
+theme_override_font_sizes/font_size = 19
+
+[node name="Layers" type="GridContainer" parent="Column"]
+theme = SubResource("Layers")
+columns = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 6
+
+[node name="Mask" type="CheckBox" parent="Column/Layers"]
+size_flags_horizontal = 3
+text = "마스크"
+
+[node name="Blocked" type="CheckBox" parent="Column/Layers"]
+size_flags_horizontal = 3
+text = "장애물"
+
+[node name="Regions" type="CheckBox" parent="Column/Layers"]
+size_flags_horizontal = 3
+button_pressed = true
+text = "Region"
+
+[node name="Portals" type="CheckBox" parent="Column/Layers"]
+size_flags_horizontal = 3
+button_pressed = true
+text = "Portal"
+
+[node name="Anchors" type="CheckBox" parent="Column/Layers"]
+size_flags_horizontal = 3
+text = "Anchor"
+
+[node name="Issues" type="CheckBox" parent="Column/Layers"]
+button_pressed = true
+text = "검사 위치"
+
+[node name="OpacityText" type="Label" parent="Column"]
+theme_type_variation = &"ParchmentLabel"
+theme_override_font_sizes/font_size = 19
+
+[node name="Opacity" type="HSlider" parent="Column"]
+custom_minimum_size = Vector2(0, 22)
+value = 70.0
+
+[node name="Size" type="OptionButton" parent="Column"]
+theme_override_styles/hover = SubResource("Paper")
+theme_override_styles/pressed = SubResource("Paper")
+theme_override_colors/font_hover_color = Color(0.34, 0.16, 0.03, 1)
+theme_override_colors/font_pressed_color = Color(0.34, 0.16, 0.03, 1)
+theme_override_colors/font_focus_color = Color(0.21, 0.10, 0.03, 1)
+theme_override_styles/normal = SubResource("Paper")
+theme_override_colors/font_color = Color(0.21, 0.12, 0.045, 1)
+theme_override_font_sizes/font_size = 19
+
+[node name="Connections" type="Label" parent="Column"]
+theme_type_variation = &"ParchmentTitleLabel"
+theme_override_font_sizes/font_size = 22
+text = "Portal 연결"
+
+[node name="List" type="ItemList" parent="Column"]
+theme_override_styles/hovered_selected = SubResource("Selected")
+theme_override_styles/hovered_selected_focus = SubResource("Selected")
+custom_minimum_size = Vector2(0, 90)
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("Paper")
+theme_override_styles/selected = SubResource("Selected")
+theme_override_styles/selected_focus = SubResource("Selected")
+theme_override_colors/font_color = Color(0.21, 0.12, 0.045, 1)
+theme_override_colors/font_selected_color = Color(1, 0.93, 0.73, 1)
+theme_override_colors/font_hovered_color = Color(0.42, 0.17, 0.04, 1)
+theme_override_constants/v_separation = 10
+theme_override_font_sizes/font_size = 18
+
+[node name="Checks" type="Label" parent="Column"]
+theme_type_variation = &"ParchmentTitleLabel"
+theme_override_font_sizes/font_size = 21
+
+[node name="Issues" type="ItemList" parent="Column"]
+theme_override_styles/hovered_selected = SubResource("Selected")
+theme_override_styles/hovered_selected_focus = SubResource("Selected")
+custom_minimum_size = Vector2(0, 104)
+theme_override_styles/panel = SubResource("Paper")
+theme_override_styles/selected = SubResource("Selected")
+theme_override_styles/selected_focus = SubResource("Selected")
+theme_override_colors/font_color = Color(0.21, 0.12, 0.045, 1)
+theme_override_colors/font_selected_color = Color(1, 0.93, 0.73, 1)
+theme_override_colors/font_hovered_color = Color(0.42, 0.17, 0.04, 1)
+theme_override_constants/v_separation = 8
+theme_override_font_sizes/font_size = 18
+
+[node name="Detail" type="Label" parent="Column"]
+custom_minimum_size = Vector2(0, 98)
+theme_type_variation = &"ParchmentSmallLabel"
+theme_override_font_sizes/font_size = 18
+autowrap_mode = 2

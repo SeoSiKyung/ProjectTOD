@@ -2,6 +2,7 @@ extends Node
 
 signal Started
 signal Stopped(message: String)
+signal PlacementFailed(point: Vector2, message: String)
 
 const DefenseScene = preload("res://scene/DefenseScene.gd")
 const DefenseMapData = preload("res://editor/defense/DefenseMapData.gd")
@@ -41,9 +42,12 @@ func Start(data: DefenseMapData, size: Vector2) -> void:
 	# PrepareNavigation이 서비스를 캐시하기 전에 맵 리소스를 주입한다.
 	battle.Initialize(start)
 	var manager: DefenseSceneManager = battle.get_node("DefenseSceneManager")
-	error = Validator.CheckPlacement(start, manager)
+	var validator := Validator.new()
+	error = validator.CheckPlacement(start, manager)
 	if not error.is_empty():
 		battle.free()
+		if validator.errorPoint != Vector2.INF:
+			PlacementFailed.emit(validator.errorPoint, error)
 		Stopped.emit(error)
 		return
 

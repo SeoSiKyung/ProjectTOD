@@ -86,6 +86,12 @@ theme_override_font_sizes/font_size = 18
 text = "오른쪽 또는 가운데 버튼 드래그로 이동     ·     휠로 확대 / 축소"
 horizontal_alignment = 2
 
+[node name="Navigation" parent="Header/Row" instance=ExtResource("4_button")]
+custom_minimum_size = Vector2(156, 48)
+layout_mode = 2
+textKey = "지형 보기"
+maxFontSize = 20
+
 [node name="Bake" parent="Header/Row" instance=ExtResource("4_button")]
 visible = false
 custom_minimum_size = Vector2(176, 48)

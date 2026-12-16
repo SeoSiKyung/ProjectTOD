@@ -47,6 +47,7 @@ maxFontSize = 20
 horizontalPadding = 12.0
 
 [node name="Summary" type="Label" parent="Paper/Column/Bar"]
+text_overrun_behavior = 3
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"ParchmentTitleLabel"

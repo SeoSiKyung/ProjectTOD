@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://ui/common/buttons/BasicButton.tscn" id="4_button"]
 [ext_resource type="PackedScene" path="res://editor/defense/WavePanel.tscn" id="5_wave"]
 [ext_resource type="Theme" path="res://editor/EditorDialogTheme.tres" id="6_dialog"]
+[ext_resource type="PackedScene" path="res://editor/defense/NavigationView.tscn" id="7_view"]
 
 [sub_resource type="StyleBoxFlat" id="Field"]
 bg_color = Color(1, 0.91, 0.69, 0.57)
@@ -43,6 +44,15 @@ color = Color(0.19, 0.13, 0.085, 1)
 texture = ExtResource("2_map")
 centered = false
 
+[node name="Overlay" type="Control" parent="Workspace/Canvas/MapView"]
+visible = false
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
 [node name="Markers" type="Control" parent="Workspace/Canvas/MapView"]
 layout_mode = 1
 anchors_preset = 15
@@ -58,6 +68,10 @@ theme = ExtResource("6_dialog")
 title = "스폰 위치 삭제"
 ok_button_text = "함께 삭제"
 cancel_button_text = "취소"
+
+[node name="NavigationView" parent="Workspace" instance=ExtResource("7_view")]
+visible = false
+layout_mode = 2
 
 [node name="Inspector" type="Container" parent="Workspace"]
 custom_minimum_size = Vector2(360, 0)

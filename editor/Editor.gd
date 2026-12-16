@@ -41,7 +41,9 @@ func _ready() -> void:
 	_editor.MapChanged.connect(_UpdateStatus)
 	_play.pressed.connect(_Play)
 	_bake.pressed.connect(_Bake)
+	$Header/Row/Navigation.pressed.connect(_ToggleNavigation)
 	_playtest.Started.connect(_OnPlayStarted)
+	_playtest.PlacementFailed.connect(_editor.navigationView.SetPlacementError)
 	_playtest.Stopped.connect(_OnPlayStopped)
 	_SetCurrentFolder("")
 	_fileButton.pressed.connect(_ShowMenu)
@@ -83,6 +85,7 @@ func _Play() -> void:
 	if _DialogVisible() or _playtest.IsActive():
 		return
 	_editor.FinishEditing()
+	_editor.navigationView.SetPlacementError(Vector2.INF, "")
 	_playtest.Start(_editor.GetMapData(), _editor.GetMapSize())
 
 
@@ -99,6 +102,13 @@ func _OnPlayStopped(message: String) -> void:
 		show()
 	if not message.is_empty():
 		_ShowMessage(message)
+
+
+func _ToggleNavigation() -> void:
+	if not _DialogVisible() and not _playtest.IsActive():
+		_editor.FinishEditing()
+		_editor.navigationView.Toggle()
+		$Header/Row/Navigation.textKey = "지형 닫기" if _editor.navigationView.visible else "지형 보기"
 
 
 func _Bake() -> void:
@@ -123,7 +133,7 @@ func _Bake() -> void:
 	if success:
 		_ShowReport()
 	else:
-		_ShowMessage("베이킹 실패\n" + terrain.bakeError)
+		_ShowMessage("베이킹 실패\n" + terrain.bakeError + "\n지형 보기에서 검사 항목을 선택하세요.")
 
 
 func _ShowReport() -> void:
@@ -312,7 +322,7 @@ func _SetCurrentFolder(folder: String) -> void:
 func _UpdateStatus() -> void:
 	var data: DefenseMapData = _editor.GetMapData()
 	_bake.visible = data.terrain != null
-	$Header/Row/Controls.text = "" if _bake.visible else "오른쪽 또는 가운데 버튼 드래그로 이동     ·     휠로 확대 / 축소"
+	$Header/Row/Controls.text = "" if _bake.visible else "우클릭·가운데 드래그 이동   ·   휠 확대 / 축소"
 	_dirty = _savedContents != DefenseMapFile.EditState(data) or (data.terrain != null and data.terrain.bakePending)
 	var title: String = "제목 없음" if _currentFolder.is_empty() else _currentFolder.get_file()
 	_nameLabel.text = ("* " if _dirty else "") + title

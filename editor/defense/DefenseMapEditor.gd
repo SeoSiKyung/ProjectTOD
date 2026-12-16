@@ -4,6 +4,7 @@ signal MapChanged
 
 const DefenseMapData = preload("res://editor/defense/DefenseMapData.gd")
 const WavePanel = preload("res://editor/defense/WavePanel.gd")
+const NavigationView = preload("res://editor/defense/NavigationView.gd")
 const CommandPostPlacement = preload("res://editor/defense/DefenseCommandPostPlacement.gd")
 const DefenseSpawnPointData = DefenseMapData.DefenseSpawnPointData
 const MARKER_RADIUS: float = 18.0
@@ -11,6 +12,7 @@ const ZOOM_STEP: float = 1.25
 const MAX_ZOOM: float = 4.0
 
 @onready var _view: ColorRect = $Workspace/Canvas/MapView
+@onready var navigationView: NavigationView = $Workspace/NavigationView
 @onready var _map: Sprite2D = $Workspace/Canvas/MapView/WorldMap
 @onready var _markers: Control = $Workspace/Canvas/MapView/Markers
 @onready var _waves: WavePanel = $Workspace/Canvas/Waves
@@ -59,6 +61,10 @@ func _ready() -> void:
 	commandPostPlacement = CommandPostPlacement.new(navigation, DefenseStartData.CreateStandalone().commandPostKey)
 	_builtinPlacement = commandPostPlacement
 	_builtinTexture = _map.texture
+	navigationView.Initialize(_map, _view.get_node("Overlay"))
+	navigationView.FocusRequested.connect(_FocusLocation)
+	MapChanged.connect(navigationView.SetPlacementError.bind(Vector2.INF, ""))
+	navigationView.SetTerrain(null)
 	_data.ReadSpawnPoints(preload("res://scene/DefenseScene.tscn"))
 	for wave: DefenseSpawnData in GameDataManager.GetDefenseSpawnData(1):
 		_data.waves.append(DefenseSpawnData.new(
@@ -127,6 +133,8 @@ func RefreshTerrain() -> void:
 	var terrain: DefenseMapData.DefenseTerrain = _data.terrain
 	_map.texture = _builtinTexture if terrain == null else terrain.texture
 	_mapSize = _map.texture.get_size()
+	navigationView.SetTerrain(terrain)
+	_UpdatePointer(_view.get_local_mouse_position())
 	commandPostPlacement = _builtinPlacement
 	var label: String = _builtinTexture.resource_path.get_file()
 	if terrain != null:
@@ -162,6 +170,15 @@ func _OnViewResized() -> void:
 		_UpdateView()
 
 
+func _FocusLocation(world: Vector2) -> void:
+	if world == Vector2.INF:
+		FitMap()
+		return
+	_center = world
+	_zoom = maxf(_fitZoom, minf(2.0, _view.size.y / 320.0))
+	_UpdateView()
+
+
 func FitMap() -> void:
 	_center = _mapSize * 0.5
 	_zoom = _fitZoom
@@ -178,6 +195,7 @@ func _UpdateView() -> void:
 	_center = _center.clamp(Vector2.ZERO, _mapSize)
 	_map.scale = Vector2.ONE * _zoom
 	_map.position = _view.size * 0.5 - _center * _zoom
+	$Workspace/Canvas/MapView/Overlay.queue_redraw()
 	_zoomLabel.text = "%d%%" % roundi(_zoom * 100.0)
 	_UpdatePointer(_view.get_local_mouse_position())
 	_markers.queue_redraw()
@@ -257,6 +275,7 @@ func _UpdatePointer(point: Vector2) -> void:
 		return
 
 	_coordinates.text = "월드 좌표    X  %d      Y  %d" % [floori(world.x), floori(world.y)]
+	_coordinates.text += navigationView.Describe(world)
 
 
 func _ClearCoordinates() -> void:
@@ -380,6 +399,9 @@ func _OnLeftPressed(point: Vector2) -> void:
 		_dragStart = point
 		_view.mouse_default_cursor_shape = Control.CURSOR_DRAG
 		return
+	if spawnHit == null and navigationView.TrySelect(point):
+		_Select(null)
+		return
 	_Select(spawnHit)
 	if _selected != null:
 		_dragButton = MOUSE_BUTTON_LEFT
@@ -454,7 +476,8 @@ func _CancelDrag() -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
-	if get_viewport().gui_get_focus_owner() is LineEdit or IsDialogVisible():
+	var focus: Control = get_viewport().gui_get_focus_owner()
+	if focus is LineEdit or (focus != null and navigationView.is_ancestor_of(focus)) or IsDialogVisible():
 		return
 	if event.keycode == KEY_ESCAPE:
 		_CancelDrag()

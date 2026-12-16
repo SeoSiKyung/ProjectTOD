@@ -18,6 +18,7 @@ var backgroundHash: String
 var maskHash: String
 var bakePending: bool = false
 var bakeError: String = ""
+var errorLocation: NavigationBaker.BakeLocation
 
 
 func Import(backgroundPath: String, maskPath: String) -> String:
@@ -62,6 +63,7 @@ func _SetMask(image: Image) -> void:
 		navigation = null
 		bakePending = false
 		bakeError = ""
+		errorLocation = null
 	mask = image
 	maskHash = newHash
 
@@ -72,8 +74,11 @@ func Bake() -> bool:
 	baker.bakeHalfSizes = PackedInt32Array(HALF_SIZES)
 	var result: NavigationData = baker.BuildNavigation(mask, true)
 	bakeError = baker.bakeError
+	errorLocation = baker.errorLocation if result == null else null
 	baker.free()
 	if result == null:
+		navigation = null
+		bakePending = false
 		return false
 	bakeError = _Validate(result)
 	if not bakeError.is_empty():

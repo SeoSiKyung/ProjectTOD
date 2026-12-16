@@ -19,9 +19,17 @@ const PATH_REGION_PORTAL: int = -2
 @export_dir var outputDirectory: String = "res://maps"
 
 var bakeError: String = ""
+var errorLocation: BakeLocation
 
 
 #region Class
+
+# 실패한 계산의 진단 정보다. NavigationData로 저장하지 않는다.
+class BakeLocation:
+	var cells: Array[Vector2i] = []
+	var regionIds: Array[int] = []
+	var regionMap: PackedInt32Array
+	var portalId: int = -1
 
 class MaskBakeData:
 	var blocked: PackedByteArray = PackedByteArray()
@@ -117,6 +125,7 @@ func BakeNavigation() -> bool:
 
 func BuildNavigation(image: Image, requirePortals: bool = false) -> NavigationData:
 	bakeError = ""
+	errorLocation = BakeLocation.new()
 	if cellSize <= 0 or not _ValidateBakeHalfSizes() or not _ValidateBakeImage(image):
 		bakeError = "Navigation 베이킹 설정과 이미지 크기를 확인하세요."
 		return null
@@ -130,6 +139,7 @@ func BuildNavigation(image: Image, requirePortals: bool = false) -> NavigationDa
 			return null
 		for index: int in maskData.portalMap.size():
 			if maskData.portalMap[index] != 0 and maskData.blocked[index] != 0:
+				errorLocation.cells.append(Vector2i(index % gridWidth, Math.DivideInt(index, gridWidth)))
 				bakeError = "Portal과 장애물이 같은 셀에 있습니다. 픽셀 (%d, %d) 부근을 확인하세요." % [
 					index % gridWidth * cellSize, Math.DivideInt(index, gridWidth) * cellSize
 				]
@@ -137,13 +147,28 @@ func BuildNavigation(image: Image, requirePortals: bool = false) -> NavigationDa
 
 	var prefixSum = _MakePrefixSum(maskData.blocked, gridWidth, gridHeight)
 
-	return _MakeNavigationData(
+	var data: NavigationData = _MakeNavigationData(
 		maskData.blocked,
 		maskData.portalMap,
 		prefixSum,
 		gridWidth,
 		gridHeight,
 	)
+	if requirePortals and data != null:
+		for portal: NavigationPortalData in data.portals:
+			var usable: bool = false
+			for footprint: NavigationFootprintData in data.footprints:
+				if not footprint.portals[portal.id].anchors.is_empty():
+					usable = true
+					break
+			if not usable:
+				errorLocation.portalId = portal.id
+				errorLocation.cells = _GetPortalCells(portal)
+				errorLocation.regionIds = [portal.regionA, portal.regionB]
+				errorLocation.regionMap = data.regionMap
+				bakeError = "Portal %d에서 모든 유닛 크기의 통행이 막힙니다." % portal.id
+				return null
+	return data
 
 #endregion
 
@@ -527,6 +552,10 @@ func _MakePortalData(
 
 	regionIds.sort()
 	if regionIds.size() != 2:
+		errorLocation.cells = portalCells
+		errorLocation.regionIds = regionIds
+		errorLocation.regionMap = regionMap
+		errorLocation.portalId = portalId
 		bakeError = "Portal %d에 인접한 Region이 %d개입니다. 정확히 2개여야 합니다." % [portalId, regionIds.size()]
 		return null
 
