@@ -46,10 +46,10 @@ func _Run() -> void:
 
 	var editor: Node = load("res://editor/Editor.tscn").instantiate()
 	root.add_child(editor)
-	var data: RefCounted = editor._editor.GetMapData()
-	var playtest: Node = editor._playtest
+	var data: RefCounted = editor.GetActiveContent()._editor.GetMapData()
+	var playtest: Node = editor.GetActiveContent()._playtest
 	_Check(data.commandPostCell == Vector2i(4, 1), "기본 지휘소 셀")
-	_Check(_CheckMapFiles(editor._file, data), "지휘소 파일 검증 완료")
+	_Check(_CheckMapFiles(editor.GetActiveContent()._file, data), "지휘소 파일 검증 완료")
 	_Check(_CheckApproach(), "지휘소 접근 검사 완료")
 	data.commandPostCell = Vector2i.ZERO
 	_Reject(editor, "막힌 지휘소")
@@ -83,7 +83,7 @@ func _Run() -> void:
 	data.waves.append(DefenseSpawnData.new(250, key, 1000, 2))
 	data.waves.append(DefenseSpawnData.new(250, key, 1002, 1))
 	editor._UpdateStatus()
-	var before: String = editor._file.Encode(data)
+	var before: String = editor.GetActiveContent()._file.Encode(data)
 	Engine.time_scale = 1.25
 	Engine.physics_ticks_per_second = 75
 	editor._Play()
@@ -114,7 +114,7 @@ func _Run() -> void:
 	await process_frame
 	await process_frame
 	_Check(not paused and Engine.time_scale == 1.25 and Engine.physics_ticks_per_second == 75, "시간 복원")
-	_Check(editor.visible and editor._dirty and editor._file.Encode(data) == before, "미저장 편집본 복원")
+	_Check(editor.visible and editor._dirty and editor.GetActiveContent()._file.Encode(data) == before, "미저장 편집본 복원")
 	_Check(_CheckAttack(editor), "이동한 지휘소 추격 및 공격")
 	await process_frame
 	await process_frame
@@ -214,13 +214,13 @@ func _CheckDeployment(battle: Node) -> bool:
 
 
 func _CheckAttack(editor: Node) -> bool:
-	var data: RefCounted = editor._editor.GetMapData()
+	var data: RefCounted = editor.GetActiveContent()._editor.GetMapData()
 	data.spawnPoints[0].position = Vector2(1792, 1984)
 	data.waves.assign([DefenseSpawnData.new(0, data.spawnPoints[0].key, 1001, 1)])
 	editor._Play()
-	if not editor._playtest.IsActive():
+	if not editor.GetActiveContent()._playtest.IsActive():
 		return false
-	var battle: Node = editor._playtest._battle
+	var battle: Node = editor.GetActiveContent()._playtest._battle
 	var manager: Node = battle._defenseSceneManager
 	if not _Deploy(manager):
 		return false
@@ -230,13 +230,13 @@ func _CheckAttack(editor: Node) -> bool:
 		if manager.GetCPCurrentHp() < hp:
 			break
 	var damaged: bool = manager.GetCPCurrentHp() < hp
-	editor._playtest.Stop()
+	editor.GetActiveContent()._playtest.Stop()
 	return damaged
 
 
 func _Reject(editor: Node, label: String) -> void:
 	editor._Play()
-	_Check(not editor._playtest.IsActive() and editor._message.visible and editor.visible, label)
+	_Check(not editor.GetActiveContent()._playtest.IsActive() and editor._message.visible and editor.visible, label)
 	editor._message.hide()
 
 

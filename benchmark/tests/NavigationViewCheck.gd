@@ -12,7 +12,7 @@ func _Run() -> void:
 		return
 	_ui = load("res://editor/Editor.tscn").instantiate()
 	root.add_child(_ui)
-	_editor = _ui._editor
+	_editor = _ui.GetActiveContent()._editor
 	_panel = _editor.navigationView
 	await _Frames()
 	_Check(not _panel.visible and not _panel._layer.visible, "기본 접힘")
@@ -56,7 +56,7 @@ func _Press(control: Control) -> void:
 func _Display() -> bool:
 	var data: RefCounted = _editor.GetMapData()
 	var terrain: RefCounted = data.terrain
-	_Press(_ui.get_node("Header/Row/Navigation"))
+	_Press(_ui.GetActiveContent().tools.get_node("Navigation"))
 	await _Frames()
 	if not _Check(_panel.visible and _panel._regions.disabled, "미베이크 표시"):
 		return false
@@ -108,15 +108,15 @@ func _Display() -> bool:
 	await _ClickIssue()
 	_Check(_panel._size.selected == 1 and _editor._center == Vector2(832, 386), "경고 크기 및 카메라")
 	_Check(await _Errors(data), "오류 표시")
-	_Press(_ui.get_node("Header/Row/Navigation"))
+	_Press(_ui.GetActiveContent().tools.get_node("Navigation"))
 	await _Frames()
 	_Check(not _panel.visible and not _panel._layer.visible, "닫기")
-	_editor.SetMapData(_ui.DefenseMapData.new())
-	_Press(_ui.get_node("Header/Row/Navigation"))
+	_editor.SetMapData(_ui.GetActiveContent().DefenseMapData.new())
+	_Press(_ui.GetActiveContent().tools.get_node("Navigation"))
 	await _Frames()
 	_Check(_panel._nav == load("res://maps/2_navigation.res") and _panel._list.item_count == _panel._nav.portals.size(), "내장 맵 복귀")
 	_Check(_ui.size.x <= root.get_visible_rect().size.x, "내장 맵 패널 폭")
-	_Press(_ui.get_node("Header/Row/Navigation"))
+	_Press(_ui.GetActiveContent().tools.get_node("Navigation"))
 	return true
 
 
@@ -150,7 +150,7 @@ func _Errors(data: RefCounted) -> bool:
 			return false
 		_editor.RefreshTerrain()
 		_Check(_panel._issues.item_count == 0 and _panel._errorTexture == null, "마스크 교체 " + file)
-		await _ui._Bake()
+		await _ui.GetActiveContent()._Bake()
 		_Check(_ui._message.visible and terrain.navigation == null and _panel._issues.item_count == 1, "실패 " + file)
 		_ui._message.hide()
 		_Check(_panel._issues.get_item_text(0).begins_with("오류") and _panel._errorPoint == expected[file], "오류 위치 " + file)
@@ -174,7 +174,7 @@ func _Errors(data: RefCounted) -> bool:
 		return false
 	_editor.RefreshTerrain()
 	_ui._Play()
-	_Check(not _ui._playtest.IsActive() and _panel._placementPoint == Vector2(192, 192), "스폰 접근 오류")
+	_Check(not _ui.GetActiveContent()._playtest.IsActive() and _panel._placementPoint == Vector2(192, 192), "스폰 접근 오류")
 	_ui._message.hide()
 	await _ClickIssue()
 	_Check(_editor._center == Vector2(192, 192) and _panel._detail.text.contains("스폰 Key 73"), "스폰 접근 오류 이동")

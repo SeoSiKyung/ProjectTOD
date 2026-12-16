@@ -30,7 +30,7 @@ func _Run() -> void:
 		return
 	_ui = load("res://editor/Editor.tscn").instantiate()
 	root.add_child(_ui)
-	_editor = _ui._editor
+	_editor = _ui.GetActiveContent()._editor
 	_Check(_Import(), "가져오기 완료")
 	if _failures == 0:
 		_Check(_Bake(), "베이크 검사 완료")
@@ -38,7 +38,7 @@ func _Run() -> void:
 		_Check(_Battle(), "전투 완료")
 		await process_frame
 		await process_frame
-		_Check(_ui.visible and not _ui._playtest.IsActive(), "편집 복귀")
+		_Check(_ui.visible and not _ui.GetActiveContent()._playtest.IsActive(), "편집 복귀")
 	print("Terrain checks=", _checks, " failures=", _failures)
 	quit(0 if _failures == 0 else 1)
 
@@ -82,9 +82,9 @@ func _Import() -> bool:
 	var original: RefCounted = _editor.GetMapData()
 	var picture: String = _folder.path_join("land.png")
 	var mask: String = _folder.path_join("portals.png")
-	_ui._imageAction = _ui.Action.IMPORT
-	_ui._backgroundPath = picture
-	_ui._OnImageSelected(mask)
+	_ui.GetActiveContent()._imageAction = _ui.GetActiveContent().Action.IMPORT
+	_ui.GetActiveContent()._backgroundPath = picture
+	_ui.GetActiveContent()._OnImageSelected(mask)
 	var data: RefCounted = _editor.GetMapData()
 	if not _Check(data != original and data.terrain != null, "새 외부 맵"):
 		return false
@@ -98,14 +98,14 @@ func _Import() -> bool:
 	_Check(small.save_png(other) == OK and not data.terrain.Replace(other, true).is_empty() \
 			and data.terrain.mask.get_size() == SIZE, "다른 크기 거부 및 원본 유지")
 	_ui._Play()
-	_Check(not _ui._playtest.IsActive() and _ui._message.visible, "미베이킹 실행 차단")
+	_Check(not _ui.GetActiveContent()._playtest.IsActive() and _ui._message.visible, "미베이킹 실행 차단")
 	_ui._message.hide()
 	_ui._Write(_project)
 	_Check(not _ui._dirty and _ui._currentFolder == _project, "맵 프로젝트 저장")
-	var restored: RefCounted = _ui._file.Read(_project)
-	if not _Check(restored != null, "프로젝트 복원 " + _ui._file.errorMessage):
+	var restored: RefCounted = _ui.GetActiveContent()._file.Read(_project)
+	if not _Check(restored != null, "프로젝트 복원 " + _ui.GetActiveContent()._file.errorMessage):
 		return false
-	_Check(_ui._file.EditState(data) == _ui._file.EditState(restored), "이미지 왕복")
+	_Check(_ui.GetActiveContent()._file.EditState(data) == _ui.GetActiveContent()._file.EditState(restored), "이미지 왕복")
 	_Check(not FileAccess.get_file_as_string(_project.path_join("map.json")).contains(_folder), "상대 경로")
 	return true
 
@@ -118,7 +118,7 @@ func _Bake() -> bool:
 		_Check(not terrain.Bake() and not terrain.bakeError.is_empty(), file)
 		print(file, " ", terrain.bakeError)
 		_ui._Play()
-		_Check(not _ui._playtest.IsActive() and _ui._message.visible, "잘못된 마스크 차단")
+		_Check(not _ui.GetActiveContent()._playtest.IsActive() and _ui._message.visible, "잘못된 마스크 차단")
 		_ui._message.hide()
 	terrain.Replace(_folder.path_join("narrow.png"), true)
 	if not terrain.Bake():
@@ -155,10 +155,10 @@ func _Bake() -> bool:
 	data.commandPostCell = Vector2i(6, 4)
 	data.spawnPoints.append(data.DefenseSpawnPointData.new(73, Vector2(192, 192)))
 	data.waves.append(DefenseSpawnData.new(0, 73, 1001, 1))
-	if not _ui._file.Write(_project, data):
-		print(_ui._file.errorMessage)
+	if not _ui.GetActiveContent()._file.Write(_project, data):
+		print(_ui.GetActiveContent()._file.errorMessage)
 		return false
-	var restored: RefCounted = _ui._file.Read(_project)
+	var restored: RefCounted = _ui.GetActiveContent()._file.Read(_project)
 	if restored == null or restored.terrain.navigation == null:
 		return false
 	_Check(terrain.Report() == restored.terrain.Report(), "결과 복원")
@@ -170,7 +170,7 @@ func _Bake() -> bool:
 
 func _Cache(data: RefCounted) -> bool:
 	# 이 실행에서 만든 임시 프로젝트만 변조한다.
-	var io: RefCounted = _ui._file
+	var io: RefCounted = _ui.GetActiveContent()._file
 	var mask := _project.path_join("navigation_mask.png")
 	var res := _project.path_join("baked/navigation.res")
 	var meta := _project.path_join("baked/navigation_meta.json")
@@ -208,10 +208,10 @@ func _Cache(data: RefCounted) -> bool:
 func _Battle() -> bool:
 	var data: RefCounted = _editor.GetMapData()
 	_ui._Play()
-	if not _ui._playtest.IsActive():
+	if not _ui.GetActiveContent()._playtest.IsActive():
 		print(_ui._message.dialog_text)
 		return false
-	var battle: Node = _ui._playtest._battle
+	var battle: Node = _ui.GetActiveContent()._playtest._battle
 	var manager: Node = battle._defenseSceneManager
 	var service: NavigationService = manager._navigationService
 	_Check(service.navigationData == data.terrain.navigation, "사용자 Navigation")
@@ -252,5 +252,5 @@ func _Battle() -> bool:
 	_Check(metrics.graphPathsUsed > 0 and metrics.fallbackGridCalls == 0, "실제 추격 계층 경로")
 	_Check(crossed == [0, 1], "Portal 순차 통과")
 	_Check(manager.GetCPCurrentHp() < hp, "지휘소 피해")
-	_ui._playtest.Stop()
+	_ui.GetActiveContent()._playtest.Stop()
 	return true

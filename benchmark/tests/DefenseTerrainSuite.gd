@@ -57,7 +57,7 @@ func _Run() -> void:
 	print("Terrain suite ", _folder)
 	_ui = load("res://editor/Editor.tscn").instantiate()
 	root.add_child(_ui)
-	_editor = _ui._editor
+	_editor = _ui.GetActiveContent()._editor
 	await process_frame
 	await process_frame
 	var report := {"engine": Engine.get_version_info().string, "cpu": OS.get_processor_name(),
@@ -74,7 +74,7 @@ func _Run() -> void:
 		_row.peak_end = OS.get_static_memory_peak_usage()
 		_row.checks = _checks - before
 		print(sample.id, " ", _row.get("paths", []), " ", _row.get("battle", {}))
-		_editor.SetMapData(_ui.DefenseMapData.new())
+		_editor.SetMapData(_ui.GetActiveContent().DefenseMapData.new())
 		await process_frame
 		await process_frame
 		report.checks = _checks
@@ -126,7 +126,7 @@ func _Generate(sample: Dictionary, folder: String) -> RefCounted:
 				image.fill_rect(gate, Color.RED)
 		if image.save_png(folder.path_join("mask.png" if mask else "land.png")) != OK:
 			return null
-	var data: RefCounted = _ui.DefenseMapData.new()
+	var data: RefCounted = _ui.GetActiveContent().DefenseMapData.new()
 	data.terrain = data.DefenseTerrain.new()
 	if not data.terrain.Import(folder.path_join("land.png"), folder.path_join("mask.png")).is_empty():
 		return null
@@ -178,13 +178,13 @@ func _Case(sample: Dictionary) -> bool:
 	if not baked or not _Topology(sample, data.terrain.navigation):
 		return false
 	begin = Time.get_ticks_usec()
-	if not _Check(_ui._file.Write(project, data), "저장 " + _ui._file.errorMessage):
+	if not _Check(_ui.GetActiveContent()._file.Write(project, data), "저장 " + _ui.GetActiveContent()._file.errorMessage):
 		return false
 	_row.save_ms = (Time.get_ticks_usec() - begin) / 1000.0
 	begin = Time.get_ticks_usec()
-	var restored: RefCounted = _ui._file.Read(project)
+	var restored: RefCounted = _ui.GetActiveContent()._file.Read(project)
 	_row.load_ms = (Time.get_ticks_usec() - begin) / 1000.0
-	if not _Check(restored != null and restored.terrain.navigation != null and _ui._file.EditState(data) == _ui._file.EditState(restored), "프로젝트 복원"):
+	if not _Check(restored != null and restored.terrain.navigation != null and _ui.GetActiveContent()._file.EditState(data) == _ui.GetActiveContent()._file.EditState(restored), "프로젝트 복원"):
 		return false
 	_Check(_Topology(sample, restored.terrain.navigation) and restored.terrain.Report() == data.terrain.Report(), "연결·Anchor 복원")
 	_editor.SetMapData(restored)
@@ -248,7 +248,7 @@ func _Topology(sample: Dictionary, nav: NavigationData) -> bool:
 func _Rejected(reason: String) -> bool:
 	_ui._Play()
 	_row.rejection = _ui._message.dialog_text
-	var ok: bool = not _ui._playtest.IsActive() and _ui._message.visible and _row.rejection.contains(reason)
+	var ok: bool = not _ui.GetActiveContent()._playtest.IsActive() and _ui._message.visible and _row.rejection.contains(reason)
 	_ui._message.hide()
 	return ok
 
@@ -267,10 +267,10 @@ func _Crossings(a: Vector2, b: Vector2, gates: Array, result: Array[int]) -> voi
 
 func _Combat(sample: Dictionary, data: RefCounted, grid: DefenseDeploymentGrid) -> bool:
 	_ui._Play()
-	if not _ui._playtest.IsActive():
+	if not _ui.GetActiveContent()._playtest.IsActive():
 		print(_ui._message.dialog_text)
 		return false
-	var battle: Node = _ui._playtest._battle
+	var battle: Node = _ui.GetActiveContent()._playtest._battle
 	var m: Node = battle._defenseSceneManager
 	m.enableTimingDiagnostics = false
 	m.set_physics_process(false)
@@ -303,7 +303,7 @@ func _Combat(sample: Dictionary, data: RefCounted, grid: DefenseDeploymentGrid) 
 		var cell := Vector2i(1, grid.gridSize.y - 2)
 		if not _Check(battle._deploymentFlowController._CanInteractDeploymentCell(cell) and m.AddDeployment(cell, 2, 100, grid.CellToWorldCenter(cell)) \
 				and m.ConfirmDeployment() and m.ConfirmInstallableDeployment() and m.AssignMercenaryToCP(0) and m.ConfirmMercenaryAssignment(), "배치"):
-			_ui._playtest.Stop()
+			_ui.GetActiveContent()._playtest.Stop()
 			return false
 		m.set_physics_process(false)
 		var probe := NavigationProfileMetrics.new()
@@ -326,10 +326,10 @@ func _Combat(sample: Dictionary, data: RefCounted, grid: DefenseDeploymentGrid) 
 			"fallback": probe.fallbackGridCalls, "crossed": crossed, "last": str(prev)}
 		_Check(m.GetCPCurrentHp() < hp and crossed == sample.routes[0], "전투 및 통과 순서")
 		_Check(probe.graphPathsUsed > 0 and probe.fallbackGridCalls == 0, "실제 전투 계층 경로")
-	_ui._playtest.Stop()
+	_ui.GetActiveContent()._playtest.Stop()
 	await process_frame
 	await process_frame
-	return _ui.visible and not _ui._playtest.IsActive() and _editor.GetMapData() == data
+	return _ui.visible and not _ui.GetActiveContent()._playtest.IsActive() and _editor.GetMapData() == data
 
 
 func _MeasureView() -> void:
@@ -342,7 +342,7 @@ func _MeasureView() -> void:
 		if enabled:
 			panel._blocked.button_pressed = true
 			panel._anchors.button_pressed = true
-			_ui._ToggleNavigation()
+			_ui.GetActiveContent()._ToggleNavigation()
 			_row.panel_open_cpu_ms = (Time.get_ticks_usec() - begin) / 1000.0
 			await RenderingServer.frame_post_draw
 			_row.panel_first_draw_ms = (Time.get_ticks_usec() - begin) / 1000.0
@@ -369,5 +369,5 @@ func _MeasureView() -> void:
 			times.sort()
 			_row.visual.append({"mode": mode, "view": str(_editor._view.size), "run": run + 1, "median_ms": times[59], "p95_ms": times[113], "max_ms": times.back()})
 		_Check(panel._regionTexture == texture, "화면 이동 중 텍스처 유지")
-	_ui._ToggleNavigation()
+	_ui.GetActiveContent()._ToggleNavigation()
 	_editor.FitMap()

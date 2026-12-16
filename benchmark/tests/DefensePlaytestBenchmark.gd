@@ -11,8 +11,8 @@ func _initialize() -> void:
 func _Run() -> void:
 	var editor: Node = load("res://editor/Editor.tscn").instantiate()
 	root.add_child(editor)
-	var data: RefCounted = editor._editor.GetMapData()
-	var playtest: Node = editor._playtest
+	var data: RefCounted = editor.GetActiveContent()._editor.GetMapData()
+	var playtest: Node = editor.GetActiveContent()._playtest
 	print(Engine.get_version_info().string, " / ", OS.get_processor_name())
 	for i: int in POINTS.size():
 		if data.spawnPoints[i].key != i or data.spawnPoints[i].position != POINTS[i]:

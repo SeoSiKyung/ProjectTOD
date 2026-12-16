@@ -1,0 +1,111 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://editor/defense/DefenseMapEditor.tscn" id="3_defense"]
+[ext_resource type="PackedScene" path="res://ui/common/buttons/BasicButton.tscn" id="4_button"]
+[ext_resource type="Theme" path="res://editor/EditorDialogTheme.tres" id="6_dialog"]
+[ext_resource type="Script" path="res://editor/defense/DefensePlaytestController.gd" id="7_playtest"]
+[ext_resource type="Script" path="res://editor/defense/DefenseEditor.gd" id="1_content"]
+
+[node name="DefenseEditor" type="VBoxContainer"]
+theme_override_constants/separation = 0
+script = ExtResource("1_content")
+
+[node name="Tools" type="HBoxContainer" parent="."]
+size_flags_horizontal = 3
+theme_override_constants/separation = 24
+
+[node name="Fit" parent="Tools" instance=ExtResource("4_button")]
+custom_minimum_size = Vector2(144, 48)
+layout_mode = 2
+textKey = "전체 보기"
+maxFontSize = 20
+
+[node name="ActualSize" parent="Tools" instance=ExtResource("4_button")]
+custom_minimum_size = Vector2(144, 48)
+layout_mode = 2
+textKey = "100% 보기"
+maxFontSize = 20
+
+[node name="Controls" type="Label" parent="Tools"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ParchmentSmallLabel"
+theme_override_font_sizes/font_size = 18
+text = "오른쪽 또는 가운데 버튼 드래그로 이동     ·     휠로 확대 / 축소"
+horizontal_alignment = 2
+
+[node name="Navigation" parent="Tools" instance=ExtResource("4_button")]
+custom_minimum_size = Vector2(156, 48)
+layout_mode = 2
+textKey = "지형 보기"
+maxFontSize = 20
+
+[node name="Bake" parent="Tools" instance=ExtResource("4_button")]
+visible = false
+custom_minimum_size = Vector2(176, 48)
+layout_mode = 2
+textKey = "지형 베이킹"
+maxFontSize = 21
+
+[node name="Playtest" type="Node" parent="."]
+process_mode = 3
+script = ExtResource("7_playtest")
+
+[node name="Overlay" type="CanvasLayer" parent="Playtest"]
+layer = 10
+visible = false
+
+[node name="Stop" parent="Playtest/Overlay" instance=ExtResource("4_button")]
+offset_left = 16.0
+offset_right = 200.0
+offset_top = 16.0
+offset_bottom = 72.0
+custom_minimum_size = Vector2(184, 56)
+textKey = "테스트 종료"
+maxFontSize = 22
+
+[node name="DefenseMapEditor" parent="." instance=ExtResource("3_defense")]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ImagePicker" type="FileDialog" parent="."]
+theme = ExtResource("6_dialog")
+file_mode = 0
+access = 2
+size = Vector2i(940, 640)
+
+[node name="BakeReport" type="AcceptDialog" parent="."]
+theme = ExtResource("6_dialog")
+title = "Navigation 베이킹"
+ok_button_text = "확인"
+
+[node name="Details" type="RichTextLabel" parent="BakeReport"]
+custom_minimum_size = Vector2(760, 230)
+theme_override_colors/default_color = Color(0.19, 0.1, 0.04, 1)
+theme_override_font_sizes/normal_font_size = 20
+theme_override_constants/line_separation = 10
+selection_enabled = true
+
+[node name="Busy" type="CanvasLayer" parent="."]
+visible = false
+layer = 15
+
+[node name="Shade" type="ColorRect" parent="Busy"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.1, 0.06, 0.02, 0.8)
+
+[node name="Status" type="Label" parent="Busy/Shade"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_colors/font_color = Color(1, 0.88, 0.63, 1)
+theme_override_font_sizes/font_size = 30
+text = "지형 베이킹 중…"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[connection signal="pressed" from="Tools/Fit" to="DefenseMapEditor" method="FitMap"]
+[connection signal="pressed" from="Tools/ActualSize" to="DefenseMapEditor" method="ShowActualSize"]

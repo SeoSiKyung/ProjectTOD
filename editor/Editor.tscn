@@ -2,11 +2,10 @@
 
 [ext_resource type="Script" path="res://ui/common/parchment/ParchmentPanel.gd" id="1_panel"]
 [ext_resource type="PackedScene" path="res://ui/common/parchment/ParchmentBadge.tscn" id="2_badge"]
-[ext_resource type="PackedScene" path="res://editor/defense/DefenseMapEditor.tscn" id="3_defense"]
+[ext_resource type="PackedScene" path="res://editor/defense/DefenseEditor.tscn" id="3_content"]
 [ext_resource type="PackedScene" path="res://ui/common/buttons/BasicButton.tscn" id="4_button"]
 [ext_resource type="Script" path="res://editor/Editor.gd" id="5_editor"]
 [ext_resource type="Theme" path="res://editor/EditorDialogTheme.tres" id="6_dialog"]
-[ext_resource type="Script" path="res://editor/defense/DefensePlaytestController.gd" id="7_playtest"]
 
 [sub_resource type="StyleBoxFlat" id="MenuPaper"]
 bg_color = Color(0.94, 0.8, 0.58, 1)
@@ -23,6 +22,13 @@ content_margin_bottom = 10.0
 [sub_resource type="StyleBoxFlat" id="MenuHover"]
 bg_color = Color(0.36, 0.19, 0.075, 1)
 
+[sub_resource type="StyleBoxFlat" id="ListPaper"]
+bg_color = Color(1, 0.91, 0.69, 0.52)
+content_margin_left = 8.0
+content_margin_top = 10.0
+content_margin_right = 8.0
+content_margin_bottom = 10.0
+
 [node name="Editor" type="VBoxContainer"]
 anchors_preset = 15
 anchor_right = 1.0
@@ -31,6 +37,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 0
 script = ExtResource("5_editor")
+initialContent = ExtResource("3_content")
 
 [node name="Header" type="Container" parent="."]
 layout_mode = 2
@@ -54,50 +61,28 @@ layout_mode = 2
 textKey = "파일 ▾"
 maxFontSize = 20
 
+[node name="Contents" parent="Header/Row" instance=ExtResource("4_button")]
+custom_minimum_size = Vector2(138, 48)
+layout_mode = 2
+textKey = "콘텐츠 ▸"
+maxFontSize = 20
+horizontalPadding = 12.0
+
 [node name="ContentType" parent="Header/Row" instance=ExtResource("2_badge")]
 layout_mode = 2
 size_flags_vertical = 4
-text = "디펜스 맵"
+text = ""
 
 [node name="ProjectName" type="Label" parent="Header/Row"]
-custom_minimum_size = Vector2(230, 0)
+custom_minimum_size = Vector2(164, 0)
 layout_mode = 2
 theme_type_variation = &"ParchmentLabel"
 theme_override_font_sizes/font_size = 20
 text_overrun_behavior = 3
 
-[node name="Fit" parent="Header/Row" instance=ExtResource("4_button")]
-custom_minimum_size = Vector2(144, 48)
-layout_mode = 2
-textKey = "전체 보기"
-maxFontSize = 20
-
-[node name="ActualSize" parent="Header/Row" instance=ExtResource("4_button")]
-custom_minimum_size = Vector2(144, 48)
-layout_mode = 2
-textKey = "100% 보기"
-maxFontSize = 20
-
-[node name="Controls" type="Label" parent="Header/Row"]
+[node name="Tools" type="HBoxContainer" parent="Header/Row"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"ParchmentSmallLabel"
-theme_override_font_sizes/font_size = 18
-text = "오른쪽 또는 가운데 버튼 드래그로 이동     ·     휠로 확대 / 축소"
-horizontal_alignment = 2
-
-[node name="Navigation" parent="Header/Row" instance=ExtResource("4_button")]
-custom_minimum_size = Vector2(156, 48)
-layout_mode = 2
-textKey = "지형 보기"
-maxFontSize = 20
-
-[node name="Bake" parent="Header/Row" instance=ExtResource("4_button")]
-visible = false
-custom_minimum_size = Vector2(176, 48)
-layout_mode = 2
-textKey = "지형 베이킹"
-maxFontSize = 21
 
 [node name="Play" parent="Header/Row" instance=ExtResource("4_button")]
 custom_minimum_size = Vector2(200, 48)
@@ -105,26 +90,67 @@ layout_mode = 2
 textKey = "테스트 플레이"
 maxFontSize = 21
 
-[node name="Playtest" type="Node" parent="."]
-process_mode = 3
-script = ExtResource("7_playtest")
-
-[node name="Overlay" type="CanvasLayer" parent="Playtest"]
-layer = 10
-visible = false
-
-[node name="Stop" parent="Playtest/Overlay" instance=ExtResource("4_button")]
-offset_left = 16.0
-offset_right = 200.0
-offset_top = 16.0
-offset_bottom = 72.0
-custom_minimum_size = Vector2(184, 56)
-textKey = "테스트 종료"
-maxFontSize = 22
-
-[node name="DefenseMapEditor" parent="." instance=ExtResource("3_defense")]
+[node name="Workspace" type="HBoxContainer" parent="."]
 layout_mode = 2
 size_flags_vertical = 3
+theme_override_constants/separation = 0
+
+[node name="Sidebar" type="Container" parent="Workspace"]
+visible = false
+custom_minimum_size = Vector2(238, 0)
+layout_mode = 2
+script = ExtResource("1_panel")
+contentMarginLeft = 20
+contentMarginRight = 20
+contentMarginTop = 28
+contentMarginBottom = 26
+
+[node name="Column" type="VBoxContainer" parent="Workspace/Sidebar"]
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Workspace/Sidebar/Column"]
+theme_type_variation = &"ParchmentTitleLabel"
+theme_override_font_sizes/font_size = 26
+text = "콘텐츠"
+
+[node name="Type" type="Label" parent="Workspace/Sidebar/Column"]
+theme_type_variation = &"ParchmentLabel"
+theme_override_font_sizes/font_size = 20
+text = "이번에 연 항목"
+
+[node name="List" type="ItemList" parent="Workspace/Sidebar/Column"]
+size_flags_vertical = 3
+fixed_column_width = 156
+theme_override_styles/panel = SubResource("ListPaper")
+theme_override_styles/selected = SubResource("MenuHover")
+theme_override_styles/selected_focus = SubResource("MenuHover")
+theme_override_styles/hovered_selected = SubResource("MenuHover")
+theme_override_styles/hovered_selected_focus = SubResource("MenuHover")
+theme_override_colors/font_color = Color(0.21, 0.12, 0.045, 1)
+theme_override_colors/font_selected_color = Color(1, 0.93, 0.73, 1)
+theme_override_colors/font_hovered_color = Color(0.42, 0.17, 0.04, 1)
+theme_override_constants/v_separation = 15
+theme_override_font_sizes/font_size = 19
+
+[node name="New" parent="Workspace/Sidebar/Column" instance=ExtResource("4_button")]
+custom_minimum_size = Vector2(0, 48)
+textKey = "새로 만들기"
+maxFontSize = 20
+
+[node name="Open" parent="Workspace/Sidebar/Column" instance=ExtResource("4_button")]
+custom_minimum_size = Vector2(0, 48)
+textKey = "폴더 열기"
+maxFontSize = 20
+
+[node name="Hint" type="Label" parent="Workspace/Sidebar/Column"]
+theme_type_variation = &"ParchmentSmallLabel"
+theme_override_font_sizes/font_size = 17
+autowrap_mode = 2
+text = "목록은 에디터를 닫으면 초기화됩니다."
+
+[node name="Active" type="VBoxContainer" parent="Workspace"]
+layout_mode = 2
+size_flags_horizontal = 3
 
 [node name="FileMenu" type="PopupMenu" parent="."]
 theme_override_styles/panel = SubResource("MenuPaper")
@@ -144,59 +170,17 @@ size = Vector2i(940, 640)
 [node name="Unsaved" type="ConfirmationDialog" parent="."]
 theme = ExtResource("6_dialog")
 title = "미저장 변경사항"
-dialog_text = "현재 맵의 변경사항을 저장하시겠습니까?"
+dialog_text = "현재 콘텐츠의 변경사항을 저장하시겠습니까?"
 ok_button_text = "저장"
 cancel_button_text = "취소"
 
-[node name="ImagePicker" type="FileDialog" parent="."]
-theme = ExtResource("6_dialog")
-file_mode = 0
-access = 2
-size = Vector2i(940, 640)
-
 [node name="Overwrite" type="ConfirmationDialog" parent="."]
 theme = ExtResource("6_dialog")
-title = "기존 맵 덮어쓰기"
+title = "덮어쓰기 확인"
 ok_button_text = "덮어쓰기"
 cancel_button_text = "취소"
 
 [node name="Message" type="AcceptDialog" parent="."]
 theme = ExtResource("6_dialog")
-title = "디펜스 맵"
+title = "TOD 에디터"
 ok_button_text = "확인"
-
-[node name="BakeReport" type="AcceptDialog" parent="."]
-theme = ExtResource("6_dialog")
-title = "Navigation 베이킹"
-ok_button_text = "확인"
-
-[node name="Details" type="RichTextLabel" parent="BakeReport"]
-custom_minimum_size = Vector2(760, 230)
-theme_override_colors/default_color = Color(0.19, 0.1, 0.04, 1)
-theme_override_font_sizes/normal_font_size = 20
-theme_override_constants/line_separation = 10
-selection_enabled = true
-
-[node name="Busy" type="CanvasLayer" parent="."]
-visible = false
-layer = 15
-
-[node name="Shade" type="ColorRect" parent="Busy"]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-color = Color(0.1, 0.06, 0.02, 0.8)
-
-[node name="Status" type="Label" parent="Busy/Shade"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-theme_override_colors/font_color = Color(1, 0.88, 0.63, 1)
-theme_override_font_sizes/font_size = 30
-text = "지형 베이킹 중…"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[connection signal="pressed" from="Header/Row/Fit" to="DefenseMapEditor" method="FitMap"]
-[connection signal="pressed" from="Header/Row/ActualSize" to="DefenseMapEditor" method="ShowActualSize"]

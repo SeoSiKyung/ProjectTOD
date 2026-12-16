@@ -51,6 +51,24 @@ func _ready() -> void:
 	_duplicate.pressed.connect(_ShowForm.bind(Mode.DUPLICATE))
 	_delete.pressed.connect(_Delete)
 	_dialog.confirmed.connect(_Apply)
+	resized.connect(_FitFilter)
+	_FitFilter()
+
+
+func _FitFilter() -> void:
+	# 양쪽 패널을 함께 열어도 필터와 편집 버튼이 작업 영역 안에 남도록 한다.
+	var compact: bool = size.x < 1150.0
+	_filter.custom_minimum_size.x = 190.0 if compact else 315.0
+	_add.custom_minimum_size.x = 100.0 if compact else 124.0
+	for button: BasicButton in [_edit, _duplicate, _delete]:
+		button.custom_minimum_size.x = 80.0 if compact else 104.0
+	if _data != null and _data.spawnPoints.is_empty():
+		_ShowEmptySummary()
+
+
+func _ShowEmptySummary() -> void:
+	_summary.tooltip_text = "스폰 위치를 먼저 추가하세요."
+	_summary.text = "스폰 위치 필요" if size.x < 1150.0 else _summary.tooltip_text
 
 
 func SetData(data: DefenseMapData) -> void:
@@ -133,8 +151,9 @@ func _Refresh() -> void:
 		rows += 1
 		total = total + wave.count if DefenseMapData.CanAddCount(total, wave.count) else -1
 	_summary.text = "%d건   ·   %d마리" % [rows, total] if total >= 0 else "전체 수량 범위 초과"
+	_summary.tooltip_text = _summary.text
 	if _data.spawnPoints.is_empty():
-		_summary.text = "스폰 위치를 먼저 추가하세요."
+		_ShowEmptySummary()
 	if _selected != null:
 		_list.scroll_to_item(_list.get_selected())
 	_UpdateButtons()
