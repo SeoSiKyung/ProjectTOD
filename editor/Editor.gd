@@ -34,6 +34,7 @@ var _activeScene: PackedScene
 # 이번 실행에서 열거나 저장한 폴더만 기억한다. 비활성 편집 화면은 보관하지 않는다.
 var _folders: Dictionary[String, PackedScene] = {}
 var _activeRow: int = 0
+var _removeRow: int = -1
 var _currentFolder: String = ""
 var _dirty: bool = false
 var _pending: Callable
@@ -93,7 +94,10 @@ func _SelectItem(index: int) -> void:
 	if index == _activeRow:
 		return
 	if _project != null:
-		_list.select(_activeRow)
+		if _activeRow >= 0:
+			_list.select(_activeRow)
+		else:
+			_list.deselect_all()
 		if not _DialogVisible() and not _content.IsPlaying():
 			_content.FinishEditing()
 			_ConfirmChange(_SwitchMap.bind(index), true)
@@ -402,7 +406,7 @@ func _UpdateStatus() -> void:
 
 
 func _Empty() -> bool:
-	return _project != null and _project.data.contents.is_empty()
+	return _project != null and _activeRow < 0
 
 
 func _MapDirty() -> bool:
@@ -487,20 +491,16 @@ func _OpenProject(folder: String) -> void:
 	if not next.Open(folder):
 		_ShowMessage(next.errorMessage)
 		return
-	for entry in next.data.contents:
-		if not _content.CheckProjectFolder(folder.path_join(entry.path)):
-			_ShowMessage(_content.errorMessage)
-			return
-	var first: int = -1 if next.data.contents.is_empty() else 0
-	if first >= 0 and not _ReadMap(next, first):
-		return
 	_project = next
-	_ShowProject(first)
+	_OpenAvailable(0)
 
 
 func _ShowProject(index: int) -> void:
-	var active: bool = not _Empty()
 	_activeRow = index
+	var active: bool = not _Empty()
+	if not active:
+		$Workspace/Empty/Paper/Guide.text = "아직 맵이 없습니다.\n콘텐츠 목록에서 맵을 추가하거나 가져오세요." \
+				if _project.data.contents.is_empty() else "열린 맵이 없습니다.\n목록에서 맵을 선택해 다시 열거나 제거하세요."
 	_currentFolder = ""
 	_list.clear()
 	$Workspace/Active.visible = active
@@ -545,37 +545,60 @@ func _PickImport() -> void:
 	_folder.get_ok_button().text = "이 맵 복사"
 
 
-func _ReadMap(project: ScenarioFile, index: int) -> bool:
-	var entry := project.data.contents[index]
-	if not project.CheckPath(entry):
-		_ShowMessage(project.errorMessage)
-		return false
-	var folder: String = project.folder.path_join(entry.path)
+func _ReadMap(index: int) -> String:
+	var entry := _project.data.contents[index]
+	if not _project.CheckPath(entry):
+		return _project.errorMessage
+	var folder: String = _project.folder.path_join(entry.path)
 	if not _content.CheckProjectFolder(folder) or not _content.LoadContent(folder):
-		_ShowMessage(_content.errorMessage)
-		return false
-	return true
+		return _content.errorMessage
+	return ""
+
+
+# 목록 자체가 유효하면 첫 맵이나 제거 후 이웃 맵의 손상이 관리를 막지 않게 한다.
+func _OpenAvailable(preferred: int) -> void:
+	var count: int = _project.data.contents.size()
+	var firstError: String = ""
+	var selected: int = -1
+	for offset: int in count:
+		var index: int = (preferred + offset) % count
+		var error: String = _ReadMap(index)
+		if error.is_empty():
+			selected = index
+			break
+		if offset == 0:
+			firstError = error
+	_ShowProject(selected)
+	if not firstError.is_empty():
+		_ConfirmRemoval(preferred, firstError)
 
 
 func _SwitchMap(index: int) -> void:
-	if _ReadMap(_project, index):
+	var error: String = _ReadMap(index)
+	if error.is_empty():
 		_ShowProject(index)
+	else:
+		_ConfirmRemoval(index, error)
 
 
-func _ConfirmRemoval() -> void:
-	$Remove.dialog_text = "‘%s’을 목록에서 제거하시겠습니까?\n맵 폴더와 파일은 유지됩니다.\n%s" % [
-			_project.data.contents[_activeRow].name, _currentFolder]
-	$Remove.popup_centered(Vector2i(610, 205))
+func _ConfirmRemoval(index: int = -1, error: String = "") -> void:
+	_removeRow = _activeRow if index < 0 else index
+	var entry := _project.data.contents[_removeRow]
+	var reason: String = "" if error.is_empty() else "맵을 열 수 없습니다. " + error + "\n\n"
+	$Remove.dialog_text = reason + "‘%s’을 목록에서 제거하시겠습니까?\n맵 폴더와 파일은 유지됩니다.\n%s" % [
+			entry.name, entry.path]
+	$Remove.popup_centered(Vector2i(610, 235))
 
 
 func _RemoveMap() -> void:
-	var index: int = -1
-	if _project.data.contents.size() > 1:
-		index = mini(_activeRow, _project.data.contents.size() - 2)
-		if not _ReadMap(_project, index + 1 if index == _activeRow else index):
-			return
-	_project.data.contents.remove_at(_activeRow)
-	_ShowProject(index)
+	var removed: int = _removeRow
+	_removeRow = -1
+	_project.data.contents.remove_at(removed)
+	if _activeRow == removed or _activeRow < 0:
+		_OpenAvailable(maxi(0, mini(removed, _project.data.contents.size() - 1)))
+	else:
+		# 읽기에 실패한 다른 항목만 제거한다. 현재 편집본은 다시 읽지 않는다.
+		_ShowProject(_activeRow - 1 if removed < _activeRow else _activeRow)
 
 
 func _SaveProject() -> void:

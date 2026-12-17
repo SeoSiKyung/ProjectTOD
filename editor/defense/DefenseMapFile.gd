@@ -192,14 +192,39 @@ func _IsKey(value: Variant) -> bool:
 	return value is String and DefenseMapData.IsUnsignedInteger(value)
 
 
-func Write(folder: String, data: DefenseMapData) -> bool:
+# 변경 여부는 편집 데이터와 별도로 실제 파일 바이트 및 파일 유무로 판단한다.
+static func FileState(folder: String, custom: bool) -> Dictionary:
+	var names: Array[String] = [FILE_NAME]
+	if custom:
+		names.append_array([Terrain.BACKGROUND, Terrain.MASK, Terrain.RESOURCE, Terrain.META])
+	var state: Dictionary = {}
+	for name: String in names:
+		var path: String = folder.path_join(name)
+		if FileAccess.file_exists(path):
+			var digest: String = FileAccess.get_sha256(path)
+			if digest.is_empty():
+				return {}
+			state[name] = digest
+		else:
+			state[name] = null
+	return state
+
+
+func _Unchanged(folder: String, expected: Dictionary) -> bool:
+	if expected.is_empty() or FileState(folder, expected.has(Terrain.MASK)) != expected:
+		errorMessage = "맵 파일이 외부에서 변경되었거나 읽을 수 없습니다. 덮어쓰지 않았습니다.\n" + folder
+		return false
+	return true
+
+
+func Write(folder: String, data: DefenseMapData, expected: Dictionary = {}) -> bool:
 	errorMessage = ""
 	if data.terrain != null:
-		return _WriteCustom(folder, data)
-	return _WriteDocument(folder, data)
+		return _WriteCustom(folder, data, expected)
+	return _WriteDocument(folder, data, expected)
 
 
-func _WriteDocument(folder: String, data: DefenseMapData) -> bool:
+func _WriteDocument(folder: String, data: DefenseMapData, expected: Dictionary = {}) -> bool:
 	var path: String = folder.path_join(FILE_NAME)
 	var suffix: String = ".%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()]
 	var temp: String = path + suffix + ".tmp"
@@ -227,6 +252,9 @@ func _WriteDocument(folder: String, data: DefenseMapData) -> bool:
 		return false
 
 	# 검증된 파일을 설치할 때만 원본을 옮기고, 교체 실패 시 복원한다.
+	if not expected.is_empty() and not _Unchanged(folder, expected):
+		DirAccess.remove_absolute(temp)
+		return false
 	var existing: bool = FileAccess.file_exists(path)
 	if existing and DirAccess.rename_absolute(path, backup) != OK:
 		errorMessage = "기존 map.json을 보존할 수 없어 저장을 중단했습니다."
@@ -244,11 +272,12 @@ func _WriteDocument(folder: String, data: DefenseMapData) -> bool:
 	return true
 
 
-func _WriteCustom(folder: String, data: DefenseMapData) -> bool:
-	if not FileAccess.file_exists(folder.path_join(FILE_NAME)) and (FileAccess.file_exists(folder.path_join(Terrain.BACKGROUND)) \
-			or FileAccess.file_exists(folder.path_join(Terrain.MASK))):
-		errorMessage = "같은 이름의 이미지가 있습니다. 빈 프로젝트 폴더를 선택하세요."
-		return false
+func _WriteCustom(folder: String, data: DefenseMapData, expected: Dictionary) -> bool:
+	if not FileAccess.file_exists(folder.path_join(FILE_NAME)):
+		for name: String in [Terrain.BACKGROUND, Terrain.MASK, Terrain.RESOURCE, Terrain.META]:
+			if FileAccess.file_exists(folder.path_join(name)):
+				errorMessage = "기존 맵 리소스가 있습니다. 빈 프로젝트 폴더를 선택하세요.\n" + name
+				return false
 	var temp: String = folder.path_join(".tod-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()])
 	if DirAccess.make_dir_absolute(temp) != OK:
 		errorMessage = "임시 맵 폴더를 만들지 못했습니다."
@@ -272,7 +301,7 @@ func _WriteCustom(folder: String, data: DefenseMapData) -> bool:
 			if not ready:
 				errorMessage = "베이킹 결과 저장 또는 복원 검증에 실패했습니다."
 		names.append(FILE_NAME)
-		if ready:
+		if ready and (expected.is_empty() or _Unchanged(folder, expected)):
 			ok = _Install(folder, temp, names)
 			if ok:
 				data.terrain.bakePending = false
@@ -289,28 +318,44 @@ func _WriteCustom(folder: String, data: DefenseMapData) -> bool:
 # 새 파일을 모두 검증한 뒤 map.json을 마지막으로 교체한다.
 func _Install(folder: String, temp: String, names: Array[String]) -> bool:
 	var installed: Array[String] = []
+	var backups: Dictionary[String, String] = {}
 	for name: String in names:
 		var target: String = folder.path_join(name)
 		var backup: String = temp.path_join(name + ".bak")
-		if DirAccess.dir_exists_absolute(target) or (FileAccess.file_exists(target) \
-				and DirAccess.rename_absolute(target, backup) != OK):
+		if DirAccess.dir_exists_absolute(target):
+			errorMessage = "맵 파일 경로에 폴더가 있습니다. " + target
 			break
+		if FileAccess.file_exists(target):
+			if DirAccess.rename_absolute(target, backup) != OK:
+				errorMessage = "원본 백업 실패 " + target
+				break
+			backups[name] = backup
 		if DirAccess.rename_absolute(temp.path_join(name), target) != OK:
-			if FileAccess.file_exists(backup):
-				DirAccess.rename_absolute(backup, target)
+			errorMessage = "맵 파일 교체 실패 " + target
+			if backups.has(name):
+				_RestoreBackup(backup, target)
 			break
 		installed.append(name)
-	var success: bool = installed.size() == names.size()
-	if not success:
-		errorMessage = "맵 파일을 교체하지 못했습니다."
+
+	if installed.size() == names.size():
+		for backup: String in backups.values():
+			if DirAccess.remove_absolute(backup) != OK:
+				errorMessage += "\n저장 완료 후 남은 백업 " + backup
+		return true
+
+	installed.reverse()
 	for name: String in installed:
-		var backup: String = temp.path_join(name + ".bak")
-		if success:
-			if FileAccess.file_exists(backup):
-				DirAccess.remove_absolute(backup)
-		else:
-			var target: String = folder.path_join(name)
-			DirAccess.remove_absolute(target)
-			if FileAccess.file_exists(backup):
-				DirAccess.rename_absolute(backup, target)
-	return success
+		var target: String = folder.path_join(name)
+		if DirAccess.remove_absolute(target) != OK:
+			errorMessage += "\n새 파일 제거 실패 " + target
+			if backups.has(name):
+				errorMessage += "\n원본 백업 " + backups[name]
+		elif backups.has(name):
+			_RestoreBackup(backups[name], target)
+	return false
+
+
+func _RestoreBackup(backup: String, target: String) -> void:
+	var result: Error = DirAccess.rename_absolute(backup, target)
+	if result != OK:
+		errorMessage += "\n원본 복원 실패 (%s) %s\n원본 백업 %s" % [error_string(result), target, backup]

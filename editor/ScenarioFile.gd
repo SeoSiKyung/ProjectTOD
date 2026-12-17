@@ -65,7 +65,7 @@ func Open(root: String) -> bool:
 				or key.begins_with("-") or key.begins_with("+") or ids.has(key):
 			return false
 		var entry := ScenarioData.Entry.new(key, row.name)
-		if row.get("path") != entry.path or not CheckPath(entry):
+		if row.get("path") != entry.path or not CheckPath(entry, true):
 			return false
 		ids[key] = true
 		data.contents.append(entry)
@@ -75,13 +75,17 @@ func Open(root: String) -> bool:
 	return true
 
 
-func CheckPath(entry: ScenarioData.Entry) -> bool:
+# 목록을 열 때는 누락된 하위 폴더도 남겨 수동 제거할 수 있게 한다. 링크는 허용하지 않는다.
+func CheckPath(entry: ScenarioData.Entry, allowMissing: bool = false) -> bool:
 	var root := DirAccess.open(folder)
 	errorMessage = "콘텐츠 폴더가 없거나 외부 링크가 포함되어 있습니다.\n" + entry.name
 	if root == null or root.is_link("defense"):
 		return false
+	if allowMissing and not root.dir_exists("defense"):
+		errorMessage = ""
+		return true
 	var directory := DirAccess.open(folder.path_join("defense"))
-	if directory == null or directory.is_link(entry.id) or not directory.dir_exists(entry.id):
+	if directory == null or directory.is_link(entry.id) or (not allowMissing and not directory.dir_exists(entry.id)):
 		return false
 	errorMessage = ""
 	return true

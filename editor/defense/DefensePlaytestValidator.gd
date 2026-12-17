@@ -53,6 +53,9 @@ func CheckPlacement(start: DefenseStartData, manager: DefenseSceneManager) -> St
 		return "셀 %s에 지휘소를 배치할 수 없습니다." % cell
 	var cpPosition: Vector2 = placement.grid.CellToWorldCenter(cell)
 	var cpSize: int = placement.halfSize
+	if not _HasAllyCell(navigation, placement.grid, cell):
+		errorPoint = cpPosition
+		return "지휘소 외에 아군 병력을 배치할 수 있는 셀이 없습니다."
 
 	var snapshot := StageSnapshot.new(BattleMap.MAX_PER_TICK + 1)
 	var positions := DefenseSpawnPositionManager.new(null, navigation, snapshot)
@@ -89,6 +92,16 @@ func CheckPlacement(start: DefenseStartData, manager: DefenseSceneManager) -> St
 			snapshot.RegisterUnit(snapshot.GetUnitCount(), position, halfSize)
 			next = candidate + 1
 	return ""
+
+
+static func _HasAllyCell(navigation: NavigationService, grid: DefenseDeploymentGrid, cp: Vector2i) -> bool:
+	var halfSize: int = DefenseDeploymentFlowController.DEPLOYMENT_TOWER_HALF_SIZE
+	for y: int in grid.gridSize.y:
+		for x: int in grid.gridSize.x:
+			var cell := Vector2i(x, y)
+			if cell != cp and navigation.CanPlaceStatic(grid.CellToWorldCenter(cell), halfSize):
+				return true
+	return false
 
 
 static func _CanReachAttackRange(

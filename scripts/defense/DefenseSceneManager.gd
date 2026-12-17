@@ -72,6 +72,7 @@ var _pendingDefeat: bool = false
 var _cpDestroyed: bool = false
 
 var _elapsedBattleTimeSeconds: float = 0.0
+var _battleTick: int = 0
 
 var _phase: DefensePhase = DefensePhase.TOWER_DEPLOYMENT
 
@@ -155,9 +156,9 @@ func _physics_process(fixedDelta: float) -> void:
 	var callbackStart: int = Time.get_ticks_usec() if enableTimingDiagnostics else 0
 
 	_elapsedBattleTimeSeconds += fixedDelta
-	var elapsedTimeMs: int = int(_elapsedBattleTimeSeconds * 1000.0)
+	_battleTick += 1
 	_spawnedThisTick = 0
-	_spawnManager.Update(elapsedTimeMs)
+	_spawnManager.Update(GetElapsedTimeMs())
 	if _phase != DefensePhase.BATTLE:
 		return
 
@@ -329,6 +330,7 @@ func _StartBattle() -> void:
 
 	_spawnManager.Initialize(_spawnDataList)
 	_elapsedBattleTimeSeconds = 0.0
+	_battleTick = 0
 
 	SetBattleSpeed(1)
 	get_tree().paused = false
@@ -429,6 +431,7 @@ func _CleanupBattle() -> bool:
 
 
 func _exit_tree() -> void:
+	PathFollower.ClearNavigationService(_navigationService)
 	get_tree().paused = false
 
 	Engine.time_scale = 1
@@ -484,6 +487,10 @@ func GetTotalRecruitedPopulation() -> int:
 
 
 func GetElapsedTimeMs() -> int:
+	# 제작 맵의 GetSpawnTick과 같은 60Hz 경계. 2배속에서도 게임 시간 한 틱은 동일하다.
+	if _startData != null and _startData.battleMapData != null:
+		@warning_ignore("integer_division")
+		return _battleTick * 1000 / BASE_PHYSICS_TICKS_PER_SECOND
 	return int(_elapsedBattleTimeSeconds * 1000.0)
 
 
@@ -762,7 +769,7 @@ func _OnEnemySpawnBatchRequested(spawnPointKey: int, characterKey: int, count: i
 			push_error("DefenseSceneManager: 일부 몬스터를 배치하지 못했습니다. spawnPointKey: " + str(spawnPointKey))
 		return
 
-	# 부동소수점 누적 오차 등으로 사전 계산과 실제 등장 틱이 다를 수 있다.
+	# 사전 검사와 별개로 실제 생성 수량도 제한한다.
 	var context: String = "%dms · 스폰 Key %d · %s" % [GetElapsedTimeMs(), spawnPointKey, characterData.characterName]
 	if count > DefenseBattleMapData.MAX_PER_TICK - _spawnedThisTick:
 		_FailSpawn("%s\n한 틱의 등장 한도 %d마리를 초과합니다." % [context, DefenseBattleMapData.MAX_PER_TICK])

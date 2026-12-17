@@ -97,10 +97,16 @@ func _Run() -> void:
 		push_error("지휘소 이동 후 배치 실패")
 		quit(1)
 		return
+	# 물리 틱의 마지막 밀리초와 바로 다음 예약이 사전 검사와 같은 틱으로 배정되어야 한다.
+	var schedule: Dictionary = {0: 1, 16: 1, 17: 2, 100: 6, 101: 7, 250: 15, 251: 16, 1000: 60}
+	for timeMs: int in schedule:
+		_Check(DefenseStartData.DefenseBattleMapData.GetSpawnTick(timeMs) == schedule[timeMs], "예약 틱 %dms" % timeMs)
 	runtime.SetBattleSpeed(2)
 	for tick: int in 17:
 		runtime._physics_process(1.0 / 60.0)
-		var expected: int = 3 if runtime.GetElapsedTimeMs() < 250 else 6
+		for timeMs: int in schedule:
+			_Check((runtime.GetElapsedTimeMs() >= timeMs) == (tick + 1 >= schedule[timeMs]), "실제 틱 %d / %dms" % [tick + 1, timeMs])
+		var expected: int = 3 if tick + 1 < DefenseStartData.DefenseBattleMapData.GetSpawnTick(250) else 6
 		_Check(runtime._enemyManager.GetActiveCount() == expected, "시간별 등장 수")
 		if tick == 0:
 			var first: Node2D = runtime._enemyManager.GetCharacterByIndex(0)
@@ -108,16 +114,30 @@ func _Run() -> void:
 	var keys: Array[int] = [1001, 1001, 1001, 1000, 1000, 1002]
 	for i: int in runtime._enemyManager.GetActiveCount():
 		_Check(i < keys.size() and runtime._enemyManager.GetCharacterByIndex(i).characterKey == keys[i], "등장 순서")
+	_Check(PathFollower._navigationService == runtime._navigationService, "전투 Navigation 연결")
 	runtime.PauseBattle()
 	_Check(paused, "일시정지")
 	playtest.Stop()
 	await process_frame
 	await process_frame
+	_Check(PathFollower._navigationService == null, "테스트 종료 후 Navigation 해제")
 	_Check(not paused and Engine.time_scale == 1.25 and Engine.physics_ticks_per_second == 75, "시간 복원")
 	_Check(editor.visible and editor._dirty and editor.GetActiveContent()._file.Encode(data) == before, "미저장 편집본 복원")
 	_Check(_CheckAttack(editor), "이동한 지휘소 추격 및 공격")
 	await process_frame
 	await process_frame
+	_Check(PathFollower._navigationService == null, "재실행 후 Navigation 해제")
+	editor._Play()
+	if playtest.IsActive():
+		var replacement := NavigationService.new()
+		PathFollower.SetNavigationService(replacement)
+		playtest.Stop()
+		await process_frame
+		await process_frame
+		_Check(PathFollower._navigationService == replacement, "다른 Navigation 참조 유지")
+		PathFollower.ClearNavigationService(replacement)
+	else:
+		_Check(false, "Navigation 교체 검사 시작")
 	print("DefensePlaytestCheck failures=", _failures)
 	quit(0 if _failures == 0 else 1)
 

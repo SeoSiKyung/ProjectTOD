@@ -30,6 +30,8 @@ const SAVE_TITLE: String = "저장할 맵 폴더 선택 또는 생성"
 
 var errorMessage: String = ""
 var _savedContents: String
+var _savedFolder: String
+var _savedFiles: Dictionary
 var _file: DefenseMapFile
 var _imageAction: Action
 var _backgroundPath: String
@@ -96,7 +98,7 @@ func LoadContent(folder: String) -> bool:
 	if data == null:
 		return false
 	_editor.SetMapData(data)
-	_RememberSaved()
+	_RememberSaved(folder)
 	return true
 
 
@@ -153,7 +155,7 @@ func PrepareProjectMap(source: String, target: String) -> bool:
 		errorMessage = "복사한 맵을 검증할 수 없습니다. " + _file.errorMessage
 		return false
 	_editor.SetMapData(verified)
-	_RememberSaved()
+	_RememberSaved(target)
 	return true
 
 
@@ -164,10 +166,22 @@ func OverwriteTarget(folder: String) -> String:
 
 
 func SaveContent(folder: String) -> bool:
-	var saved: bool = _file.Write(folder, _editor.GetMapData())
+	var data: DefenseMapData = _editor.GetMapData()
+	var same: bool = folder == _savedFolder
+	if OS.get_name() == "Windows":
+		same = folder.nocasecmp_to(_savedFolder) == 0
+	if same and _savedFiles.is_empty():
+		errorMessage = "맵 파일 상태를 확인할 수 없습니다. 다른 폴더에 저장하세요."
+		return false
+	if not same and data.terrain != null and data.terrain.navigation != null:
+		for name: String in [Terrain.RESOURCE, Terrain.META]:
+			if FileAccess.file_exists(folder.path_join(name)):
+				errorMessage = "기존 베이킹 파일을 보호하려면 빈 폴더에 저장하세요.\n" + folder.path_join(name)
+				return false
+	var saved: bool = _file.Write(folder, data, _savedFiles if same else {})
 	errorMessage = _file.errorMessage
 	if saved:
-		_RememberSaved()
+		_RememberSaved(folder)
 	return saved
 
 
@@ -176,7 +190,9 @@ func HasUnsavedChanges() -> bool:
 	return _savedContents != DefenseMapFile.EditState(data) or (data.terrain != null and data.terrain.bakePending)
 
 
-func _RememberSaved() -> void:
+func _RememberSaved(folder: String = "") -> void:
+	_savedFolder = folder
+	_savedFiles = {} if folder.is_empty() else DefenseMapFile.FileState(folder, _editor.GetMapData().terrain != null)
 	_savedContents = DefenseMapFile.EditState(_editor.GetMapData())
 	_UpdateTools()
 
@@ -284,6 +300,8 @@ func _OnImageSelected(path: String) -> void:
 		var grid := DefenseDeploymentFlowController.BuildGrid(Rect2(Vector2.ZERO, data.terrain.texture.get_size()))
 		data.commandPostCell = data.commandPostCell.min(grid.gridSize - Vector2i.ONE)
 		_editor.SetMapData(data)
+		_savedFolder = ""
+		_savedFiles = {}
 		_savedContents = ""
 		_UpdateTools()
 		Imported.emit()
