@@ -4,13 +4,27 @@ extends RefCounted
 const SPATIAL_CELL_SIZE: int = 64
 const DEFAULT_SLOT_CAPACITY: int = 512
 
+class CollisionBodies:
+	var unitIds: PackedInt32Array = []
+	var positions: PackedVector2Array = []
+	var halfSizes: PackedInt32Array = []
+
+
 var _slots: UnitSlotStorage
 var _slotsByCell: Dictionary[Vector2i, Array] = { }
 var _spatialCellSize: int = SPATIAL_CELL_SIZE
+var _indexByCenter: bool
+var _halfSizeCounts: Dictionary[int, int] = {}
+var _maxIndexedHalfSize: int = 0
 
 
-func _init(initialCapacity: int = DEFAULT_SLOT_CAPACITY, spatialCellSize: int = SPATIAL_CELL_SIZE) -> void:
+func _init(
+	initialCapacity: int = DEFAULT_SLOT_CAPACITY,
+	spatialCellSize: int = SPATIAL_CELL_SIZE,
+	indexByCenter: bool = false,
+) -> void:
 	_slots = UnitSlotStorage.new(initialCapacity)
+	_indexByCenter = indexByCenter
 	if is_finite(spatialCellSize) and spatialCellSize > 0.0:
 		_spatialCellSize = spatialCellSize
 
@@ -55,9 +69,12 @@ func RegisterUnit(unitId: int, position: Vector2, halfSize: int) -> void:
 	if slot == UnitSlotStorage.INVALID_SLOT:
 		return
 
-	var extent: Vector2 = Vector2(float(halfSize), float(halfSize))
+	if _indexByCenter:
+		_halfSizeCounts[halfSize] = _halfSizeCounts.get(halfSize, 0) + 1
+		_maxIndexedHalfSize = maxi(_maxIndexedHalfSize, halfSize)
+	var extent: Vector2 = Vector2.ZERO if _indexByCenter else Vector2.ONE * float(halfSize)
 	var minCell: Vector2i = _getCell(position - extent)
-	var maxCell: Vector2i = _getCell(position + extent)
+	var maxCell: Vector2i = minCell if _indexByCenter else _getCell(position + extent)
 
 	_slots.SetCellBounds(slot, minCell, maxCell)
 	_addSlotToCells(slot, minCell, maxCell)
@@ -73,6 +90,17 @@ func UnregisterUnit(unitId: int) -> void:
 	var maxCell: Vector2i = _slots.GetMaxCell(slot)
 
 	_removeSlotFromCells(slot, minCell, maxCell)
+	if _indexByCenter:
+		var halfSize: int = _slots.GetHalfSize(slot)
+		var remaining: int = _halfSizeCounts[halfSize] - 1
+		if remaining > 0:
+			_halfSizeCounts[halfSize] = remaining
+		else:
+			_halfSizeCounts.erase(halfSize)
+			if halfSize == _maxIndexedHalfSize:
+				_maxIndexedHalfSize = 0
+				for size: int in _halfSizeCounts:
+					_maxIndexedHalfSize = maxi(_maxIndexedHalfSize, size)
 	_slots.ReleaseSlot(slot)
 
 
@@ -88,6 +116,8 @@ func UpdatePosition(unitId: int, position: Vector2) -> void:
 func Clear() -> void:
 	_slotsByCell.clear()
 	_slots.Clear()
+	_halfSizeCounts.clear()
+	_maxIndexedHalfSize = 0
 
 
 func FindUnitIdsInCircle(center: Vector2, radius: float) -> Array[int]:
@@ -98,10 +128,10 @@ func FindUnitIdsInCircle(center: Vector2, radius: float) -> Array[int]:
 		return result
 
 	var radiusVector: Vector2 = Vector2(radius, radius)
-	var minCell: Vector2i = _getCell(center - radiusVector)
-	var maxCell: Vector2i = _getCell(center + radiusVector)
+	var minCell: Vector2i = _getQueryCell(center, radiusVector, -1.0)
+	var maxCell: Vector2i = _getQueryCell(center, radiusVector, 1.0)
 	var radiusSquared: float = radius * radius
-	var queryStamp: int = _slots.BeginQuery()
+	var queryStamp: int = 0 if _indexByCenter else _slots.BeginQuery()
 
 	for cellX: int in range(minCell.x, maxCell.x + 1):
 		for cellY: int in range(minCell.y, maxCell.y + 1):
@@ -113,7 +143,7 @@ func FindUnitIdsInCircle(center: Vector2, radius: float) -> Array[int]:
 			var cellSlots: Array = _slotsByCell[cell]
 
 			for slot: int in cellSlots:
-				if not _slots.TryMarkQuerySlot(slot, queryStamp):
+				if not _indexByCenter and not _slots.TryMarkQuerySlot(slot, queryStamp):
 					continue
 
 				if _intersectsCircle(slot, center, radiusSquared):
@@ -123,15 +153,37 @@ func FindUnitIdsInCircle(center: Vector2, radius: float) -> Array[int]:
 
 
 func FindUnitIdsInRect(center: Vector2, halfExtent: Vector2, resultBuffer: PackedInt32Array) -> int:
+	return _FindUnitsInRect(center, halfExtent, resultBuffer)
+
+
+func FindCollisionBodiesInRect(center: Vector2, halfExtent: Vector2, bodies: CollisionBodies) -> int:
+	return _FindUnitsInRect(center, halfExtent, bodies.unitIds, bodies)
+
+
+func _FindUnitsInRect(
+	center: Vector2,
+	halfExtent: Vector2,
+	resultBuffer: PackedInt32Array,
+	bodies: CollisionBodies = null,
+) -> int:
 	var requiredCapacity: int = _slots.GetSlotCapacity()
 	if resultBuffer.size() < requiredCapacity:
 		resultBuffer.resize(requiredCapacity)
+	var includeBodies: bool = bodies != null
+	var positions: PackedVector2Array
+	var halfSizes: PackedInt32Array
+	if includeBodies:
+		positions = bodies.positions
+		halfSizes = bodies.halfSizes
+		if positions.size() < requiredCapacity:
+			positions.resize(requiredCapacity)
+			halfSizes.resize(requiredCapacity)
 
 	var resultCount: int = 0
 	var extent: Vector2 = Vector2(absf(halfExtent.x), absf(halfExtent.y))
-	var minCell: Vector2i = _getCell(center - extent)
-	var maxCell: Vector2i = _getCell(center + extent)
-	var queryStamp: int = _slots.BeginQuery()
+	var minCell: Vector2i = _getQueryCell(center, extent, -1.0)
+	var maxCell: Vector2i = _getQueryCell(center, extent, 1.0)
+	var queryStamp: int = 0 if _indexByCenter else _slots.BeginQuery()
 
 	for cellX: int in range(minCell.x, maxCell.x + 1):
 		for cellY: int in range(minCell.y, maxCell.y + 1):
@@ -143,13 +195,21 @@ func FindUnitIdsInRect(center: Vector2, halfExtent: Vector2, resultBuffer: Packe
 			var cellSlots: Array = _slotsByCell[cell]
 
 			for slot: int in cellSlots:
-				if not _slots.TryMarkQuerySlot(slot, queryStamp):
+				if not _indexByCenter and not _slots.TryMarkQuerySlot(slot, queryStamp):
 					continue
 
-				if not _intersectsRect(slot, center, extent):
+				var position: Vector2 = _slots.GetPosition(slot)
+				var halfSize: int = _slots.GetHalfSize(slot)
+				if not (
+					absf(position.x - center.x) <= extent.x + halfSize
+					and absf(position.y - center.y) <= extent.y + halfSize
+				):
 					continue
 
 				resultBuffer[resultCount] = _slots.GetUnitId(slot)
+				if includeBodies:
+					positions[resultCount] = position
+					halfSizes[resultCount] = halfSize
 				resultCount += 1
 
 	return resultCount
@@ -179,10 +239,9 @@ func _getSlotOrError(unitId: int) -> int:
 func _updateSlot(slot: int, position: Vector2) -> void:
 	var oldMinCell: Vector2i = _slots.GetMinCell(slot)
 	var oldMaxCell: Vector2i = _slots.GetMaxCell(slot)
-	var halfSize: float = _slots.GetHalfSize(slot)
-	var extent: Vector2 = Vector2(halfSize, halfSize)
+	var extent: Vector2 = Vector2.ZERO if _indexByCenter else Vector2.ONE * float(_slots.GetHalfSize(slot))
 	var newMinCell: Vector2i = _getCell(position - extent)
-	var newMaxCell: Vector2i = _getCell(position + extent)
+	var newMaxCell: Vector2i = newMinCell if _indexByCenter else _getCell(position + extent)
 
 	if not _slots.UpdateState(slot, position):
 		return
@@ -206,16 +265,6 @@ func _intersectsCircle(slot: int, center: Vector2, radiusSquared: float) -> bool
 	)
 
 	return center.distance_squared_to(closestPoint) <= radiusSquared
-
-
-func _intersectsRect(slot: int, center: Vector2, halfExtent: Vector2) -> bool:
-	var unitPosition: Vector2 = _slots.GetPosition(slot)
-	var halfSize: float = float(_slots.GetHalfSize(slot))
-
-	return (
-		absf(unitPosition.x - center.x) <= halfExtent.x + halfSize
-		and absf(unitPosition.y - center.y) <= halfExtent.y + halfSize
-	)
 
 
 func _addSlotToCells(slot: int, minCell: Vector2i, maxCell: Vector2i) -> void:
@@ -260,3 +309,13 @@ func _removeSlotFromCells(slot: int, minCell: Vector2i, maxCell: Vector2i) -> vo
 
 func _getCell(position: Vector2) -> Vector2i:
 	return Vector2i(floori(position.x / _spatialCellSize), floori(position.y / _spatialCellSize))
+
+
+func _getQueryCell(center: Vector2, extent: Vector2, side: float) -> Vector2i:
+	if not _indexByCenter:
+		return _getCell(center + extent * side)
+	# Only the cell search is widened; each body still uses its own footprint in the exact test.
+	return Vector2i(
+		floori((center.x + side * (extent.x + _maxIndexedHalfSize)) / _spatialCellSize),
+		floori((center.y + side * (extent.y + _maxIndexedHalfSize)) / _spatialCellSize),
+	)

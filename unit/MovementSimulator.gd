@@ -3,11 +3,14 @@ extends RefCounted
 
 const INVALID_INDEX: int = -1
 const EPSILON: float = 0.00001
+const COLLISION_CELL_SIZE: float = 32.0
 
 var lastError: String = ""
 var enablePathRebuildRecovery: bool = true
 var _navigationService: NavigationService
 var _collisionResolver: CollisionResolver
+var _queueWaitEnabled: bool
+var _collisionOccupancy := StageSnapshot.new(StageSnapshot.DEFAULT_SLOT_CAPACITY, COLLISION_CELL_SIZE, true)
 var _arrivalResolver: MovementArrivalResolver
 var _profileMetrics: MovementProfileMetrics
 
@@ -31,13 +34,14 @@ var _agents: Array[MovementAgent] = []
 var _agentIndexByUnitId: Dictionary[int, int] = { }
 
 
-func _init(navigationService: NavigationService) -> void:
+func _init(navigationService: NavigationService, queueWaitEnabled: bool = false) -> void:
+	_queueWaitEnabled = queueWaitEnabled
 	SetNavigationService(navigationService)
 
 
 func SetNavigationService(navigationService: NavigationService) -> void:
 	_navigationService = navigationService
-	_collisionResolver = CollisionResolver.new(navigationService)
+	_collisionResolver = CollisionResolver.new(navigationService, _queueWaitEnabled)
 	_arrivalResolver = MovementArrivalResolver.new(navigationService)
 	_collisionResolver.SetProfileMetrics(_profileMetrics)
 	_arrivalResolver.SetProfileMetrics(_profileMetrics)
@@ -67,6 +71,9 @@ func RegisterAgent(agent: MovementAgent) -> bool:
 		return false
 	if not _CanPlaceAgent(agent, agent.position):
 		return false
+	_collisionOccupancy.RegisterUnit(agent.unitId, agent.position, agent.halfSize)
+	if not _collisionOccupancy.HasUnit(agent.unitId):
+		return false
 	_agentIndexByUnitId[agent.unitId] = _agents.size()
 	_agents.append(agent)
 	return true
@@ -84,6 +91,8 @@ func UnregisterAgent(unitId: int) -> MovementAgent:
 		_agentIndexByUnitId[lastAgent.unitId] = index
 	_agents.pop_back()
 	_agentIndexByUnitId.erase(unitId)
+	_collisionOccupancy.UnregisterUnit(unitId)
+	_collisionResolver.ForgetQueueWait(unitId)
 	return removedAgent
 
 
@@ -156,6 +165,8 @@ func TeleportUnit(unitId: int, position: Vector2, snapshot: StageSnapshot) -> bo
 	var agent: MovementAgent = _GetAgent(unitId)
 	if agent == null or not _CanPlaceAgent(agent, position):
 		return false
+	if agent.position != position:
+		_collisionOccupancy.UpdatePosition(unitId, position)
 	agent.Teleport(position)
 	snapshot.UpdatePosition(unitId, position)
 	return true
@@ -198,10 +209,11 @@ func SimulateTick(
 		_profileMetrics.captureTickUsec += Time.get_ticks_usec() - phaseStart
 
 	phaseStart = Time.get_ticks_usec() if _profileMetrics != null else 0
-	if not _collisionResolver.Resolve(tick):
+	if not _collisionResolver.Resolve(tick, _collisionOccupancy):
 		if _profileMetrics != null:
 			_profileMetrics.collisionResolveUsec += Time.get_ticks_usec() - phaseStart
 		lastError = _collisionResolver.lastError
+		_RebuildCollisionOccupancy()
 		return false
 	if _profileMetrics != null:
 		_profileMetrics.collisionResolveUsec += Time.get_ticks_usec() - phaseStart
@@ -230,11 +242,18 @@ func Clear() -> void:
 	_lastDiagnosticTickCommitted = false
 	_agents.clear()
 	_agentIndexByUnitId.clear()
-	_collisionResolver = CollisionResolver.new(_navigationService)
+	_collisionOccupancy.Clear()
+	_collisionResolver = CollisionResolver.new(_navigationService, _queueWaitEnabled)
 	_arrivalResolver = MovementArrivalResolver.new(_navigationService)
 	_collisionResolver.SetProfileMetrics(_profileMetrics)
 	_arrivalResolver.SetProfileMetrics(_profileMetrics)
 	lastError = ""
+
+
+func _RebuildCollisionOccupancy() -> void:
+	_collisionOccupancy.Clear()
+	for agent: MovementAgent in _agents:
+		_collisionOccupancy.RegisterUnit(agent.unitId, agent.position, agent.halfSize)
 
 
 func _CaptureTick(blockedUnitIds: Dictionary[int, bool]) -> CollisionGroup:
