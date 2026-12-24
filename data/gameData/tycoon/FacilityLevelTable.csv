@@ -1,0 +1,7 @@
+facilityId,level,constructionTurns,goldCost,foodCost,woodCost,stoneCost,ironCost,magicStoneCost
+farm,1,2,100,50,50,0,0,0
+farm,2,3,180,0,80,0,0,0
+farm,3,4,300,0,120,0,0,0
+residence,1,2,100,0,50,0,0,0
+residence,2,3,200,0,100,50,0,0
+residence,3,4,350,0,150,100,50,0

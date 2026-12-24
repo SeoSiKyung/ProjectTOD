@@ -8,6 +8,121 @@ const INVALID_INT: int = -100
 
 #region Load
 
+static func LoadFacilityCatalog() -> FacilityCatalog:
+	var catalog := FacilityCatalog.new()
+	var table := "FacilityTable"
+	var rows := CSVLoader.Load(_GetTablePath("tycoon", table))
+	if rows.is_empty():
+		push_error("FacilityTable: 시설 정의가 없습니다.")
+		return null
+
+	for row in rows:
+		var id := StringName(row.get("facilityId", ""))
+		var category: String = row.get("category", "")
+		if id == &"" or catalog.GetFacilityData(id) != null:
+			push_error("FacilityTable: 누락 또는 중복된 시설 ID: %s" % id)
+			return null
+		if not FacilityData.Category.has(category) or row.get("displayName", "") == "":
+			push_error("FacilityTable: 분류 또는 이름 오류: %s" % id)
+			return null
+		if not row.has_all(["maxCount", "groupMaxCount"]):
+			push_error("FacilityTable: maxCount, groupMaxCount 열이 필요합니다.")
+			return null
+
+		var data := FacilityData.new()
+		data.id = id
+		data.displayName = row.displayName
+		data.category = FacilityData.Category[category]
+		data.description = row.get("description", "")
+		data.interactionId = StringName(row.get("interactionId", ""))
+		data.groupId = StringName(row.get("groupId", ""))
+		data.maxCount = _ReadInt(row, "maxCount", 1, table, String(id))
+		data.groupMaxCount = _ReadInt(row, "groupMaxCount", 0, table, String(id))
+		if data.maxCount == INVALID_INT or data.groupMaxCount == INVALID_INT:
+			return null
+		var iconPath: String = row.get("iconPath", "")
+		if not iconPath.is_empty():
+			data.icon = load(iconPath) as Texture2D
+			if data.icon == null:
+				push_error("FacilityTable: 아이콘 경로 오류: %s" % id)
+				return null
+		catalog.facilities.append(data)
+
+	if not _LoadFacilityLevels(catalog) or not _LoadFacilityEffects(catalog):
+		return null
+	return catalog
+
+
+static func _LoadFacilityLevels(catalog: FacilityCatalog) -> bool:
+	var table := "FacilityLevelTable"
+	var fields := ["constructionTurns", "goldCost", "foodCost", "woodCost", "stoneCost", "ironCost", "magicStoneCost"]
+	var rows := CSVLoader.Load(_GetTablePath("tycoon", table))
+	for row in rows:
+		var id := StringName(row.get("facilityId", ""))
+		var data := catalog.GetFacilityData(id)
+		if data == null or not row.has("level") or not row.has_all(fields):
+			push_error("FacilityLevelTable: 시설 ID 또는 필수 열 오류: %s" % id)
+			return false
+		var level := _ReadInt(row, "level", 0, table, String(id))
+		if level == INVALID_INT:
+			return false
+		var entry := FacilityLevelData.new()
+		for field: String in fields:
+			var value := _ReadInt(row, field, 0, table, String(id))
+			if value == INVALID_INT:
+				return false
+			entry.set(field, value)
+
+		# 행 순서와 관계없이 레벨 번호로 연결한다.
+		if data.IsLevelBased():
+			if level < 1 or level > rows.size() or data.GetLevelData(level) != null:
+				push_error("FacilityLevelTable: 중복 또는 잘못된 레벨: %s Lv.%d" % [id, level])
+				return false
+			if level > data.levels.size():
+				data.levels.resize(level)
+			data.levels[level - 1] = entry
+		elif level == 0 and data.baseData == null:
+			data.baseData = entry
+		else:
+			push_error("FacilityLevelTable: 비레벨 시설은 0레벨 한 행만 허용합니다: %s" % id)
+			return false
+
+	for data in catalog.facilities:
+		if data.IsLevelBased() and (data.levels.is_empty() or data.levels.has(null)):
+			push_error("FacilityLevelTable: 누락된 레벨이 있습니다: %s" % data.id)
+			return false
+		if data.IsPlayerBuildable() and data.GetBuildData() == null:
+			push_error("FacilityLevelTable: 건설 비용이 없습니다: %s" % data.id)
+			return false
+	return true
+
+
+static func _LoadFacilityEffects(catalog: FacilityCatalog) -> bool:
+	var path := _GetTablePath("tycoon", "FacilityEffectTable")
+	if not FileAccess.file_exists(path):
+		push_error("FacilityEffectTable: 파일을 찾을 수 없습니다.")
+		return false
+	for row in CSVLoader.Load(path):
+		var id := StringName(row.get("facilityId", ""))
+		var data := catalog.GetFacilityData(id)
+		var kind: String = row.get("effectType", "")
+		var amount: String = row.get("value", "")
+		if data == null or not row.has("level") or not amount.is_valid_int() or not FacilityEffectData.EffectType.has(kind):
+			push_error("FacilityEffectTable: 시설, 효과 또는 수치 오류: %s / %s" % [id, kind])
+			return false
+		var level := _ReadInt(row, "level", 0, "FacilityEffectTable", String(id))
+		var entry := data.GetEffectData(level)
+		if entry == null or (not data.IsLevelBased() and level != 0):
+			push_error("FacilityEffectTable: 미등록 시설 레벨: %s Lv.%d" % [id, level])
+			return false
+		var effect := FacilityEffectData.new()
+		effect.type = FacilityEffectData.EffectType[kind]
+		effect.value = amount.to_int()
+		entry.effects.append(effect)
+	return true
+
+
+
 static func LoadTycoonInitialData(catalog: FacilityCatalog) -> TycoonInitialData:
 	var table := "TycoonInitialTable"
 	var rows := CSVLoader.Load(_GetTablePath("tycoon", table))

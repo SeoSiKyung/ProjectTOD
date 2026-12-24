@@ -5,8 +5,6 @@ extends Node
 # Data
 # =========================================================
 
-const FACILITY_CATALOG: FacilityCatalog = preload("res://data/facility/facility_catalog.tres")
-
 const EVENT_CATALOG: EventCatalog = preload("res://data/event/event_catalog.tres")
 
 # =========================================================
@@ -30,6 +28,10 @@ var _buildIds: Array[StringName] = []
 
 
 func _ready() -> void:
+	if GameDataManager.GetFacilityCatalog() == null or GameState.settlement == null:
+		push_error("TycoonScene: 시설 또는 초기 마을 데이터를 확인하세요.")
+		$UI/UIRoot.hide()
+		return
 	_CreateTycoonSceneManager()
 
 	_ConnectManagerSignals()
@@ -55,7 +57,7 @@ func _CreateTycoonSceneManager() -> void:
 		GameState.settlement,
 		GameState.story,
 		GameState.event,
-		FACILITY_CATALOG,
+		GameDataManager.GetFacilityCatalog(),
 		EVENT_CATALOG,
 	)
 
@@ -80,7 +82,7 @@ func _ConnectUISignals() -> void:
 	_hud.DetailsRequested.connect(_OnDetailsRequested)
 	_hud.BuildMenuRequested.connect(_OnBuildMenuRequested)
 	_buildPanel.BuildRequested.connect(_OnBuildRequested)
-	for data in FACILITY_CATALOG.facilities:
+	for data in GameDataManager.GetFacilityCatalog().facilities:
 		if data != null and data.id != &"" and data.IsPlayerBuildable() and not _buildIds.has(data.id):
 			_buildIds.append(data.id)
 			_buildPanel.AddFacility(data)

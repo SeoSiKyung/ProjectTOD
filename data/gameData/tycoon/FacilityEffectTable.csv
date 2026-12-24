@@ -1,0 +1,10 @@
+facilityId,level,effectType,value
+farm,1,FOOD_DELTA,10
+farm,2,FOOD_DELTA,18
+farm,3,FOOD_DELTA,30
+residence,1,MAX_POPULATION,10
+residence,1,DEVELOPMENT,10
+residence,2,MAX_POPULATION,20
+residence,2,DEVELOPMENT,20
+residence,3,MAX_POPULATION,30
+residence,3,DEVELOPMENT,30

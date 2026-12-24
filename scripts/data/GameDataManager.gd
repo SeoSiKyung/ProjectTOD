@@ -1,6 +1,6 @@
 extends Node
 
-const FACILITY_CATALOG: FacilityCatalog = preload("res://data/facility/facility_catalog.tres")
+var _facilityCatalog: FacilityCatalog
 var _tycoonInitialData: TycoonInitialData
 
 # 여기에 Dictionary 추가
@@ -37,6 +37,10 @@ func Initialize() -> void:
 
 #region Data Getters
 
+func GetFacilityCatalog() -> FacilityCatalog:
+	return _facilityCatalog
+
+
 func CreateInitialSettlement() -> SettlementState:
 	if _tycoonInitialData == null:
 		push_error("GameDataManager: 초기 마을 데이터를 사용할 수 없습니다.")
@@ -71,7 +75,10 @@ func GetDefenseSpawnData(cycle: int) -> Array[DefenseSpawnData]:
 
 # 여기서 Load 함수 호출
 func _LoadGameData() -> void:
-	_tycoonInitialData = GameDataLoader.LoadTycoonInitialData(FACILITY_CATALOG)
+	_facilityCatalog = GameDataLoader.LoadFacilityCatalog()
+	if _facilityCatalog != null:
+		_tycoonInitialData = GameDataLoader.LoadTycoonInitialData(_facilityCatalog)
+
 	_characterDataByKey = GameDataLoader.LoadCharacterData()
 	_characterDataByType = _BuildCharacterDataByType()
 
