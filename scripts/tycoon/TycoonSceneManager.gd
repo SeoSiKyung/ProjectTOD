@@ -1,4 +1,4 @@
-class_name TycoonController
+class_name TycoonSceneManager
 extends Node
 
 signal TurnReady(currentTurn: int)
@@ -113,9 +113,18 @@ func _CreateSystems() -> void:
 # =========================================================
 
 
+func StartCurrentCycle(data: CampaignData) -> bool:
+	if _campaign == null or data == null:
+		return false
+	var cycle := data.GetCycleData(_campaign.cycle)
+	return cycle != null and StartCycle(cycle.turnLimit)
+
+
 func StartCycle(turnLimit: int) -> bool:
+	if turnLimit <= 0 or (_campaign != null and _campaign.currentPhase != CampaignState.Phase.TYCOON):
+		return false
 	if (_campaign == null or _settlement == null):
-		push_error("TycoonController: 게임 State가 설정되지 않았습니다.")
+		push_error("TycoonSceneManager: 게임 State가 설정되지 않았습니다.")
 
 		return false
 
@@ -131,7 +140,18 @@ func StartCycle(turnLimit: int) -> bool:
 	return true
 
 
-func PrepareNextCycle() -> void:
+func StartNextCycle(data: CycleData) -> bool:
+	if _campaign == null or _settlement == null or data == null:
+		return false
+	if _campaign.currentPhase != CampaignState.Phase.DEFENSE or data.cycle != _campaign.cycle + 1:
+		return false
+	if data.turnLimit <= 0:
+		return false
+	_PrepareNextCycle()
+	return StartCycle(data.turnLimit)
+
+
+func _PrepareNextCycle() -> void:
 	if _campaign == null:
 		return
 
@@ -163,10 +183,10 @@ func _ProcessCycleStart() -> void:
 
 
 func EndTurn() -> bool:
-	if _campaign == null:
+	if _campaign == null or _campaign.currentPhase != CampaignState.Phase.TYCOON:
 		return false
 	if (_eventState != null and _eventState.HasActiveEvent()):
-		push_warning("TycoonController: 현재 이벤트를 먼저 처리해야 합니다.")
+		push_warning("TycoonSceneManager: 현재 이벤트를 먼저 처리해야 합니다.")
 
 		return false
 	var hasNextTurn := _turnSystem.EndTurn(_campaign)
@@ -174,7 +194,7 @@ func EndTurn() -> bool:
 	# =====================================================
 	# 마지막 턴 종료
 	#
-	# TycoonController는
+	# TycoonSceneManager는
 	# "Defense를 시작해야 한다"까지만 결정.
 	#
 	# Defense 승패 / Game Over 판단은
@@ -317,7 +337,7 @@ func _RequestEvent(eventId: StringName) -> bool:
 	var eventData := _eventSystem.GetEventData(eventId)
 
 	if eventData == null:
-		push_warning("TycoonController: EventData를 찾을 수 없습니다: %s" % eventId)
+		push_warning("TycoonSceneManager: EventData를 찾을 수 없습니다: %s" % eventId)
 
 		return false
 
@@ -351,7 +371,7 @@ func ResolveActiveEvent(choiceId: StringName) -> bool:
 	# 현재 처리 중인 이벤트가 없는 경우
 	# =====================================================
 	if not _eventState.HasActiveEvent():
-		push_warning("TycoonController: 현재 처리 중인 이벤트가 없습니다.")
+		push_warning("TycoonSceneManager: 현재 처리 중인 이벤트가 없습니다.")
 
 		return false
 
@@ -363,7 +383,7 @@ func ResolveActiveEvent(choiceId: StringName) -> bool:
 	var eventData := _eventSystem.GetEventData(activeEventId)
 
 	if eventData == null:
-		push_warning("TycoonController: 현재 EventData를 찾을 수 없습니다: %s" % activeEventId)
+		push_warning("TycoonSceneManager: 현재 EventData를 찾을 수 없습니다: %s" % activeEventId)
 
 		return false
 
@@ -435,7 +455,7 @@ func RequestActiveEvent() -> bool:
 	var eventData := _eventSystem.GetEventData(eventId)
 
 	if eventData == null:
-		push_warning("TycoonController: Active EventData를 찾을 수 없습니다: %s" % eventId)
+		push_warning("TycoonSceneManager: Active EventData를 찾을 수 없습니다: %s" % eventId)
 
 		return false
 
@@ -484,7 +504,7 @@ func RequestNextPendingEvent() -> bool:
 		var eventData := _eventSystem.GetEventData(eventId)
 
 		if eventData == null:
-			push_warning("TycoonController: Pending EventData를 찾을 수 없습니다: %s" % eventId)
+			push_warning("TycoonSceneManager: Pending EventData를 찾을 수 없습니다: %s" % eventId)
 
 			_eventState.CompleteActiveEvent()
 
@@ -508,8 +528,30 @@ func GetActiveEventId() -> StringName:
 # =========================================================
 
 
+func _CheckFacilityPhase() -> BuildCheckResult.Reason:
+	if _campaign == null or _settlement == null or _facilitySystem == null:
+		return BuildCheckResult.Reason.NOT_READY
+	if _campaign.currentPhase != CampaignState.Phase.TYCOON:
+		return BuildCheckResult.Reason.INVALID_PHASE
+	return BuildCheckResult.Reason.NONE
+
+
+func CheckBuild(facilityId: StringName) -> BuildCheckResult:
+	var reason := _CheckFacilityPhase()
+	if reason != BuildCheckResult.Reason.NONE:
+		return BuildCheckResult.new(facilityId, reason)
+	return _facilitySystem.CheckBuild(_settlement, facilityId)
+
+
+func CheckUpgrade(facilityId: StringName) -> BuildCheckResult:
+	var reason := _CheckFacilityPhase()
+	if reason != BuildCheckResult.Reason.NONE:
+		return BuildCheckResult.new(facilityId, reason)
+	return _facilitySystem.CheckUpgrade(_settlement, facilityId)
+
+
 func RequestBuild(facilityId: StringName) -> bool:
-	if _settlement == null:
+	if _CheckFacilityPhase() != BuildCheckResult.Reason.NONE:
 		return false
 
 	var success := _facilitySystem.RequestBuild(_settlement, facilityId)
@@ -521,7 +563,7 @@ func RequestBuild(facilityId: StringName) -> bool:
 
 
 func RequestUpgrade(facilityId: StringName) -> bool:
-	if _settlement == null:
+	if _CheckFacilityPhase() != BuildCheckResult.Reason.NONE:
 		return false
 
 	var success := _facilitySystem.RequestUpgrade(_settlement, facilityId)
@@ -558,13 +600,13 @@ func RequestOffense(regionId: StringName, turnCost: int) -> bool:
 	if (_campaign == null or _settlement == null or _story == null):
 		return false
 	if (_eventState != null and _eventState.HasActiveEvent()):
-		push_warning("TycoonController: 현재 이벤트를 먼저 처리해야 합니다.")
+		push_warning("TycoonSceneManager: 현재 이벤트를 먼저 처리해야 합니다.")
 		return false
 	# =====================================================
 	# Tycoon Phase에서만 Offense 진입 가능
 	# =====================================================
 	if (_campaign.currentPhase != CampaignState.Phase.TYCOON):
-		push_warning("TycoonController: Tycoon Phase에서만 Offense에 진입할 수 있습니다.")
+		push_warning("TycoonSceneManager: Tycoon Phase에서만 Offense에 진입할 수 있습니다.")
 
 		return false
 
@@ -572,7 +614,7 @@ func RequestOffense(regionId: StringName, turnCost: int) -> bool:
 	# 공격 지역 검사
 	# =====================================================
 	if regionId == &"":
-		push_warning("TycoonController: 공격 지역이 설정되지 않았습니다.")
+		push_warning("TycoonSceneManager: 공격 지역이 설정되지 않았습니다.")
 
 		return false
 
@@ -580,7 +622,7 @@ func RequestOffense(regionId: StringName, turnCost: int) -> bool:
 	# 턴 비용 검사
 	# =====================================================
 	if turnCost <= 0:
-		push_warning("TycoonController: Offense 턴 비용은 1 이상이어야 합니다.")
+		push_warning("TycoonSceneManager: Offense 턴 비용은 1 이상이어야 합니다.")
 
 		return false
 
@@ -588,7 +630,7 @@ func RequestOffense(regionId: StringName, turnCost: int) -> bool:
 	# 남은 턴 검사
 	# =====================================================
 	if (turnCost > _campaign.GetRemainingTurns()):
-		push_warning("TycoonController: Offense에 필요한 턴이 부족합니다.")
+		push_warning("TycoonSceneManager: Offense에 필요한 턴이 부족합니다.")
 
 		return false
 
@@ -635,7 +677,7 @@ func ApplyOffenseResult(result: OffenseResult) -> void:
 		return
 
 	if (_campaign.currentPhase != CampaignState.Phase.OFFENSE):
-		push_warning("TycoonController: 현재 Offense Phase가 아닙니다.")
+		push_warning("TycoonSceneManager: 현재 Offense Phase가 아닙니다.")
 
 		return
 
@@ -669,7 +711,7 @@ func _AdvanceOffenseTurns(turnCount: int) -> void:
 		var hasNextTurn := _turnSystem.EndTurn(_campaign)
 
 		if not hasNextTurn:
-			push_warning("TycoonController: Offense 시간 진행 중 마지막 턴을 초과했습니다.")
+			push_warning("TycoonSceneManager: Offense 시간 진행 중 마지막 턴을 초과했습니다.")
 
 			break
 
@@ -716,7 +758,7 @@ func ApplyDefenseResult(result: DefenseResult) -> void:
 		return
 
 	if _campaign.currentPhase != CampaignState.Phase.DEFENSE:
-		push_warning("TycoonController: 현재 Defense Phase가 아닙니다.")
+		push_warning("TycoonSceneManager: 현재 Defense Phase가 아닙니다.")
 		return
 
 	_defenseBridge.ApplyResult(_settlement, result)
@@ -730,6 +772,25 @@ func ApplyDefenseResult(result: DefenseResult) -> void:
 
 func _RefreshStats() -> void:
 	_currentStats = _statSystem.Calculate(_settlement)
+
+
+func GetMaxPopulation() -> int:
+	return _populationSystem.GetMaxPopulation(_currentStats)
+
+
+# 경제 처리에 필요한 값만 임시 상태에 넣는다. 실제 턴, 건설, 이벤트는 진행하지 않는다.
+func PreviewNextTurn() -> TurnContext:
+	var preview := SettlementState.new()
+	preview.food = _settlement.food
+	preview.population = _settlement.population
+	preview.stability = _settlement.stability
+	var context := TurnContext.new()
+	context.stats = _currentStats
+	_productionSystem.ProcessTurnStart(preview, context)
+	_populationSystem.ProcessFoodConsumption(preview, context)
+	_stabilitySystem.ProcessTurnStart(preview, context)
+	_populationSystem.ProcessPopulationChange(preview, context)
+	return context
 
 
 func GetCurrentStats() -> DerivedStats:

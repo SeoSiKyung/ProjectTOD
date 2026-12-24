@@ -8,6 +8,54 @@ const INVALID_INT: int = -100
 
 #region Load
 
+static func LoadTycoonInitialData(catalog: FacilityCatalog) -> TycoonInitialData:
+	var table := "TycoonInitialTable"
+	var rows := CSVLoader.Load(_GetTablePath("tycoon", table))
+	if rows.size() != 1:
+		push_error("TycoonInitialTable: 초기 마을 데이터가 한 행 필요합니다.")
+		return null
+
+	var data := TycoonInitialData.new()
+	for field: String in ["gold", "food", "wood", "stone", "iron", "magicStone", "population", "stability"]:
+		if not rows[0].has(field):
+			push_error("TycoonInitialTable: 누락된 열 " + field)
+			return null
+		var value := _ReadInt(rows[0], field, 0, table)
+		if value == INVALID_INT:
+			return null
+		if field == "stability" and value > StabilitySystem.MAX_STABILITY:
+			push_error("TycoonInitialTable: 안정도 상한을 초과했습니다.")
+			return null
+		data.amounts[StringName(field)] = value
+
+	var facilities := "TycoonInitialFacilityTable"
+	var path := _GetTablePath("tycoon", facilities)
+	if not FileAccess.file_exists(path):
+		push_error("초기 시설 파일을 찾을 수 없습니다: " + path)
+		return null
+	for row: Dictionary in CSVLoader.Load(path):
+		var id := StringName(row.get("facilityId", ""))
+		var facility := catalog.GetFacilityData(id)
+		if id == &"" or facility == null or data.facilityLevels.has(id):
+			push_error("TycoonInitialFacilityTable: 미등록 또는 중복 시설 " + String(id))
+			return null
+		if not row.has("level"):
+			push_error("TycoonInitialFacilityTable: level 열이 필요합니다.")
+			return null
+		var level := _ReadInt(row, "level", 0, facilities, String(id))
+		if level == INVALID_INT:
+			return null
+		if (facility.IsLevelBased() and facility.GetLevelData(level) == null
+				or not facility.IsLevelBased() and level != 0):
+			push_error("TycoonInitialFacilityTable: 잘못된 시설 레벨 %s Lv.%d" % [id, level])
+			return null
+		data.facilityLevels[id] = level
+
+	data.amounts.make_read_only()
+	data.facilityLevels.make_read_only()
+	return data
+
+
 static func LoadCharacterData() -> Dictionary[int, CharacterData]:
 	var tablePath: String = _GetTablePath("character", "CharacterTable")
 	var rows: Array[Dictionary] = CSVLoader.Load(tablePath)

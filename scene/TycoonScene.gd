@@ -13,13 +13,15 @@ const EVENT_CATALOG: EventCatalog = preload("res://data/event/event_catalog.tres
 # Runtime
 # =========================================================
 
-var _tycoonController: TycoonController
+var _tycoonSceneManager: TycoonSceneManager
 
 # =========================================================
 # UI
 # =========================================================
 
 @onready var _eventPopup: EventPopup = ($UI/UIRoot/EventPopup)
+@onready var _buildPanel: BuildPanel = $UI/UIRoot/BuildPanel
+var _buildIds: Array[StringName] = []
 @onready var _hud: TycoonHUD = $UI/UIRoot/HUD
 
 # =========================================================
@@ -28,27 +30,27 @@ var _tycoonController: TycoonController
 
 
 func _ready() -> void:
-	_CreateTycoonController()
+	_CreateTycoonSceneManager()
 
-	_ConnectControllerSignals()
+	_ConnectManagerSignals()
 
 	_ConnectUISignals()
 
 	_StartOrRestoreTycoon()
 	_RefreshHUDData()
-	_RefreshEndTurnButton()
+	_RefreshActions()
 
 # =========================================================
-# Controller Setup
+# SceneManager Setup
 # =========================================================
 
 
-func _CreateTycoonController() -> void:
-	_tycoonController = TycoonController.new()
+func _CreateTycoonSceneManager() -> void:
+	_tycoonSceneManager = TycoonSceneManager.new()
 
-	add_child(_tycoonController)
+	add_child(_tycoonSceneManager)
 
-	_tycoonController.Setup(
+	_tycoonSceneManager.Setup(
 		GameState.campaign,
 		GameState.settlement,
 		GameState.story,
@@ -62,21 +64,29 @@ func _CreateTycoonController() -> void:
 # =========================================================
 
 
-func _ConnectControllerSignals() -> void:
-	_tycoonController.SettlementChanged.connect(_RefreshHUDData)
-	_tycoonController.DefenseRequested.connect(_OnDefenseRequested)
-	_tycoonController.OffenseRequested.connect(_OnOffenseRequested)
-	_tycoonController.OffenseFinished.connect(_OnOffenseFinished)
-	if not _tycoonController.EventRequested.is_connected(_OnEventRequested):
-		_tycoonController.EventRequested.connect(_OnEventRequested)
+func _ConnectManagerSignals() -> void:
+	_tycoonSceneManager.SettlementChanged.connect(_RefreshHUDData)
+	_tycoonSceneManager.DefenseRequested.connect(_OnDefenseRequested)
+	_tycoonSceneManager.OffenseRequested.connect(_OnOffenseRequested)
+	_tycoonSceneManager.OffenseFinished.connect(_OnOffenseFinished)
+	if not _tycoonSceneManager.EventRequested.is_connected(_OnEventRequested):
+		_tycoonSceneManager.EventRequested.connect(_OnEventRequested)
 
-	if not _tycoonController.EventResolved.is_connected(_OnEventResolved):
-		_tycoonController.EventResolved.connect(_OnEventResolved)
+	if not _tycoonSceneManager.EventResolved.is_connected(_OnEventResolved):
+		_tycoonSceneManager.EventResolved.connect(_OnEventResolved)
 
 
 func _ConnectUISignals() -> void:
+	_hud.DetailsRequested.connect(_OnDetailsRequested)
+	_hud.BuildMenuRequested.connect(_OnBuildMenuRequested)
+	_buildPanel.BuildRequested.connect(_OnBuildRequested)
+	for data in FACILITY_CATALOG.facilities:
+		if data != null and data.id != &"" and data.IsPlayerBuildable() and not _buildIds.has(data.id):
+			_buildIds.append(data.id)
+			_buildPanel.AddFacility(data)
+
 	_hud.EndTurnRequested.connect(_OnEndTurnRequested)
-	_eventPopup.visibility_changed.connect(_RefreshEndTurnButton)
+	_eventPopup.visibility_changed.connect(_RefreshActions)
 	if not _eventPopup.ChoiceSelected.is_connected(_OnEventChoiceSelected):
 		_eventPopup.ChoiceSelected.connect(_OnEventChoiceSelected)
 
@@ -96,7 +106,7 @@ func _StartOrRestoreTycoon() -> void:
 	# EventRequested Signal로 다시 보내 UI에 표시.
 	# =====================================================
 	if GameState.event.HasActiveEvent():
-		var requested: bool = (_tycoonController.RequestActiveEvent())
+		var requested: bool = (_tycoonSceneManager.RequestActiveEvent())
 
 		if not requested:
 			push_warning("TycoonScene: 저장된 Active Event 표시 실패")
@@ -112,54 +122,90 @@ func _StartOrRestoreTycoon() -> void:
 	# 나중에 GameFlow 연결 시 이 부분은 제거/교체.
 	# =====================================================
 	if (GameState.campaign.currentTurn == 0 and GameState.campaign.cycleTurnLimit == 0):
-		var started: bool = (_tycoonController.StartCycle(5))
+		var started: bool = (_tycoonSceneManager.StartCycle(5))
 
 		if not started:
 			push_warning("TycoonScene: Cycle 시작 실패")
 
 # =========================================================
-# Controller -> UI
+# SceneManager -> UI
 # =========================================================
 
 func _RefreshHUDData() -> void:
 	_hud.Refresh(
-		_tycoonController.GetCampaign(),
-		_tycoonController.GetSettlement()
+		_tycoonSceneManager.GetCampaign(),
+		_tycoonSceneManager.GetSettlement(),
+		_tycoonSceneManager.PreviewNextTurn(),
+		_tycoonSceneManager.GetMaxPopulation()
 	)
+	if _buildPanel.visible:
+		_RefreshBuildPanel()
 
 
-func _RefreshEndTurnButton() -> void:
-	_hud.SetEndTurnEnabled(
-		_tycoonController.GetCampaign().currentPhase == CampaignState.Phase.TYCOON
-		and not _tycoonController.GetEventState().HasActiveEvent()
+func _CanUseHUD() -> bool:
+	return (
+		_tycoonSceneManager.GetCampaign().currentPhase == CampaignState.Phase.TYCOON
+		and not _tycoonSceneManager.GetEventState().HasActiveEvent()
 		and not _eventPopup.visible
 	)
 
 
+func _RefreshActions() -> void:
+	var enabled := _CanUseHUD()
+	_hud.SetActionsEnabled(enabled)
+	if not enabled:
+		_buildPanel.hide()
+
+
+func _RefreshBuildPanel() -> void:
+	var settlement := _tycoonSceneManager.GetSettlement()
+	for id in _buildIds:
+		var task := settlement.GetConstructionTask(id)
+		_buildPanel.Refresh(_tycoonSceneManager.CheckBuild(id), task.remainingTurns if task != null else 0)
+
+
+func _OnDetailsRequested() -> void:
+	if _CanUseHUD():
+		_buildPanel.hide()
+		_hud.ShowDetails()
+
+
+func _OnBuildMenuRequested() -> void:
+	if not _CanUseHUD():
+		return
+	_buildPanel.visible = not _buildPanel.visible
+	if _buildPanel.visible:
+		_RefreshBuildPanel()
+
+
+func _OnBuildRequested(facilityId: StringName) -> void:
+	if not _buildPanel.visible or not _CanUseHUD():
+		return
+	# 성공 시 SettlementChanged가 HUD와 목록을 함께 갱신한다.
+	if not _tycoonSceneManager.RequestBuild(facilityId):
+		_RefreshBuildPanel()
+
+
 func _OnDefenseRequested(_startData: DefenseStartData) -> void:
-	_RefreshEndTurnButton()
+	_RefreshActions()
 
 
 func _OnOffenseRequested(_startData: OffenseStartData) -> void:
 	# Offense 내부 턴 진행은 SettlementChanged를 생략하므로 여기서 데이터 동기화.
 	_RefreshHUDData()
-	_RefreshEndTurnButton()
+	_RefreshActions()
 
 
 func _OnOffenseFinished(_result: OffenseResult) -> void:
 	# 복귀 데이터는 앞서 발생한 SettlementChanged에서 이미 갱신됨.
-	_RefreshEndTurnButton()
+	_RefreshActions()
 
 
 func _OnEndTurnRequested() -> void:
-	if (
-		_eventPopup.visible
-		or _tycoonController.GetEventState().HasActiveEvent()
-		or _tycoonController.GetCampaign().currentPhase != CampaignState.Phase.TYCOON
-	):
+	if not _CanUseHUD():
 		return
 	# 마지막 턴에서는 false를 반환하면서 DefenseRequested를 보내므로 오류로 취급하지 않음.
-	_tycoonController.EndTurn()
+	_tycoonSceneManager.EndTurn()
 
 
 func _OnEventRequested(eventData: EventData) -> void:
@@ -176,12 +222,12 @@ func _OnEventResolved(_eventData: EventData, choiceData: EventChoiceData) -> voi
 	_eventPopup.ShowResult(choiceData)
 
 # =========================================================
-# UI -> Controller
+# UI -> SceneManager
 # =========================================================
 
 
 func _OnEventChoiceSelected(choiceId: StringName) -> void:
-	var resolved: bool = (_tycoonController.ResolveActiveEvent(choiceId))
+	var resolved: bool = (_tycoonSceneManager.ResolveActiveEvent(choiceId))
 
 	if not resolved:
 		push_warning("TycoonScene: Event 선택 처리 실패: " + String(choiceId))
@@ -191,8 +237,8 @@ func _OnEventContinueRequested() -> void:
 	# =====================================================
 	# Pending Event가 있다면 다음 Event 표시
 	# =====================================================
-	if _tycoonController.HasPendingEvents():
-		var requested: bool = (_tycoonController.RequestNextPendingEvent())
+	if _tycoonSceneManager.HasPendingEvents():
+		var requested: bool = (_tycoonSceneManager.RequestNextPendingEvent())
 
 		if requested:
 			return
