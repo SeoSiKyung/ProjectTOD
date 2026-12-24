@@ -6,7 +6,6 @@ const EPSILON: float = 0.00001
 
 var lastError: String = ""
 var _navigationService: NavigationService
-var _unitManager: UnitManager
 var _collisionResolver: CollisionResolver
 var _arrivalResolver: MovementArrivalResolver
 var _profileMetrics: MovementProfileMetrics
@@ -14,8 +13,7 @@ var _agents: Array[MovementAgent] = []
 var _agentIndexByUnitId: Dictionary[int, int] = { }
 
 
-func _init(navigationService: NavigationService, unitManager: UnitManager = null) -> void:
-	_unitManager = unitManager
+func _init(navigationService: NavigationService) -> void:
 	SetNavigationService(navigationService)
 
 
@@ -145,8 +143,14 @@ func TeleportUnit(unitId: int, position: Vector2, snapshot: StageSnapshot) -> bo
 	return true
 
 
-func SimulateTick(snapshot: StageSnapshot, fixedDelta: float) -> bool:
+func SimulateTick(
+	snapshot: StageSnapshot,
+	fixedDelta: float,
+	blockedUnitIds: Dictionary[int, bool] = {},
+	finishedUnitIds: Array[int] = [],
+) -> bool:
 	lastError = ""
+	finishedUnitIds.clear()
 	if snapshot == null or not is_finite(fixedDelta) or fixedDelta <= EPSILON:
 		lastError = "유효한 snapshot과 양수 fixedDelta가 필요합니다."
 		return false
@@ -157,7 +161,7 @@ func SimulateTick(snapshot: StageSnapshot, fixedDelta: float) -> bool:
 		_profileMetrics.simulationTickCount += 1
 
 	var phaseStart: int = Time.get_ticks_usec() if _profileMetrics != null else 0
-	var tick: CollisionGroup = _CaptureTick()
+	var tick: CollisionGroup = _CaptureTick(blockedUnitIds)
 	if _profileMetrics != null:
 		_profileMetrics.captureTickUsec += Time.get_ticks_usec() - phaseStart
 
@@ -180,6 +184,10 @@ func SimulateTick(snapshot: StageSnapshot, fixedDelta: float) -> bool:
 	if _profileMetrics != null:
 		_profileMetrics.arrivalResolveUsec += Time.get_ticks_usec() - phaseStart
 
+	for data: CollisionGroup.AgentData in tick.agents:
+		if data.canMove and not data.agent.HasPath():
+			finishedUnitIds.append(data.unitId)
+
 	return true
 
 
@@ -193,24 +201,18 @@ func Clear() -> void:
 	lastError = ""
 
 
-func _CaptureTick() -> CollisionGroup:
+func _CaptureTick(blockedUnitIds: Dictionary[int, bool]) -> CollisionGroup:
 	var tick: CollisionGroup = CollisionGroup.new()
 	for agent: MovementAgent in _agents:
 		var desiredPosition: Vector2 = agent.position
 		var canMove: bool = (
-			_CanAgentMove(agent) and not agent.isPaused and agent.moveSpeed > 0 and agent.HasPath()
+			not blockedUnitIds.has(agent.unitId)
+			and not agent.isPaused and agent.moveSpeed > 0 and agent.HasPath()
 		)
 		if canMove:
 			desiredPosition = agent.GetDesiredPosition()
 		tick.AddAgent(agent, desiredPosition, agent.moveSpeed, canMove)
 	return tick
-
-
-func _CanAgentMove(agent: MovementAgent) -> bool:
-	if _unitManager == null:
-		return true
-	var unit: Unit = _unitManager.GetUnit(agent.unitId)
-	return unit != null and (unit.fsm == null or unit.fsm.CanMove())
 
 
 func _CommitTick(tick: CollisionGroup, snapshot: StageSnapshot, fixedDelta: float) -> void:

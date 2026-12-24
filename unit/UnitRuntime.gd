@@ -12,6 +12,7 @@ var _drivesCombat: bool
 var _healthChanges: Dictionary[Unit, int] = {}
 var _skillEffects: Array[Callable] = []
 var _moveRequests: Dictionary[Unit, Vector2] = {}
+var _moveOrdersToCheck: Dictionary[int, UnitFSM.Order] = {}
 
 
 func Initialize(navigationService: NavigationService, initialCapacity: int, drivesCombat: bool = false) -> bool:
@@ -27,7 +28,7 @@ func Initialize(navigationService: NavigationService, initialCapacity: int, driv
 	_navigationService = navigationService
 	_drivesCombat = drivesCombat
 	_stageSnapshot = StageSnapshot.new(initialCapacity)
-	_movementSimulator = MovementSimulator.new(navigationService, _unitManager)
+	_movementSimulator = MovementSimulator.new(navigationService)
 	_moveCommandProcessor = MoveCommandProcessor.new(navigationService, _movementSimulator)
 	return true
 
@@ -69,10 +70,11 @@ func IsUnitMoving(unitId: int) -> bool:
 
 
 func StopUnit(unitId: int) -> bool:
-	if not HasUnit(unitId):
+	if not HasUnit(unitId) or not _movementSimulator.StopUnit(unitId):
 		return false
 
-	return _movementSimulator.StopUnit(unitId)
+	_CheckMoveOrderAfterTick(unitId)
+	return true
 
 
 func PauseUnit(unitId: int) -> bool:
@@ -90,10 +92,11 @@ func ResumeUnit(unitId: int) -> bool:
 
 
 func SetPath(unitId: int, path: PackedVector2Array) -> bool:
-	if not HasUnit(unitId):
+	if not HasUnit(unitId) or not _movementSimulator.SetPath(unitId, path):
 		return false
 
-	return _movementSimulator.SetPath(unitId, path)
+	_CheckMoveOrderAfterTick(unitId)
+	return true
 
 
 func TeleportUnit(unitId: int, worldPosition: Vector2) -> bool:
@@ -106,6 +109,7 @@ func TeleportUnit(unitId: int, worldPosition: Vector2) -> bool:
 	var unit: Unit = _unitManager.GetUnit(unitId)
 	if is_instance_valid(unit):
 		unit.global_position = worldPosition
+	_CheckMoveOrderAfterTick(unitId)
 
 	return true
 
@@ -136,11 +140,14 @@ func Simulate(fixedDelta: float) -> bool:
 		if is_instance_valid(unit) and unit.fsm != null:
 			unit.fsm.Tick(_stageSnapshot, fixedDelta)
 	_ResolveCombatEffects()
-	_ApplyMoveRequests()
-	if not _movementSimulator.SimulateTick(_stageSnapshot, fixedDelta):
+	var blockedUnitIds := _PrepareMovement(unitIds)
+	_ApplyMoveRequests(blockedUnitIds)
+	var finishedUnitIds: Array[int] = []
+	if not _movementSimulator.SimulateTick(_stageSnapshot, fixedDelta, blockedUnitIds, finishedUnitIds):
 		return false
 
 	_unitManager.SyncPositions(_stageSnapshot)
+	_NotifyMovementFinished(finishedUnitIds, blockedUnitIds)
 	return true
 
 
@@ -155,14 +162,39 @@ func QueueMove(unit: Unit, destination: Vector2) -> bool:
 	return true
 
 
-func HasMoveRequest(unit: Unit) -> bool:
-	return _moveRequests.has(unit)
+func _PrepareMovement(unitIds: Array[int]) -> Dictionary[int, bool]:
+	var blockedUnitIds: Dictionary[int, bool] = {}
+	for unitId: int in unitIds:
+		var unit := GetUnit(unitId)
+		if not is_instance_valid(unit) or unit.IsDead():
+			blockedUnitIds[unitId] = true
+			continue
+		if unit.fsm == null:
+			continue
+		var order := unit.fsm.PrepareMoveOrder(_stageSnapshot)
+		if not unit.fsm.CanMove():
+			blockedUnitIds[unitId] = true
+			continue
+		if order != null:
+			_moveOrdersToCheck[unitId] = order
+			if order.destination.is_finite():
+				_movementSimulator.StopUnit(unitId)
+				QueueMove(unit, order.destination)
+	return blockedUnitIds
 
 
-func _ApplyMoveRequests() -> void:
+func _CheckMoveOrderAfterTick(unitId: int) -> void:
+	var unit := GetUnit(unitId)
+	if unit == null or unit.fsm == null or unit.fsm.GetStateId() != UnitFSM.State.MOVE:
+		return
+	if unit.fsm.activeOrder != null:
+		_moveOrdersToCheck[unitId] = unit.fsm.activeOrder
+
+
+func _ApplyMoveRequests(blockedUnitIds: Dictionary[int, bool]) -> void:
 	var groups: Dictionary[Vector2, Array] = {}
 	for unit: Unit in _moveRequests:
-		if not IsManagedUnit(unit) or unit.IsDead() or unit.fsm == null or not unit.fsm.CanMove():
+		if not is_instance_valid(unit) or not IsManagedUnit(unit) or blockedUnitIds.has(unit.unitId):
 			continue
 		var destination: Vector2 = _moveRequests[unit]
 		if not groups.has(destination):
@@ -172,6 +204,28 @@ func _ApplyMoveRequests() -> void:
 	_moveRequests.clear()
 	for destination: Vector2 in groups:
 		IssueMoveCommand(groups[destination], destination)
+
+
+func _NotifyMovementFinished(finishedUnitIds: Array[int], blockedUnitIds: Dictionary[int, bool]) -> void:
+	var finished: Dictionary[int, bool] = {}
+	for unitId: int in finishedUnitIds:
+		finished[unitId] = true
+	# 경로 설정 실패, 이미 도착한 명령, 외부 정지처럼 소진할 경로가 없는 경우다.
+	var moveOrders := _moveOrdersToCheck
+	_moveOrdersToCheck = {}
+	for unitId: int in moveOrders:
+		var unit := GetUnit(unitId)
+		if unit == null or unit.fsm == null or unit.fsm.activeOrder != moveOrders[unitId]:
+			continue
+		if not blockedUnitIds.has(unitId) and not _movementSimulator.IsUnitMoving(unitId):
+			finished[unitId] = true
+
+	var completedUnitIds := finished.keys()
+	completedUnitIds.sort()
+	for unitId: int in completedUnitIds:
+		var unit := GetUnit(unitId)
+		if is_instance_valid(unit) and unit.fsm != null:
+			unit.fsm.NotifyMoveFinished(_stageSnapshot)
 
 
 func GetReachableDestination(unit: Unit, destination: Vector2) -> Vector2:
@@ -267,6 +321,8 @@ func UnregisterUnit(unit: Unit) -> bool:
 		return false
 
 	var unitId: int = unit.unitId
+	_moveRequests.erase(unit)
+	_moveOrdersToCheck.erase(unitId)
 	_UnbindUnit(unit)
 	_movementSimulator.UnregisterAgent(unitId)
 	_stageSnapshot.UnregisterUnit(unitId)
@@ -300,6 +356,7 @@ func Clear() -> void:
 	_healthChanges.clear()
 	_skillEffects.clear()
 	_moveRequests.clear()
+	_moveOrdersToCheck.clear()
 	_stageSnapshot.Clear()
 	_unitManager.Clear()
 

@@ -70,6 +70,7 @@ var _drivesCombat: bool = false
 var _visibilityQuery: Callable
 var _targetSelector: Callable
 var _nextRepathFrame: int
+var _moveOrderNeedsStart: bool = false
 
 
 func Tick(snapshot: StageSnapshot, delta: float) -> void:
@@ -107,12 +108,14 @@ func _SubmitOrder(order: Order) -> bool:
 
 func _BeginOrder(order: Order) -> void:
 	_nextRepathFrame = 0
+	_moveOrderNeedsStart = false
 	activeOrder = order
 	match order.kind:
 		OrderKind.STOP:
 			_EnterIdle()
 		OrderKind.MOVE, OrderKind.ATTACK_MOVE:
 			_SetCombatTarget(null)
+			_moveOrderNeedsStart = true
 			_ChangeState(State.MOVE, true)
 		OrderKind.FOLLOW:
 			_SetCombatTarget(null)
@@ -215,6 +218,7 @@ func _FinishStun() -> void:
 
 func _EnterIdle() -> void:
 	activeOrder = null
+	_moveOrderNeedsStart = false
 	_SetCombatTarget(null)
 	attackReturnState = State.IDLE
 	_ChangeState(State.IDLE)
@@ -498,13 +502,24 @@ func NotifyAttackFinished(target: Unit, inAttackRange: bool, attackReady: bool, 
 		_ResolveCombat(target, inAttackRange, attackReady, shouldKite, true)
 
 
-func NotifyMoveFinished(target: Unit = null, inAttackRange: bool = false, attackReady: bool = false) -> void:
-	if _currentStateId != State.MOVE:
+func PrepareMoveOrder(snapshot: StageSnapshot) -> Order:
+	if _currentStateId != State.MOVE or nextState != null or activeOrder == null:
+		return null
+	if activeOrder.kind == OrderKind.ATTACK_MOVE and EvaluateCombat(snapshot):
+		return null
+	if not _moveOrderNeedsStart:
+		return null
+	_moveOrderNeedsStart = false
+	return activeOrder
+
+
+func NotifyMoveFinished(snapshot: StageSnapshot) -> void:
+	var moveState := currentState as MoveState
+	if moveState == null or nextState != null or _moveOrderNeedsStart:
 		return
-	if activeOrder != null and activeOrder.kind == OrderKind.ATTACK_MOVE and _IsValidTarget(target):
-		_ResolveCombat(target, inAttackRange, attackReady, false)
-	else:
-		_EnterIdle()
+	if activeOrder != null and activeOrder.kind == OrderKind.ATTACK_MOVE and EvaluateCombat(snapshot):
+		return
+	moveState.OnMovementFinished()
 
 
 func NotifyTargetLost(target: Unit) -> void:
@@ -599,17 +614,13 @@ func MoveTo(destination: Vector2) -> bool:
 	return runtime != null and runtime.QueueMove(_unit, destination)
 
 
-func HasMoveRequest() -> bool:
-	var runtime := _GetRuntime()
-	return runtime != null and runtime.HasMoveRequest(_unit)
-
-
 func CanMove() -> bool:
-	return (
-		_GetStateIdForRequests() not in [State.DIE, State.STUN]
-		and currentState != null and currentState.IsMoving()
-		and (nextState == null or nextState.IsMoving())
-	)
+	if currentState == null or not currentState.IsMoving():
+		return false
+	if nextState == null:
+		return true
+	# 이동 명령이 바뀌는 틱에는 새 경로가 준비되기 전까지 이전 경로를 쓰지 않는다.
+	return nextState.IsMoving() and _currentStateId != State.MOVE and _nextStateId != State.MOVE
 
 
 func TrackDestination(destination: Vector2, lastDestination: Vector2) -> Vector2:
