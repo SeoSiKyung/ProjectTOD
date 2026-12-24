@@ -48,12 +48,12 @@ func Refresh(check: BuildCheckResult, remainingTurns: int) -> void:
 	var status: Label = row.get_node("%Status")
 	button.SetDisabled(not check.allowed)
 	cost.visible = check.allowed or check.reason in [
-		Reason.INSUFFICIENT_RESOURCES, Reason.FUNCTIONAL_LIMIT, Reason.GROUP_LIMIT
+		Reason.REQUIREMENT_NOT_MET, Reason.INSUFFICIENT_RESOURCES, Reason.FUNCTIONAL_LIMIT, Reason.GROUP_LIMIT
 	]
 	if cost.visible:
 		cost.text = _FormatCost(check)
 
-	status.text = _StatusText(check.reason, remainingTurns)
+	status.text = _StatusText(check, remainingTurns)
 	status.add_theme_color_override("font_color",
 		Color("39542b") if check.allowed or check.reason == Reason.ALREADY_EXISTS else Color("852e1c")
 	)
@@ -74,8 +74,30 @@ func _FormatCost(check: BuildCheckResult) -> String:
 	return "   ·   ".join(parts)
 
 
-func _StatusText(reason: BuildCheckResult.Reason, remainingTurns: int) -> String:
-	match reason:
+func _FormatMissing(item: BuildCheckResult.MissingRequirement) -> String:
+	match item.kind:
+		FacilityData.Requirement.Kind.FACILITY:
+			if item.minimum == 0:
+				return tr("%s 완공 필요") % tr(item.label)
+			return tr("%s Lv.%d 필요") % [tr(item.label), item.minimum]
+		FacilityData.Requirement.Kind.STORY_FLAG:
+			return tr(item.label)
+		FacilityData.Requirement.Kind.TECHNOLOGY:
+			return tr("기술력 %d / %d") % [item.current, item.minimum]
+		FacilityData.Requirement.Kind.DEVELOPMENT:
+			return tr("발전수치 %d / %d") % [item.current, item.minimum]
+		FacilityData.Requirement.Kind.DEFENSE_WINS:
+			return tr("디펜스 승리 %d / %d회") % [item.current, item.minimum]
+	return tr("선수조건 미충족")
+
+
+func _StatusText(check: BuildCheckResult, remainingTurns: int) -> String:
+	match check.reason:
+		Reason.REQUIREMENT_NOT_MET:
+			var lines := PackedStringArray()
+			for item in check.missing:
+				lines.append(_FormatMissing(item))
+			return "\n".join(lines)
 		Reason.NONE:
 			return tr("건설 가능")
 		Reason.ALREADY_EXISTS:

@@ -2,6 +2,7 @@ class_name CampaignSaveData
 extends RefCounted
 
 var cycle: int = 1
+var defenseWins: int = 0
 
 var currentTurn: int = 0
 

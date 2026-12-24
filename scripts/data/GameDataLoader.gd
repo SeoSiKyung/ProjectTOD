@@ -50,6 +50,8 @@ static func LoadFacilityCatalog() -> FacilityCatalog:
 
 	if not _LoadFacilityLevels(catalog) or not _LoadFacilityEffects(catalog):
 		return null
+	if not _LoadFacilityRequirements(catalog):
+		return null
 	return catalog
 
 
@@ -121,6 +123,54 @@ static func _LoadFacilityEffects(catalog: FacilityCatalog) -> bool:
 		entry.effects.append(effect)
 	return true
 
+
+
+static func _LoadFacilityRequirements(catalog: FacilityCatalog) -> bool:
+	var path := _GetTablePath("tycoon", "FacilityRequirementTable")
+	var rows: Array[Dictionary] = []
+	if not CSVLoader.ReadRows(path, rows, ["facilityId", "requirementType", "targetId", "minimum", "label"]):
+		return false
+
+	for row in rows:
+		var data := catalog.GetFacilityData(StringName(row.facilityId))
+		var kind: String = row.requirementType
+		if data == null or not data.IsPlayerBuildable() or not FacilityData.Requirement.Kind.has(kind):
+			push_error("FacilityRequirementTable: 시설 또는 조건 유형 오류: %s / %s" % [row.facilityId, kind])
+			return false
+
+		var rule := FacilityData.Requirement.new()
+		rule.kind = FacilityData.Requirement.Kind[kind]
+		rule.targetId = StringName(row.targetId)
+		rule.label = row.label
+		rule.minimum = _ReadInt(row, "minimum", 0, "FacilityRequirementTable", String(data.id))
+		if rule.minimum == INVALID_INT:
+			return false
+		if not _ValidRequirement(catalog, data, rule):
+			push_error("FacilityRequirementTable: 잘못된 조건: %s / %s / %s" % [data.id, kind, rule.targetId])
+			return false
+		data.requirements.append(rule)
+	return true
+
+
+static func _ValidRequirement(
+	catalog: FacilityCatalog, data: FacilityData, rule: FacilityData.Requirement
+) -> bool:
+	for existing in data.requirements:
+		if existing.kind == rule.kind and existing.targetId == rule.targetId:
+			return false
+	match rule.kind:
+		FacilityData.Requirement.Kind.FACILITY:
+			var target := catalog.GetFacilityData(rule.targetId)
+			if target == null or target == data:
+				return false
+			rule.label = target.displayName
+			if target.IsLevelBased():
+				return target.GetLevelData(rule.minimum) != null
+			return rule.minimum == 0
+		FacilityData.Requirement.Kind.STORY_FLAG:
+			return rule.targetId != &"" and rule.minimum == 1 and not rule.label.is_empty()
+		_:
+			return rule.targetId == &"" and rule.minimum > 0
 
 
 static func LoadTycoonInitialData(catalog: FacilityCatalog) -> TycoonInitialData:

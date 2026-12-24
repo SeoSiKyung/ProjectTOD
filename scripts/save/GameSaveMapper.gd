@@ -38,6 +38,7 @@ static func CreateCampaignState(saveData: CampaignSaveData) -> CampaignState:
 		return campaign
 
 	campaign.cycle = saveData.cycle
+	campaign.defenseWins = saveData.defenseWins
 	campaign.currentTurn = saveData.currentTurn
 	campaign.cycleTurnLimit = saveData.cycleTurnLimit
 
@@ -172,6 +173,7 @@ static func _CreateCampaignSaveData(campaign: CampaignState) -> CampaignSaveData
 		return saveData
 
 	saveData.cycle = campaign.cycle
+	saveData.defenseWins = campaign.defenseWins
 	saveData.currentTurn = campaign.currentTurn
 	saveData.cycleTurnLimit = campaign.cycleTurnLimit
 	saveData.currentPhase = campaign.currentPhase

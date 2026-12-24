@@ -17,7 +17,10 @@ func Setup(facilityCatalog: FacilityCatalog) -> void:
 # =========================================================
 
 
-func CheckBuild(settlement: SettlementState, facilityId: StringName) -> BuildCheckResult:
+func CheckBuild(
+	settlement: SettlementState, facilityId: StringName,
+	stats: DerivedStats, story: StoryState, campaign: CampaignState
+) -> BuildCheckResult:
 	if settlement == null or _facilityCatalog == null:
 		return BuildCheckResult.new(facilityId, Reason.NOT_READY)
 
@@ -48,9 +51,44 @@ func CheckBuild(settlement: SettlementState, facilityId: StringName) -> BuildChe
 		):
 			check.reason = Reason.GROUP_LIMIT
 			return check
-	if not _CanAfford(settlement, check):
+	if stats == null or story == null or campaign == null:
+		check.reason = Reason.NOT_READY
+		return check
+	for rule in data.requirements:
+		var currentValue := _RequirementValue(rule, settlement, stats, story, campaign)
+		if currentValue >= rule.minimum:
+			continue
+		var missing := BuildCheckResult.MissingRequirement.new()
+		missing.kind = rule.kind
+		missing.label = rule.label
+		missing.minimum = rule.minimum
+		missing.current = currentValue
+		check.missing.append(missing)
+	if not check.missing.is_empty():
+		check.reason = Reason.REQUIREMENT_NOT_MET
+	elif not _CanAfford(settlement, check):
 		check.reason = Reason.INSUFFICIENT_RESOURCES
 	return check
+
+
+func _RequirementValue(
+	rule: FacilityData.Requirement, settlement: SettlementState,
+	stats: DerivedStats, story: StoryState, campaign: CampaignState
+) -> int:
+	match rule.kind:
+		FacilityData.Requirement.Kind.TECHNOLOGY:
+			return stats.technology
+		FacilityData.Requirement.Kind.DEVELOPMENT:
+			return stats.development
+		FacilityData.Requirement.Kind.DEFENSE_WINS:
+			return campaign.defenseWins
+		FacilityData.Requirement.Kind.STORY_FLAG:
+			return int(story.HasStoryFlag(rule.targetId))
+		FacilityData.Requirement.Kind.FACILITY:
+			var facility := settlement.GetFacility(rule.targetId)
+			# 0레벨 완공 시설과 미건설 시설을 구분한다.
+			return facility.level if facility != null and facility.IsBuilt() else -1
+	return -1
 
 
 func CheckUpgrade(settlement: SettlementState, facilityId: StringName) -> BuildCheckResult:
@@ -85,8 +123,11 @@ func CheckUpgrade(settlement: SettlementState, facilityId: StringName) -> BuildC
 	return check
 
 
-func RequestBuild(settlement: SettlementState, facilityId: StringName) -> bool:
-	var check := CheckBuild(settlement, facilityId)
+func RequestBuild(
+	settlement: SettlementState, facilityId: StringName,
+	stats: DerivedStats, story: StoryState, campaign: CampaignState
+) -> bool:
+	var check := CheckBuild(settlement, facilityId, stats, story, campaign)
 	if not check.allowed:
 		return false
 
