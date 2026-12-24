@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/tycoon/BuildPanel.gd" id="1"]
+[ext_resource type="Script" path="res://ui/common/parchment/ParchmentPanel.gd" id="2"]
+[ext_resource type="PackedScene" path="res://ui/common/buttons/BasicButton.tscn" id="3"]
+
+[node name="BuildPanel" type="Control"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -340.0
+offset_top = -260.0
+offset_right = 340.0
+offset_bottom = 260.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Paper" type="Container" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("2")
+contentMarginLeft = 32
+contentMarginRight = 32
+contentMarginTop = 24
+contentMarginBottom = 24
+
+[node name="Body" type="VBoxContainer" parent="Paper"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Header" type="HBoxContainer" parent="Paper/Body"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Paper/Body/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ParchmentTitleLabel"
+theme_override_font_sizes/font_size = 30
+text = "시설 건설"
+
+[node name="Close" parent="Paper/Body/Header" instance=ExtResource("3")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(112, 52)
+layout_mode = 2
+textKey = "닫기"
+maxFontSize = 20
+
+[node name="Scroll" type="ScrollContainer" parent="Paper/Body"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Rows" type="VBoxContainer" parent="Paper/Body/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 16
+
+[node name="Empty" type="Label" parent="Paper/Body/Scroll/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ParchmentLabel"
+text = "건설할 수 있는 시설이 없습니다."

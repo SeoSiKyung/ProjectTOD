@@ -7,6 +7,8 @@
 
 [ext_resource type="PackedScene" path="res://ui/tycoon/TycoonHUD.tscn" id="5_hud"]
 
+[ext_resource type="PackedScene" path="res://ui/tycoon/BuildPanel.tscn" id="6_build"]
+
 [node name="TycoonScene" type="Node2D" unique_id=556162371]
 script = ExtResource("1_wn7t6")
 
@@ -21,7 +23,11 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="HUD" parent="UI/UIRoot" instance=ExtResource("5_hud")]
-layout_mode = 0
+layout_mode = 1
+
+[node name="BuildPanel" parent="UI/UIRoot" instance=ExtResource("6_build")]
+visible = false
+layout_mode = 1
 
 [node name="EventPopup" parent="UI/UIRoot" unique_id=1972433535 instance=ExtResource("2_l5sn1")]
 layout_mode = 1

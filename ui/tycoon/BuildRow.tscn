@@ -1,0 +1,52 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://ui/common/buttons/BasicButton.tscn" id="1"]
+
+[node name="BuildRow" type="VBoxContainer"]
+theme_override_constants/separation = 12
+
+[node name="Rule" type="ColorRect" parent="."]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+color = Color(0.34, 0.19, 0.07, 0.38)
+
+[node name="Content" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Details" type="VBoxContainer" parent="Content"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Content/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ParchmentTitleLabel"
+autowrap_mode = 3
+
+[node name="Description" type="Label" parent="Content/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ParchmentSmallLabel"
+autowrap_mode = 3
+
+[node name="Cost" type="Label" parent="Content/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ParchmentLabel"
+autowrap_mode = 3
+
+[node name="Status" type="Label" parent="Content/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ParchmentSmallLabel"
+autowrap_mode = 3
+
+[node name="Build" parent="Content" instance=ExtResource("1")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 64)
+layout_mode = 2
+size_flags_vertical = 4
+maxFontSize = 24
+textKey = "건설"

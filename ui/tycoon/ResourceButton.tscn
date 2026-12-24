@@ -1,0 +1,53 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/tycoon/ResourceButton.gd" id="1"]
+
+[sub_resource type="StyleBoxEmpty" id="Clear"]
+
+[node name="ResourceButton" type="Button"]
+custom_minimum_size = Vector2(108, 52)
+size_flags_horizontal = 3
+clip_contents = true
+focus_mode = 0
+flat = true
+theme_override_styles/normal = SubResource("Clear")
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/disabled = SubResource("Clear")
+script = ExtResource("1")
+
+[node name="Divider" type="ColorRect" parent="."]
+layout_mode = 1
+anchor_bottom = 1.0
+offset_right = 2.0
+mouse_filter = 2
+color = Color(0.435, 0.263, 0.122, 0.4)
+
+[node name="Pair" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchor_right = 1.0
+offset_left = 4.0
+offset_bottom = 52.0
+mouse_filter = 2
+alignment = 1
+
+[node name="Symbol" type="TextureRect" parent="Pair"]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Value" type="Label" parent="Pair"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"ParchmentTitleLabel"
+text = "0"
+
+[node name="Delta" type="Label" parent="."]
+layout_mode = 1
+anchor_right = 1.0
+offset_top = 52.0
+mouse_filter = 2
+theme_type_variation = &"ParchmentLabel"
+horizontal_alignment = 1

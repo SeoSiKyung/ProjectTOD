@@ -1,5 +1,8 @@
 extends Node
 
+const FACILITY_CATALOG: FacilityCatalog = preload("res://data/facility/facility_catalog.tres")
+var _tycoonInitialData: TycoonInitialData
+
 # 여기에 Dictionary 추가
 var _characterDataByKey: Dictionary[int, CharacterData] = { }
 var _characterDataByType: Dictionary[CharacterType.Type, Array] = { }
@@ -34,6 +37,13 @@ func Initialize() -> void:
 
 #region Data Getters
 
+func CreateInitialSettlement() -> SettlementState:
+	if _tycoonInitialData == null:
+		push_error("GameDataManager: 초기 마을 데이터를 사용할 수 없습니다.")
+		return null
+	return _tycoonInitialData.CreateSettlement()
+
+
 func GetCharacterData(characterKey: int) -> CharacterData:
 	return _characterDataByKey.get(characterKey)
 
@@ -61,6 +71,7 @@ func GetDefenseSpawnData(cycle: int) -> Array[DefenseSpawnData]:
 
 # 여기서 Load 함수 호출
 func _LoadGameData() -> void:
+	_tycoonInitialData = GameDataLoader.LoadTycoonInitialData(FACILITY_CATALOG)
 	_characterDataByKey = GameDataLoader.LoadCharacterData()
 	_characterDataByType = _BuildCharacterDataByType()
 
@@ -74,7 +85,7 @@ func _LoadGameData() -> void:
 
 # 여기서 참조 검증, Load 순서의 종속성을 없애기 위함!
 func _ValidateGameData() -> bool:
-	var isValid: bool = true
+	var isValid: bool = _tycoonInitialData != null
 
 	if not GameDataLoader.ValidateMercenaryBuffDataReferences(
 		_mercenaryBuffDataByKey,
