@@ -16,8 +16,17 @@ enum Reason {
 	INSUFFICIENT_RESOURCES,
 	FUNCTIONAL_LIMIT,
 	GROUP_LIMIT,
+	REQUIREMENT_NOT_MET,
 }
 
+class MissingRequirement:
+	var kind: FacilityData.Requirement.Kind
+	var label: String
+	var minimum: int
+	var current: int
+
+
+var missing: Array[MissingRequirement] = []
 var facilityId: StringName
 var reason: Reason
 var allowed: bool:

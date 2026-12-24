@@ -9,6 +9,18 @@ enum Category {
 	FUNCTIONAL,
 }
 
+class Requirement:
+	enum Kind { TECHNOLOGY, DEVELOPMENT, FACILITY, STORY_FLAG, DEFENSE_WINS }
+
+	var kind: Kind
+	var targetId: StringName
+	var minimum: int
+	var label: String
+
+
+var requirements: Array[Requirement] = []
+
+
 @export_group("Identity")
 
 @export var id: StringName = &""

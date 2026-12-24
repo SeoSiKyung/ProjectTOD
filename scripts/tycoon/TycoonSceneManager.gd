@@ -540,7 +540,7 @@ func CheckBuild(facilityId: StringName) -> BuildCheckResult:
 	var reason := _CheckFacilityPhase()
 	if reason != BuildCheckResult.Reason.NONE:
 		return BuildCheckResult.new(facilityId, reason)
-	return _facilitySystem.CheckBuild(_settlement, facilityId)
+	return _facilitySystem.CheckBuild(_settlement, facilityId, _currentStats, _story, _campaign)
 
 
 func CheckUpgrade(facilityId: StringName) -> BuildCheckResult:
@@ -554,7 +554,7 @@ func RequestBuild(facilityId: StringName) -> bool:
 	if _CheckFacilityPhase() != BuildCheckResult.Reason.NONE:
 		return false
 
-	var success := _facilitySystem.RequestBuild(_settlement, facilityId)
+	var success := _facilitySystem.RequestBuild(_settlement, facilityId, _currentStats, _story, _campaign)
 
 	if success:
 		SettlementChanged.emit()
@@ -762,6 +762,8 @@ func ApplyDefenseResult(result: DefenseResult) -> void:
 		return
 
 	_defenseBridge.ApplyResult(_settlement, result)
+	if result.isVictory:
+		_campaign.defenseWins += 1
 
 	_RefreshStats()
 
