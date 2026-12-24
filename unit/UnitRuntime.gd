@@ -29,7 +29,12 @@ var _timingSlowestStart: Vector2
 var _timingSlowestHalfSize: int = 0
 
 
-func Initialize(navigationService: NavigationService, initialCapacity: int, drivesCombat: bool = false) -> bool:
+func Initialize(
+	navigationService: NavigationService,
+	initialCapacity: int,
+	drivesCombat: bool = false,
+	queueWaitEnabled: bool = false,
+) -> bool:
 	if navigationService == null or not navigationService.IsReady():
 		push_error("UnitRuntime: NavigationService가 준비되지 않았습니다.")
 		return false
@@ -42,7 +47,7 @@ func Initialize(navigationService: NavigationService, initialCapacity: int, driv
 	_unitManager = UnitManager.new()
 	_drivesCombat = drivesCombat
 	_stageSnapshot = StageSnapshot.new(initialCapacity)
-	_movementSimulator = MovementSimulator.new(navigationService)
+	_movementSimulator = MovementSimulator.new(navigationService, queueWaitEnabled)
 	_moveCommandProcessor = MoveCommandProcessor.new(navigationService, _movementSimulator)
 	return true
 

@@ -58,31 +58,31 @@
 
 ## 3. 상태 클래스와 전환
 
-모든 상태는 [BaseState.gd](../unit/FSM/BaseState.gd)를 상속한다. 상태는 유닛마다 별도 인스턴스이고, `Enter()`에서 진입 처리를, `Action(snapshot, delta)`에서 틱 동작을, `Exit()`에서 정리를 맡는다.
+모든 상태는 [BaseState.gd](../unit/FSM/BaseState.gd)를 상속한다. `BindUnit()`에서 유닛마다 상태 클래스를 한 번씩 인스턴스화해 `_states`에 등록하고, 초기 상태로 `IdleState`를 적용한다. 전환할 때는 등록된 객체를 재사용한다. `Enter()`는 진입과 상태 내부 데이터 초기화, `Action(snapshot, delta)`는 틱 동작, `Exit()`는 종료 처리를 맡는다.
 
 | 상태 | 역할과 주요 전환 |
 | --- | --- |
-| [IdleState](../unit/FSM/IdleState.gd) | 이동을 정지하고 자동 교전 또는 새 명령을 기다린다. |
-| [MoveState](../unit/FSM/MoveState.gd) | 일반 이동 및 공격 이동의 이동 구간. 공격 이동일 때만 이동 전에 교전 후보를 평가한다. |
+| [IdleState](../unit/FSM/IdleState.gd) | 틱마다 FSM에 자동 교전 판단을 요청한다. 유효한 표적이 생기면 사거리와 쿨타임에 따라 다음 상태를 고른다. |
+| [MoveState](../unit/FSM/MoveState.gd) | 일반 이동과 공격 이동이 공유하는 상태다. 공격 이동의 교전 판단은 `UnitFSM`이 맡는다. |
 | [FollowState](../unit/FSM/FollowState.gd) | 대상과 간격을 유지하고 이동을 갱신한다. 대상이 무효가 되면 `Idle`. 현재 구현의 간격 상수는 `FOLLOW_GAP = 8.0`이다. |
 | [HoldState](../unit/FSM/HoldState.gd) | 위치를 고정하고 공격 사거리 안에서만 교전한다. 공격·대기 후 원래 Hold 명령으로 복귀한다. |
-| [ChaseState](../unit/FSM/ChaseState.gd) | 공격 사거리까지 대상에게 접근한다. 사거리에 들어오면 쿨타임 여부에 따라 `AttackState` 또는 `AttackWaitState`. |
-| [AttackWaitState](../unit/FSM/AttackWaitState.gd) | 공격 사거리 안의 표적을 유지하면서 제자리에서 공격 쿨타임을 기다린다. 쿨타임이 끝나면 `Attack`, 표적이 사거리 밖으로 나가면 명령에 따라 `Chase` 또는 `Hold`. 한 틱짜리 연결 상태가 아니다. |
-| [AttackState](../unit/FSM/AttackState.gd) | 준비 동작, 타격, 후딜을 처리한다. 오펜스에서 타격을 런타임에 등록하고, 끝나면 유지 중인 명령에 따라 다음 교전을 판단한다. |
+| [ChaseState](../unit/FSM/ChaseState.gd) | FSM의 `UpdateChase()`에 추적과 교전 판단을 위임한다. 공격할 수 있으면 `Attack`, 사거리 안에서 쿨타임이 남았으면 일반 유닛은 `AttackWait`, 카이팅이 활성화된 적은 `Kiting`으로 간다. |
+| [AttackWaitState](../unit/FSM/AttackWaitState.gd) | 공격 사거리 안에서 제자리에 머물며 틱마다 교전을 재평가한다. 공격 가능 시 `Attack`으로 간다. 표적이 사거리 밖이면 명령에 따라 `Chase` 또는 `Hold`로 간다. |
+| [AttackState](../unit/FSM/AttackState.gd) | 진입 시 표적과 시야를 확인하고 준비 동작, 타격, 후딜을 진행한다. 오펜스에서 타격 시 쿨타임을 시작하고 피해를 런타임에 등록한다. 적은 공격 중에도 표적을 재평가하며, 공격을 마치면 유지 중인 명령에 따라 다음 교전을 판단한다. |
 | [SkillApproachState](../unit/FSM/SkillApproachState.gd) | 유닛 또는 좌표 스킬 대상의 유효성을 확인하며 접근한다. 사거리에 들면 `SkillCast`, 시전 전에 대상이 무효가 되면 `Idle`. |
 | [SkillCastState](../unit/FSM/SkillCastState.gd) | 스킬 쿨타임 시작, 발동, 후딜, 보류 명령 처리의 경계를 담당한다. 실제 효과는 외부에서 연결한다. |
-| [StunState](../unit/FSM/StunState.gd) | 이동을 일시 정지하고 해제 시점까지 기다린다. 만료 처리는 같은 틱의 새 스턴을 확인할 수 있도록 지연 적용한다. |
-| [DieState](../unit/FSM/DieState.gd) | 이동을 끝내고 전투 행동을 종료한다. 씬에서 제거하거나 풀에 돌려보내는 정책은 페이즈가 담당한다. |
-| [KitingState](../unit/FSM/KitingState.gd) | 카이팅 타입 적의 쿨타임 중 이동. 최대 사거리에 가까운 이동 지점을 찾으며 옆 방향 후보도 시도한다. 쿨타임이 끝나고 사거리 안이면 `Attack`. |
+| [StunState](../unit/FSM/StunState.gd) | 이동을 일시 정지하고 해제 시점까지 기다린다. 해제는 지연 처리하며, 그사이에 받은 스턴이 남아 있으면 현재 상태를 유지한다. 해제되면 보류 명령을 먼저 확인하고, 보류 명령이 없으면 기존 명령의 재개를 시도한다. |
+| [DieState](../unit/FSM/DieState.gd) | FSM이 현재 명령과 보류 명령을 비우고 `Die` 진입을 예약한다. 진입 후에는 행동을 갱신하지 않는다. 씬에서 제거하거나 풀에 돌려보내는 정책은 페이즈가 담당한다. |
+| [KitingState](../unit/FSM/KitingState.gd) | `Enemy`에만 등록하며 `kitingEnabled`가 켜진 경우 전환 후보가 된다. 쿨타임 중 최대 사거리에 가까운 지점을 찾고 옆 방향도 시도한다. 쿨타임이 끝났을 때 사거리 안이면 `Attack`, 밖이면 `Chase`로 간다. |
 
 `AttackMove`는 **유지되는 명령**이므로 별도 실행 상태가 없다. `State.ATTACK_MOVE`는 기존 복귀 API와의 호환을 위해 남아 있으며 실제 이동은 `MoveState`가 한다. Stop도 별도의 상태를 사용하지 않는다.
 
 ```text
-공격 이동(목적지 유지)
-  Move → Chase → AttackWait → Attack
-    ↑       ↕         ↕          │
-    └──── 교전 후보 재평가 ───────┘
-          보이는 적이 없을 때 Move로 복귀
+교전 판단
+  사거리 안 + 공격 가능 → Attack
+  쿨타임 중 + 카이팅 활성 + Hold 명령 없음 → Kiting
+  사거리 안 + 쿨타임 중 → AttackWait
+  사거리 밖 → Chase 또는 Hold
 
 스킬(유닛 또는 좌표)
   SkillApproach → SkillCast → 후딜 종료 → 보류 명령 또는 기본 행동
@@ -97,18 +97,20 @@
 | 파일 | 책임 |
 | --- | --- |
 | [Unit.gd](../unit/types/scripts/Unit.gd) · [Unit.tscn](../unit/types/scenes/Unit.tscn) | 공용 유닛, HP·스탯·진영, FSM 자식 노드, 런타임 연결. `UnitFactory`에서 `CharacterData`를 설정하는 경로와 씬에 유닛을 직접 배치하는 경로가 다르다. |
-| [UnitFSM.gd](../unit/FSM/UnitFSM.gd) | 명령 수락, 현재·다음 상태 객체 관리, 타이머와 전환 조건, 상태 등록. `currentState`와 `nextState`는 `BaseState`이며, 외부 상태 식별에는 `GetStateId()`를 사용한다. |
+| [UnitFSM.gd](../unit/FSM/UnitFSM.gd) | 명령 수락과 보류, 상태 등록과 전환, 교전 판단, 공격·스킬 쿨타임과 스턴 시간 관리. 상태 클래스는 틱 동작을 수행하고, 전환 조건과 명령 우선순위는 FSM이 처리한다. |
 | [CommandController.gd](../unit/CommandController.gd) | 오펜스의 입력을 유닛별 요청으로 보낸다. 아군 우클릭은 Follow, 적 우클릭은 직접 공격, 이동 모드에서 유닛 클릭은 Follow, 공격 모드에서 지면 클릭은 공격 이동. `S`는 Stop, `H`는 Hold. |
 | [UnitRuntime.gd](../unit/UnitRuntime.gd) | `Simulate()`에서 등록된 FSM을 유닛 ID 순서로 갱신한다. 스킬 효과 콜백과 부호 있는 HP 변화량을 처리하고, 같은 목적지의 이동 요청을 모아 기존 이동 처리기에 전달한 후 위치를 동기화한다. |
 | [OffenseSceneManager.gd](../scripts/OffenseStage/OffenseSceneManager.gd) | 오펜스 유닛 등록과 런타임 물리 틱. `drivesCombat = true`로 FSM의 오펜스 공격 흐름을 사용한다. |
 | [DefenseSceneManager.gd](../scripts/defense/DefenseSceneManager.gd) · [DefenseTargetingManager.gd](../scripts/defense/managers/DefenseTargetingManager.gd) · [DefenseCombatManager.gd](../scripts/defense/managers/DefenseCombatManager.gd) | 같은 런타임과 FSM을 사용한다. 디펜스의 표적 선택·실제 공격은 기존 매니저가 처리하므로 오펜스 타격 로직을 중복 실행하지 않는다. |
 | [StageSnapshot.gd](../scripts/OffenseStage/StageSnapshot.gd) · [MovementSimulator.gd](../unit/MovementSimulator.gd) | 공용 공간 데이터와 이동·충돌 처리. 디펜스와 공용 이동 코드가 사용하는 `FindUnitIdsInRect(center, halfExtent, resultBuffer) -> int` 호출 형태를 복구했다. |
 
-FSM에서 서로 다른 세 가지 수명을 구분한다.
+### 상태 객체, 상태 ID, 명령
 
-- `currentState` / `nextState`: 실행 중인 행동과 예약된 다음 행동. `Tick()`에서 `Exit → 교체 → Enter → state_changed` 흐름으로 인스턴스를 전환한다.
-- `activeOrder`: 행동이 바뀌어도 유지할 명령. 대상, 지면 좌표, 공격 이동 목적지 등을 보관한다.
-- `pendingOrder`: 시전이나 스턴으로 당장 실행할 수 없는 마지막 명령 하나. 수락 전에 유효성을 확인하고, 실행 직전 다시 확인한다.
+- `currentState`와 `nextState`는 `BaseState` 객체 참조다. `State` enum은 `_states`에서 객체를 찾거나 `GetStateId()`로 현재 상태를 확인할 때 사용하는 식별자다. `state_changed`는 이전 상태와 새 상태의 객체를 전달한다.
+- `_ChangeState()`는 등록된 객체를 `nextState`에 예약한다. `Tick()`은 쿨타임을 갱신한 뒤 예약을 적용하고 현재 상태의 `Action()`을 호출한다. 틱 시작에 전환이 없었다면 `Action()`에서 요청한 전환을 같은 틱 끝에 적용한다. 적용 순서는 `Exit()` → 객체 교체 → `Enter()` → `state_changed`다.
+- 예약된 `Die`가 가장 우선하고, 예약된 `Stun`을 바꿀 수 있는 상태는 `Stun`과 `Die`다. `SkillCast` 진입 직전에는 시전 가능 여부를 다시 확인한다.
+- `activeOrder`는 행동이 바뀌어도 이어가는 명령이다. `OrderKind`가 명령 종류를 구분하고 `Order`가 대상이나 좌표 등 실행에 필요한 값을 보관한다.
+- `pendingOrder`는 `Stun` 또는 이미 진입한 `SkillCast`에서 수락한 마지막 명령 하나다. 새 유효 명령으로 덮어쓰며, 해제나 시전 종료 때 다시 검사해 실행한다. 이때 저장된 명령이 무효면 `Idle`로 전환한다.
 
 ### 아직 외부에서 채워야 하는 연결
 
@@ -119,8 +121,8 @@ FSM에서 서로 다른 세 가지 수명을 구분한다.
 
 ## 5. 다른 환경에서 이어가기
 
-1. 이 작업은 작성 시점에 `eomin-unit` 브랜치의 작업 트리에 있으며, 기준 커밋은 `aae380a`다. FSM 변경 및 이 문서는 아직 커밋·푸시하지 않았다. 다른 환경에 옮길 때는 수정 파일과 신규 `unit/FSM/*.gd`, 해당 `*.gd.uid`를 함께 가져간다. **브랜치만 체크아웃하거나 `git diff`만 복사하면 미추적 파일이 빠진다.**
-2. Godot 4.7.1에서 프로젝트를 열어 전역 스크립트 클래스를 등록하고 [오펜스 씬](../scene/OffenseScene.tscn)과 [디펜스 씬](../scene/DefenseScene.tscn)을 열어 본다. 현재 환경에서 확인한 범위는 에디터에서 두 씬을 여는 것까지다. 전투 플레이와 아래 경계 상황은 아직 검증하지 않았다.
+1. 다른 환경에서는 `eomin-fsm` 브랜치를 체크아웃한다. `f9e1da4`(FSM 구조 변경)와 `78eff43`(State 구현)에 FSM 변경과 상태 스크립트의 `.gd`·`.gd.uid` 파일이 포함돼 있다.
+2. Godot 4.7.1에서 프로젝트를 열어 전역 스크립트 클래스를 등록하고 [오펜스 씬](../scene/OffenseScene.tscn)과 [디펜스 씬](../scene/DefenseScene.tscn)을 열어 본다. 아래 표는 전투 상태 전환을 검증할 때 사용할 시나리오다.
 3. 오펜스에 전투 스탯이 있는 아군·적을 놓고 아래 순서로 확인한다. 디펜스에서 기존 스폰·표적 선택·피해 처리도 함께 확인한다.
 
 | 우선 확인할 경우 | 기대 결과 |

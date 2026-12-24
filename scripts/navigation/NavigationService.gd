@@ -37,6 +37,9 @@ var _gridPathfinder: NavigationGridPathfinder
 var _hierarchicalPathfinder: NavigationHierarchicalPathfinder
 
 var _staticQuery: NavigationStaticQuery
+var _staticQueryData: NavigationData
+var _staticContactSlop: float = 0.0
+var _staticCollisionRevision: int = 0
 
 var _benchmarkMetrics: NavigationProfileMetrics = null
 
@@ -61,6 +64,14 @@ func CanPlaceStatic(center: Vector2, halfSize: int) -> bool:
 
 func SegmentClear(start: Vector2, end: Vector2, halfSize: int) -> bool:
 	return _localPathfinder.SegmentClear(start, end, halfSize, _benchmarkMetrics)
+
+
+func GetStaticCollisionRevision() -> int:
+	# Static queries also read the loaded resource's contact slop at runtime.
+	if _staticQueryData != null and _staticContactSlop != _staticQueryData.staticContactSlop:
+		_staticContactSlop = _staticQueryData.staticContactSlop
+		_staticCollisionRevision += 1
+	return _staticCollisionRevision
 
 
 func GetNearestPlaceablePoint(
@@ -372,6 +383,9 @@ func _LoadNavigationData() -> void:
 		return
 
 	_InitNavigationRuntimeData()
+	_staticQueryData = navigationData
+	_staticContactSlop = navigationData.staticContactSlop
+	_staticCollisionRevision += 1
 
 	_navigationReady = true
 

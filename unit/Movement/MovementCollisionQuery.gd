@@ -2,17 +2,43 @@ class_name MovementCollisionQuery
 extends RefCounted
 
 const SEARCH_ITERATIONS: int = 24
+const SWEEP_ROUNDING_RATIO: float = 1.00000012
 
 class TravelQuery:
 	var distance: float
 	var blockerIds: Array[int] = []
+	var requestedDistance: float
+	var reservationRevision: int
+	var nearbyUnitCount: int
+	var savedNearbyBodies: StageSnapshot.CollisionBodies
 
 var _navigationService: NavigationService
-var _nearbyUnitIdBuffer: PackedInt32Array = []
+var _nearbyBodies := StageSnapshot.CollisionBodies.new()
+var _travelBodies := StageSnapshot.CollisionBodies.new()
+var _latestTravel: TravelQuery
+var _staticCollisionRevision: int = -1
+var _twoTicksBackStaticDistances: Dictionary[Array, float] = {}
+var _previousStaticDistances: Dictionary[Array, float] = {}
+var _staticDistances: Dictionary[Array, float] = {}
 
 
 func _init(navigationService: NavigationService) -> void:
 	_navigationService = navigationService
+
+
+func BeginStaticTravelTick() -> void:
+	if _navigationService == null:
+		return
+	var revision: int = _navigationService.GetStaticCollisionRevision()
+	if revision != _staticCollisionRevision:
+		_staticCollisionRevision = revision
+		_staticDistances.clear()
+		_previousStaticDistances.clear()
+	var expired: Dictionary[Array, float] = _twoTicksBackStaticDistances
+	_twoTicksBackStaticDistances = _previousStaticDistances
+	_previousStaticDistances = _staticDistances
+	_staticDistances = expired
+	_staticDistances.clear()
 
 
 func QueryTravel(
@@ -20,17 +46,23 @@ func QueryTravel(
 	direction: Vector2,
 	distance: float,
 	occupancy: StageSnapshot,
+	reservationRevision: int,
 ) -> TravelQuery:
 	var result: TravelQuery = TravelQuery.new()
 	result.distance = distance
-	var nearbyUnitCount: int = _FindNearbyUnitCount(data, direction, distance, occupancy)
-	for index: int in nearbyUnitCount:
-		var otherId: int = _nearbyUnitIdBuffer[index]
+	result.requestedDistance = distance
+	result.reservationRevision = reservationRevision
+	result.nearbyUnitCount = _FindNearbyUnitCount(data, direction, distance, occupancy)
+	_latestTravel = result
+	var unitIds: PackedInt32Array = _travelBodies.unitIds
+	var positions: PackedVector2Array = _travelBodies.positions
+	var halfSizes: PackedInt32Array = _travelBodies.halfSizes
+	for index: int in result.nearbyUnitCount:
+		var otherId: int = unitIds[index]
 		if otherId == data.unitId:
 			continue
 		var contactDistance: float = FirstContactDistance(
-			data.startPosition, direction, occupancy.GetPosition(otherId),
-			float(data.halfSize + occupancy.GetHalfSize(otherId)),
+			data.startPosition, direction, positions[index], float(data.halfSize + halfSizes[index]),
 		)
 		if contactDistance < distance:
 			result.blockerIds.append(otherId)
@@ -39,7 +71,38 @@ func QueryTravel(
 	return result
 
 
+func PreserveTravelNeighbors(travel: TravelQuery) -> void:
+	# A suspended candidate with a positive step may need the list after a child runs.
+	if travel == _latestTravel and travel.distance > 0.0 and travel.savedNearbyBodies == null:
+		var saved := StageSnapshot.CollisionBodies.new()
+		saved.unitIds = _travelBodies.unitIds.slice(0, travel.nearbyUnitCount)
+		saved.positions = _travelBodies.positions.slice(0, travel.nearbyUnitCount)
+		saved.halfSizes = _travelBodies.halfSizes.slice(0, travel.nearbyUnitCount)
+		travel.savedNearbyBodies = saved
+
+
 func GetStaticTravelDistance(
+	data: CollisionGroup.AgentData,
+	direction: Vector2,
+	maxDistance: float,
+) -> float:
+	if _staticCollisionRevision < 0:
+		return _MeasureStaticTravelDistance(data, direction, maxDistance)
+	var key: Array = [data.startPosition, direction, maxDistance, data.halfSize]
+	var current: Variant = _staticDistances.get(key)
+	if current != null:
+		return current
+	var cached: Variant = _previousStaticDistances.get(key)
+	if cached == null:
+		cached = _twoTicksBackStaticDistances.get(key)
+	var distance: float = cached if cached != null else _MeasureStaticTravelDistance(
+		data, direction, maxDistance,
+	)
+	_staticDistances[key] = distance
+	return distance
+
+
+func _MeasureStaticTravelDistance(
 	data: CollisionGroup.AgentData,
 	direction: Vector2,
 	maxDistance: float,
@@ -60,18 +123,34 @@ func GetStaticTravelDistance(
 func GetSafeEndpoint(
 	data: CollisionGroup.AgentData,
 	direction: Vector2,
-	distance: float,
+	travel: TravelQuery,
 	occupancy: StageSnapshot,
+	reservationRevision: int,
 ) -> Vector2:
+	if (
+		travel.reservationRevision != reservationRevision
+		or (travel.distance > 0.0 and travel != _latestTravel and travel.savedNearbyBodies == null)
+	):
+		travel = QueryTravel(data, direction, travel.requestedDistance, occupancy, reservationRevision)
+	var distance: float = travel.distance
+	if distance == 0.0:
+		return data.startPosition
+	var bodies: StageSnapshot.CollisionBodies = (
+		_travelBodies if travel == _latestTravel else travel.savedNearbyBodies
+	)
 	var endpoint: Vector2 = data.startPosition + direction * distance
-	if IsPositionClear(endpoint, data.halfSize, data.unitId, occupancy):
+	if _IsPositionClearInList(
+		endpoint, data.halfSize, data.unitId, bodies, travel.nearbyUnitCount,
+	):
 		return endpoint
 	var clearDistance: float = 0.0
 	var blockedDistance: float = distance
 	for iteration: int in range(SEARCH_ITERATIONS):
 		var testDistance: float = (clearDistance + blockedDistance) * 0.5
 		var testPosition: Vector2 = data.startPosition + direction * testDistance
-		if IsPositionClear(testPosition, data.halfSize, data.unitId, occupancy):
+		if _IsPositionClearInList(
+			testPosition, data.halfSize, data.unitId, bodies, travel.nearbyUnitCount,
+		):
 			clearDistance = testDistance
 		else:
 			blockedDistance = testDistance
@@ -85,16 +164,31 @@ func IsPositionClear(
 	occupancy: StageSnapshot,
 ) -> bool:
 	var extent: Vector2 = Vector2.ONE * float(halfSize)
-	var nearbyUnitCount: int = occupancy.FindUnitIdsInRect(
+	var nearbyUnitCount: int = occupancy.FindCollisionBodiesInRect(
 		position,
 		extent,
-		_nearbyUnitIdBuffer,
+		_nearbyBodies,
 	)
+	return _IsPositionClearInList(
+		position, halfSize, ignoredUnitId, _nearbyBodies, nearbyUnitCount,
+	)
+
+
+func _IsPositionClearInList(
+	position: Vector2,
+	halfSize: int,
+	ignoredUnitId: int,
+	bodies: StageSnapshot.CollisionBodies,
+	nearbyUnitCount: int,
+) -> bool:
+	var unitIds: PackedInt32Array = bodies.unitIds
+	var positions: PackedVector2Array = bodies.positions
+	var halfSizes: PackedInt32Array = bodies.halfSizes
 	for index: int in nearbyUnitCount:
-		var otherId: int = _nearbyUnitIdBuffer[index]
+		var otherId: int = unitIds[index]
 		if otherId == ignoredUnitId:
 			continue
-		if Overlaps(position, halfSize, occupancy.GetPosition(otherId), occupancy.GetHalfSize(otherId)):
+		if Overlaps(position, halfSize, positions[index], halfSizes[index]):
 			return false
 	return true
 
@@ -119,13 +213,25 @@ static func FirstContactDistance(
 	expandedHalfSize: float,
 ) -> float:
 	var relative: Vector2 = center - origin
+	var horizontal: bool = direction.y == 0.0
+	if horizontal or direction.x == 0.0:
+		var lateralOffset: float = relative.y if horizontal else relative.x
+		if absf(lateralOffset) >= expandedHalfSize:
+			return INF
+		var forwardOffset: float = relative.x if horizontal else relative.y
+		var speed: float = direction.x if horizontal else direction.y
+		if speed == 0.0:
+			return INF if absf(forwardOffset) >= expandedHalfSize else 0.0
+		var nearHalfSize: float = expandedHalfSize if speed > 0.0 else -expandedHalfSize
+		var enter: float = (forwardOffset - nearHalfSize) / speed
+		var exit: float = (forwardOffset + nearHalfSize) / speed
+		if enter >= exit or exit <= 0.0:
+			return INF
+		return maxf(0.0, enter)
+
 	var enterDistance: float = -INF
 	var exitDistance: float = INF
 	for axis: int in range(2):
-		if direction[axis] == 0.0:
-			if absf(relative[axis]) >= expandedHalfSize:
-				return INF
-			continue
 		var first: float = (relative[axis] - expandedHalfSize) / direction[axis]
 		var second: float = (relative[axis] + expandedHalfSize) / direction[axis]
 		enterDistance = maxf(enterDistance, minf(first, second))
@@ -144,7 +250,15 @@ func _FindNearbyUnitCount(
 	var movement: Vector2 = direction * distance
 	var center: Vector2 = data.startPosition + movement * 0.5
 	var extent: Vector2 = movement.abs() * 0.5 + Vector2.ONE * float(data.halfSize)
-	return occupancy.FindUnitIdsInRect(center, extent, _nearbyUnitIdBuffer)
+	# The separately rounded endpoint must still fit inside the shared broad-phase bounds.
+	var endpoint: Vector2 = data.startPosition + movement
+	var extentX: float = maxf(absf(data.startPosition.x - center.x), absf(endpoint.x - center.x)) + data.halfSize
+	var extentY: float = maxf(absf(data.startPosition.y - center.y), absf(endpoint.y - center.y)) + data.halfSize
+	if extentX > extent.x:
+		extent.x = extentX * SWEEP_ROUNDING_RATIO
+	if extentY > extent.y:
+		extent.y = extentY * SWEEP_ROUNDING_RATIO
+	return occupancy.FindCollisionBodiesInRect(center, extent, _travelBodies)
 
 
 func _StaticSegmentClear(data: CollisionGroup.AgentData, endpoint: Vector2) -> bool:
