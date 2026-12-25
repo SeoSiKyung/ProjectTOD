@@ -7,7 +7,6 @@ const EPSILON: float = 0.00001
 var lastError: String = ""
 var enablePathRebuildRecovery: bool = true
 var _navigationService: NavigationService
-var _unitManager: UnitManager
 var _collisionResolver: CollisionResolver
 var _arrivalResolver: MovementArrivalResolver
 var _profileMetrics: MovementProfileMetrics
@@ -32,8 +31,7 @@ var _agents: Array[MovementAgent] = []
 var _agentIndexByUnitId: Dictionary[int, int] = { }
 
 
-func _init(navigationService: NavigationService, unitManager: UnitManager = null) -> void:
-	_unitManager = unitManager
+func _init(navigationService: NavigationService) -> void:
 	SetNavigationService(navigationService)
 
 
@@ -163,13 +161,19 @@ func TeleportUnit(unitId: int, position: Vector2, snapshot: StageSnapshot) -> bo
 	return true
 
 
-func SimulateTick(snapshot: StageSnapshot, fixedDelta: float) -> bool:
+func SimulateTick(
+	snapshot: StageSnapshot,
+	fixedDelta: float,
+	blockedUnitIds: Dictionary[int, bool] = {},
+	finishedUnitIds: Array[int] = [],
+) -> bool:
 	if capturePathRebuildTiming:
 		lastPathRebuildMetrics = null
 	if captureDiagnostics:
 		_lastDiagnosticTick = null
 		_lastDiagnosticTickCommitted = false
 	lastError = ""
+	finishedUnitIds.clear()
 	if snapshot == null or not is_finite(fixedDelta) or fixedDelta <= EPSILON:
 		lastError = "유효한 snapshot과 양수 fixedDelta가 필요합니다."
 		return false
@@ -181,12 +185,12 @@ func SimulateTick(snapshot: StageSnapshot, fixedDelta: float) -> bool:
 
 	if enablePathRebuildRecovery:
 		var rebuildStart: int = Time.get_ticks_usec() if _profileMetrics != null else 0
-		_RecoverInvalidPath()
+		_RecoverInvalidPath(blockedUnitIds, finishedUnitIds)
 		if _profileMetrics != null:
 			_profileMetrics.pathRebuildUsec += Time.get_ticks_usec() - rebuildStart
 
 	var phaseStart: int = Time.get_ticks_usec() if _profileMetrics != null else 0
-	var tick: CollisionGroup = _CaptureTick()
+	var tick: CollisionGroup = _CaptureTick(blockedUnitIds)
 	if captureDiagnostics:
 		_lastDiagnosticTick = tick
 		_lastDiagnosticTickCommitted = false
@@ -214,6 +218,10 @@ func SimulateTick(snapshot: StageSnapshot, fixedDelta: float) -> bool:
 	if _profileMetrics != null:
 		_profileMetrics.arrivalResolveUsec += Time.get_ticks_usec() - phaseStart
 
+	for data: CollisionGroup.AgentData in tick.agents:
+		if data.canMove and not data.agent.HasPath():
+			finishedUnitIds.append(data.unitId)
+
 	return true
 
 
@@ -229,24 +237,18 @@ func Clear() -> void:
 	lastError = ""
 
 
-func _CaptureTick() -> CollisionGroup:
+func _CaptureTick(blockedUnitIds: Dictionary[int, bool]) -> CollisionGroup:
 	var tick: CollisionGroup = CollisionGroup.new()
 	for agent: MovementAgent in _agents:
 		var desiredPosition: Vector2 = agent.position
 		var canMove: bool = (
-			_CanAgentMove(agent) and not agent.isPaused and agent.moveSpeed > 0 and agent.HasPath()
+			not blockedUnitIds.has(agent.unitId)
+			and not agent.isPaused and agent.moveSpeed > 0 and agent.HasPath()
 		)
 		if canMove:
 			desiredPosition = agent.GetDesiredPosition()
 		tick.AddAgent(agent, desiredPosition, agent.moveSpeed, canMove)
 	return tick
-
-
-func _CanAgentMove(agent: MovementAgent) -> bool:
-	if _unitManager == null:
-		return true
-	var unit: Unit = _unitManager.GetUnit(agent.unitId)
-	return (unit != null and (unit.fsm == null or unit.fsm.currentState != UnitFSM.State.IDLE))
 
 
 func _CommitTick(tick: CollisionGroup, snapshot: StageSnapshot, fixedDelta: float) -> void:
@@ -314,14 +316,15 @@ func GetDiagnosticState(unitId: int) -> Dictionary:
 	return state
 
 
-func _RecoverInvalidPath() -> void:
+func _RecoverInvalidPath(blockedUnitIds: Dictionary[int, bool], finishedUnitIds: Array[int]) -> void:
 	if _navigationService == null or not _navigationService.IsReady():
 		return
 	for agent: MovementAgent in _agents:
-		if not _CanAgentMove(agent) or not agent.NeedsPathRebuild():
+		if blockedUnitIds.has(agent.unitId) or not agent.NeedsPathRebuild():
 			continue
 		if agent.pathRebuildAttempted:
 			agent.ApplyRebuiltPath(PackedVector2Array())
+			finishedUnitIds.append(agent.unitId)
 			if _profileMetrics != null:
 				_profileMetrics.pathRebuildFailures += 1
 			continue
@@ -363,4 +366,6 @@ func _RecoverInvalidPath() -> void:
 			if _profileMetrics != null:
 				_profileMetrics.pathRebuildFailures += 1
 
+		if not agent.HasPath():
+			finishedUnitIds.append(agent.unitId)
 		break

@@ -9,8 +9,21 @@ func _init(unit: Unit, fsm: UnitFSM) -> void:
 	_unit = unit
 	_fsm = weakref(fsm)
 
-@abstract
-func IsMoving() -> bool
+func GetFSM() -> UnitFSM:
+	return _fsm.get_ref() as UnitFSM
+
+
+func Enter() -> void:
+	pass
+
+
+func Exit() -> void:
+	pass
+
+
+func IsMoving() -> bool:
+	return false
+
 
 @abstract
-func Action(snapshot: StageSnapshot) -> void
+func Action(snapshot: StageSnapshot, delta: float) -> void

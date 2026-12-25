@@ -499,7 +499,7 @@ func _GetUnits() -> Array[Unit]:
 			continue
 
 		if unit.fsm != null:
-			if unit.fsm.currentState == UnitFSM.State.DIE:
+			if unit.fsm.GetStateId() == UnitFSM.State.DIE:
 				continue
 
 		result.append(unit)
@@ -574,11 +574,11 @@ func _draw() -> void:
 
 
 func _OnUnitStateChanged(
-	_previousState: UnitFSM.State,
-	currentState: UnitFSM.State,
+	_previousState: BaseState,
+	currentState: BaseState,
 	unit: Unit,
 ) -> void:
-	if currentState == UnitFSM.State.DIE:
+	if currentState is DieState:
 		_ForgetUnit(unit)
 
 

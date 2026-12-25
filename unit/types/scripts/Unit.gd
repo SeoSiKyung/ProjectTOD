@@ -47,6 +47,8 @@ func _init() -> void:
 
 func _ready() -> void:
 	fsm.BindUnit(self)
+	if is_instance_valid(_unitRuntime):
+		fsm.BindRuntime(_unitRuntime, _unitRuntime.DrivesCombat())
 	add_to_group("unit")
 
 
@@ -170,6 +172,8 @@ func CanReceiveCommands() -> bool:
 
 func BindUnitRuntime(unitRuntime: UnitRuntime) -> void:
 	_unitRuntime = unitRuntime
+	if fsm != null:
+		fsm.BindRuntime(unitRuntime, unitRuntime != null and unitRuntime.DrivesCombat())
 
 
 func IsMoving() -> bool:

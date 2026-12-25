@@ -35,7 +35,7 @@ func _OnDamaged(_damage: int) -> void:
 	if _unit.currentHp <= 0:
 		return
 
-	if _fsm.currentState == UnitFSM.State.DIE:
+	if _fsm.GetStateId() == UnitFSM.State.DIE:
 		return
 
 	_ResetFlash()
@@ -45,8 +45,8 @@ func _OnDamaged(_damage: int) -> void:
 	_flashTween.tween_method(_SetFlashAmount, flashStrength, 0.0, flashDuration)
 
 
-func _OnStateChanged(_previousState: UnitFSM.State, currentState: UnitFSM.State) -> void:
-	if currentState == UnitFSM.State.DIE:
+func _OnStateChanged(_previousState: BaseState, currentState: BaseState) -> void:
+	if currentState is DieState:
 		_ResetFlash()
 
 
