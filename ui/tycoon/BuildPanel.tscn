@@ -37,6 +37,7 @@ theme_override_constants/separation = 16
 layout_mode = 2
 
 [node name="Title" type="Label" parent="Paper/Body/Header"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"ParchmentTitleLabel"
@@ -51,6 +52,7 @@ textKey = "닫기"
 maxFontSize = 20
 
 [node name="Scroll" type="ScrollContainer" parent="Paper/Body"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
@@ -66,3 +68,107 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"ParchmentLabel"
 text = "건설할 수 있는 시설이 없습니다."
+
+[node name="Detail" type="VBoxContainer" parent="Paper/Body"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="Rule" type="ColorRect" parent="Paper/Body/Detail"]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+color = Color(0.34, 0.19, 0.07, 0.38)
+
+[node name="Viewport" type="ScrollContainer" parent="Paper/Body/Detail"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Content" type="VBoxContainer" parent="Paper/Body/Detail/Viewport"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 16
+
+[node name="Overview" type="Label" parent="Paper/Body/Detail/Viewport/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ParchmentLabel"
+autowrap_mode = 3
+
+[node name="Comparison" type="HBoxContainer" parent="Paper/Body/Detail/Viewport/Content"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Current" type="VBoxContainer" parent="Paper/Body/Detail/Viewport/Content/Comparison"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="CurrentHeading" type="Label" parent="Paper/Body/Detail/Viewport/Content/Comparison/Current"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ParchmentTitleLabel"
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 22
+
+[node name="CurrentEffects" type="Label" parent="Paper/Body/Detail/Viewport/Content/Comparison/Current"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ParchmentLabel"
+autowrap_mode = 3
+
+[node name="Target" type="VBoxContainer" parent="Paper/Body/Detail/Viewport/Content/Comparison"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="TargetHeading" type="Label" parent="Paper/Body/Detail/Viewport/Content/Comparison/Target"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ParchmentTitleLabel"
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 22
+
+[node name="TargetEffects" type="Label" parent="Paper/Body/Detail/Viewport/Content/Comparison/Target"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ParchmentLabel"
+autowrap_mode = 3
+
+[node name="Price" type="Label" parent="Paper/Body/Detail/Viewport/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ParchmentLabel"
+autowrap_mode = 3
+
+[node name="Feedback" type="Label" parent="Paper/Body/Detail/Viewport/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ParchmentSmallLabel"
+autowrap_mode = 3
+
+[node name="Footer" type="HBoxContainer" parent="Paper/Body/Detail"]
+layout_mode = 2
+
+[node name="Back" parent="Paper/Body/Detail/Footer" instance=ExtResource("3")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(136, 56)
+layout_mode = 2
+textKey = "목록으로"
+maxFontSize = 20
+
+[node name="Spacer" type="Control" parent="Paper/Body/Detail/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Confirm" parent="Paper/Body/Detail/Footer" instance=ExtResource("3")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 56)
+layout_mode = 2
+textKey = "업그레이드"
+maxFontSize = 22

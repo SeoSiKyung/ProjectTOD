@@ -43,10 +43,22 @@ layout_mode = 2
 theme_type_variation = &"ParchmentSmallLabel"
 autowrap_mode = 3
 
-[node name="Build" parent="Content" instance=ExtResource("1")]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(140, 64)
+[node name="Actions" type="VBoxContainer" parent="Content"]
 layout_mode = 2
 size_flags_vertical = 4
-maxFontSize = 24
+theme_override_constants/separation = 8
+
+[node name="Info" parent="Content/Actions" instance=ExtResource("1")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(152, 52)
+layout_mode = 2
+maxFontSize = 20
+textKey = "상세 정보"
+
+[node name="Build" parent="Content/Actions" instance=ExtResource("1")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(152, 52)
+layout_mode = 2
+size_flags_vertical = 4
+maxFontSize = 20
 textKey = "건설"

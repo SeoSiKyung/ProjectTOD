@@ -82,6 +82,8 @@ func _ConnectUISignals() -> void:
 	_hud.DetailsRequested.connect(_OnDetailsRequested)
 	_hud.BuildMenuRequested.connect(_OnBuildMenuRequested)
 	_buildPanel.BuildRequested.connect(_OnBuildRequested)
+	_buildPanel.UpgradeRequested.connect(_OnUpgradeRequested)
+	_buildPanel.SelectionChanged.connect(_RefreshBuildPanel)
 	for data in GameDataManager.GetFacilityCatalog().facilities:
 		if data != null and data.id != &"" and data.IsPlayerBuildable() and not _buildIds.has(data.id):
 			_buildIds.append(data.id)
@@ -162,8 +164,10 @@ func _RefreshActions() -> void:
 func _RefreshBuildPanel() -> void:
 	var settlement := _tycoonSceneManager.GetSettlement()
 	for id in _buildIds:
-		var task := settlement.GetConstructionTask(id)
-		_buildPanel.Refresh(_tycoonSceneManager.CheckBuild(id), task.remainingTurns if task != null else 0)
+		var state := settlement.GetFacility(id)
+		var built := state != null and state.IsBuilt()
+		var check := _tycoonSceneManager.CheckUpgrade(id) if built else _tycoonSceneManager.CheckBuild(id)
+		_buildPanel.Refresh(check, state, settlement.GetConstructionTask(id))
 
 
 func _OnDetailsRequested() -> void:
@@ -185,6 +189,13 @@ func _OnBuildRequested(facilityId: StringName) -> void:
 		return
 	# 성공 시 SettlementChanged가 HUD와 목록을 함께 갱신한다.
 	if not _tycoonSceneManager.RequestBuild(facilityId):
+		_RefreshBuildPanel()
+
+
+func _OnUpgradeRequested(facilityId: StringName) -> void:
+	if not _buildPanel.visible or not _CanUseHUD():
+		return
+	if not _tycoonSceneManager.RequestUpgrade(facilityId):
 		_RefreshBuildPanel()
 
 

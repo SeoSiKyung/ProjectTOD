@@ -2,6 +2,17 @@ class_name BuildPanel
 extends Control
 
 signal BuildRequested(facilityId: StringName)
+signal UpgradeRequested(facilityId: StringName)
+signal SelectionChanged
+
+const Effect = FacilityEffectData.EffectType
+const EFFECT_NAMES = {
+	Effect.GOLD_INCOME: "턴당 금화", Effect.FOOD_DELTA: "턴당 식량",
+	Effect.WOOD_INCOME: "턴당 목재", Effect.STONE_INCOME: "턴당 석재",
+	Effect.IRON_INCOME: "턴당 철광석", Effect.MAGIC_STONE_INCOME: "턴당 마법석",
+	Effect.TECHNOLOGY: "기술력", Effect.MAX_POPULATION: "최대 인구",
+	Effect.DEVELOPMENT: "발전수치", Effect.STABILITY_MINIMUM: "안정도 하한",
+}
 
 const ROW: PackedScene = preload("res://ui/tycoon/BuildRow.tscn")
 const Reason = BuildCheckResult.Reason
@@ -15,12 +26,59 @@ const CATEGORIES = {
 @onready var _rows: VBoxContainer = %Rows
 @onready var _close: BasicButton = %Close
 @onready var _empty: Label = %Empty
+@onready var _confirm: BasicButton = %Confirm
 
+var _selected: FacilityData
+var _upgrading: bool
 var _entries: Dictionary[StringName, Control] = {}
 
 
 func _ready() -> void:
 	_close.pressed.connect(hide)
+	%Back.pressed.connect(_ShowList)
+	_confirm.pressed.connect(_OnConfirm)
+	visibility_changed.connect(_OnVisibilityChanged)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or not event.is_action_pressed("ui_cancel"):
+		return
+	if _selected == null:
+		hide()
+	else:
+		_ShowList()
+	get_viewport().set_input_as_handled()
+
+
+func _OnVisibilityChanged() -> void:
+	if not visible:
+		_ShowList()
+
+
+func _ShowList() -> void:
+	_selected = null
+	%Detail.hide()
+	%Scroll.show()
+	%Title.text = tr("시설 건설")
+
+
+func _ShowDetail(data: FacilityData) -> void:
+	_selected = data
+	%Title.text = "%s  ·  %s" % [tr(data.displayName), tr(CATEGORIES.get(data.category, "시설"))]
+	%Overview.text = tr(data.description)
+	%Scroll.hide()
+	%Detail.show()
+	%Viewport.scroll_vertical = 0
+	SelectionChanged.emit()
+
+
+func _OnConfirm() -> void:
+	if _selected == null:
+		return
+	if _upgrading:
+		UpgradeRequested.emit(_selected.id)
+	else:
+		BuildRequested.emit(_selected.id)
 
 
 func AddFacility(data: FacilityData) -> void:
@@ -37,26 +95,72 @@ func AddFacility(data: FacilityData) -> void:
 	title.text = "%s  ·  %s" % [tr(data.displayName), tr(CATEGORIES.get(data.category, "시설"))]
 	description.text = tr(data.description)
 	description.visible = not description.text.is_empty()
+	var info: BasicButton = row.get_node("%Info")
+	info.pressed.connect(_ShowDetail.bind(data))
 	button.actionKey = data.id
 	button.action_pressed.connect(BuildRequested.emit)
 
 
-func Refresh(check: BuildCheckResult, remainingTurns: int) -> void:
+func Refresh(check: BuildCheckResult, state: FacilityState, task: ConstructionTask) -> void:
 	var row: Control = _entries[check.facilityId]
 	var button: BasicButton = row.get_node("%Build")
 	var cost: Label = row.get_node("%Cost")
 	var status: Label = row.get_node("%Status")
-	button.SetDisabled(not check.allowed)
-	cost.visible = check.allowed or check.reason in [
+	var built := state != null and state.IsBuilt()
+	var unbuilt := state == null
+	button.visible = unbuilt
+	button.SetDisabled(not unbuilt or not check.allowed)
+	cost.visible = unbuilt and (check.allowed or check.reason in [
 		Reason.REQUIREMENT_NOT_MET, Reason.INSUFFICIENT_RESOURCES, Reason.FUNCTIONAL_LIMIT, Reason.GROUP_LIMIT
-	]
+	])
 	if cost.visible:
 		cost.text = _FormatCost(check)
 
-	status.text = _StatusText(check, remainingTurns)
-	status.add_theme_color_override("font_color",
-		Color("39542b") if check.allowed or check.reason == Reason.ALREADY_EXISTS else Color("852e1c")
-	)
+	var message := _StatusText(check, task.remainingTurns if task != null else 0, built)
+	var level := state.level if built else 0
+	status.text = "Lv.%d   ·   %s" % [level, message] if level > 0 else message
+	var color := Color("39542b") if check.allowed or check.reason in [
+		Reason.MAX_LEVEL, Reason.NOT_UPGRADABLE
+	] else Color("852e1c")
+	status.add_theme_color_override("font_color", color)
+	if _selected != null and _selected.id == check.facilityId:
+		%Feedback.text = message
+		%Feedback.add_theme_color_override("font_color", color)
+		_RefreshDetail(check, built, level, task, cost.visible)
+
+
+func _RefreshDetail(
+	check: BuildCheckResult, built: bool, level: int, task: ConstructionTask,
+	showBuildCost: bool
+) -> void:
+	_upgrading = built
+	%Current.visible = built
+	if built:
+		%CurrentHeading.text = tr("현재  Lv.%d") % level if level > 0 else tr("현재 효과")
+		%CurrentEffects.text = _Effects(_selected.GetEffectData(level))
+
+	var target := task.targetLevel if task != null else check.targetLevel
+	%Target.visible = target > 0 or (not built and not _selected.IsLevelBased())
+	if %Target.visible:
+		%TargetHeading.text = tr("완공 후  Lv.%d") % target if target > 0 else tr("완공 후")
+		%TargetEffects.text = _Effects(_selected.GetEffectData(target))
+
+	%Price.visible = showBuildCost or (built and check.targetLevel > 0)
+	if %Price.visible:
+		%Price.text = tr("비용   %s") % _FormatCost(check)
+	_confirm.visible = %Price.visible
+	_confirm.textKey = "업그레이드" if built else "건설"
+	_confirm.SetDisabled(not check.allowed)
+
+
+func _Effects(data: FacilityLevelData) -> String:
+	if data == null:
+		return tr("효과 정보 없음")
+	var lines := PackedStringArray()
+	for effect in data.effects:
+		var value := str(effect.value) if effect.type == Effect.STABILITY_MINIMUM else "%+d" % effect.value
+		lines.append("%s  %s" % [tr(EFFECT_NAMES[effect.type]), value])
+	return "\n".join(lines) if not lines.is_empty() else tr("수치 효과 없음")
 
 
 func _FormatCost(check: BuildCheckResult) -> String:
@@ -91,7 +195,7 @@ func _FormatMissing(item: BuildCheckResult.MissingRequirement) -> String:
 	return tr("선수조건 미충족")
 
 
-func _StatusText(check: BuildCheckResult, remainingTurns: int) -> String:
+func _StatusText(check: BuildCheckResult, remainingTurns: int, built: bool) -> String:
 	match check.reason:
 		Reason.REQUIREMENT_NOT_MET:
 			var lines := PackedStringArray()
@@ -99,11 +203,19 @@ func _StatusText(check: BuildCheckResult, remainingTurns: int) -> String:
 				lines.append(_FormatMissing(item))
 			return "\n".join(lines)
 		Reason.NONE:
-			return tr("건설 가능")
+			return tr("업그레이드 가능") if built else tr("건설 가능")
+		Reason.MAX_LEVEL:
+			return tr("최고 레벨")
+		Reason.NOT_UPGRADABLE:
+			return tr("업그레이드 대상이 아닙니다.")
+		Reason.MISSING_LEVEL_DATA:
+			return tr("레벨 정보가 없습니다.")
 		Reason.ALREADY_EXISTS:
 			return tr("건설 완료")
 		Reason.UNDER_CONSTRUCTION:
-			return tr("공사 중 · %d턴 남음") % remainingTurns
+			if built:
+				return tr("업그레이드 중 · %d턴 남음") % remainingTurns
+			return tr("건설 중 · %d턴 남음") % remainingTurns
 		Reason.INSUFFICIENT_RESOURCES:
 			return tr("자원이 부족합니다.")
 		Reason.FUNCTIONAL_LIMIT:
@@ -113,4 +225,4 @@ func _StatusText(check: BuildCheckResult, remainingTurns: int) -> String:
 		Reason.INVALID_PHASE:
 			return tr("타이쿤에서만 건설할 수 있습니다.")
 		_:
-			return tr("건설할 수 없는 시설입니다.")
+			return tr("업그레이드할 수 없습니다.") if built else tr("건설할 수 없는 시설입니다.")
