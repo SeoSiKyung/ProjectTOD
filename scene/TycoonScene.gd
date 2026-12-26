@@ -168,6 +168,10 @@ func _RefreshBuildPanel() -> void:
 		var built := state != null and state.IsBuilt()
 		var check := _tycoonSceneManager.CheckUpgrade(id) if built else _tycoonSceneManager.CheckBuild(id)
 		_buildPanel.Refresh(check, state, settlement.GetConstructionTask(id))
+	_buildPanel.RefreshList(
+		_tycoonSceneManager.GetFunctionalFacilityCount(),
+		_tycoonSceneManager.GetFacilityGroupCount(BuildPanel.GUILD_GROUP)
+	)
 
 
 func _OnDetailsRequested() -> void:

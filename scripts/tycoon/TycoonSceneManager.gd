@@ -536,6 +536,14 @@ func _CheckFacilityPhase() -> BuildCheckResult.Reason:
 	return BuildCheckResult.Reason.NONE
 
 
+func GetFunctionalFacilityCount() -> int:
+	return _facilitySystem.GetFunctionalFacilityCount(_settlement)
+
+
+func GetFacilityGroupCount(groupId: StringName) -> int:
+	return _facilitySystem.GetFacilityGroupCount(_settlement, groupId)
+
+
 func CheckBuild(facilityId: StringName) -> BuildCheckResult:
 	var reason := _CheckFacilityPhase()
 	if reason != BuildCheckResult.Reason.NONE:
