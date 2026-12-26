@@ -1,1 +1,11 @@
 facilityId,requirementType,targetId,minimum,label
+blacksmith,TECHNOLOGY,,10,
+trading_post,DEVELOPMENT,,10,
+auction_house,DEVELOPMENT,,20,
+monster_lab,DEFENSE_WINS,,1,
+battle_mage_academy,FACILITY,magic_tower,1,
+siege_workshop,TECHNOLOGY,,30,
+siege_workshop,FACILITY,magic_tower,2,
+smith_guild,STORY_FLAG,smith_guild_invited,1,대장장이 길드 초청 이벤트 필요
+merchant_guild,STORY_FLAG,merchant_guild_invited,1,상인 길드 초청 이벤트 필요
+miner_guild,STORY_FLAG,miner_guild_invited,1,광부 길드 초청 이벤트 필요

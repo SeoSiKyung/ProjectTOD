@@ -5,6 +5,9 @@ signal BuildRequested(facilityId: StringName)
 signal UpgradeRequested(facilityId: StringName)
 signal SelectionChanged
 
+enum ListFilter { ALL, BUILDABLE, OWNED, IN_PROGRESS }
+
+const GUILD_GROUP: StringName = &"guild_branch"
 const Effect = FacilityEffectData.EffectType
 const EFFECT_NAMES = {
 	Effect.GOLD_INCOME: "턴당 금화", Effect.FOOD_DELTA: "턴당 식량",
@@ -12,6 +15,11 @@ const EFFECT_NAMES = {
 	Effect.IRON_INCOME: "턴당 철광석", Effect.MAGIC_STONE_INCOME: "턴당 마법석",
 	Effect.TECHNOLOGY: "기술력", Effect.MAX_POPULATION: "최대 인구",
 	Effect.DEVELOPMENT: "발전수치", Effect.STABILITY_MINIMUM: "안정도 하한",
+	Effect.WALL_MAX_HP: "방어벽 최대 체력",
+	Effect.WATCHTOWER_MAX_HP: "망루 최대 체력",
+	Effect.WALL_ARCHER_CAPACITY: "성벽 위 궁병",
+	Effect.WATCHTOWER_ARCHER_CAPACITY: "망루 내 궁병",
+	Effect.BASIC_TROOP_ATTACK_BONUS: "기본 병과 공격력",
 }
 
 const ROW: PackedScene = preload("res://ui/tycoon/BuildRow.tscn")
@@ -23,17 +31,30 @@ const CATEGORIES = {
 	FacilityData.Category.FUNCTIONAL: "기능",
 }
 
+@onready var _categories: TabBar = %Categories
+@onready var _filters: TabBar = %Filters
 @onready var _rows: VBoxContainer = %Rows
 @onready var _close: BasicButton = %Close
 @onready var _empty: Label = %Empty
 @onready var _confirm: BasicButton = %Confirm
 
+var _guildLimit: int = 0
+var _categoryById: Dictionary[StringName, FacilityData.Category] = {}
+var _filterById: Dictionary[StringName, ListFilter] = {}
 var _selected: FacilityData
 var _upgrading: bool
 var _entries: Dictionary[StringName, Control] = {}
 
 
 func _ready() -> void:
+	_categories.add_tab(tr("전체"))
+	for category: FacilityData.Category in CATEGORIES:
+		_categories.add_tab(tr(CATEGORIES[category]))
+		_categories.set_tab_metadata(_categories.tab_count - 1, category)
+	for label: String in ["모든 상태", "건설 가능", "보유", "공사 중"]:
+		_filters.add_tab(tr(label))
+	_categories.tab_changed.connect(_OnFilterChanged)
+	_filters.tab_changed.connect(_OnFilterChanged)
 	_close.pressed.connect(hide)
 	%Back.pressed.connect(_ShowList)
 	_confirm.pressed.connect(_OnConfirm)
@@ -58,6 +79,8 @@ func _OnVisibilityChanged() -> void:
 func _ShowList() -> void:
 	_selected = null
 	%Detail.hide()
+	%Limits.show()
+	%Toolbar.show()
 	%Scroll.show()
 	%Title.text = tr("시설 건설")
 
@@ -66,6 +89,8 @@ func _ShowDetail(data: FacilityData) -> void:
 	_selected = data
 	%Title.text = "%s  ·  %s" % [tr(data.displayName), tr(CATEGORIES.get(data.category, "시설"))]
 	%Overview.text = tr(data.description)
+	%Limits.hide()
+	%Toolbar.hide()
 	%Scroll.hide()
 	%Detail.show()
 	%Viewport.scroll_vertical = 0
@@ -87,6 +112,9 @@ func AddFacility(data: FacilityData) -> void:
 	var row := ROW.instantiate() as Control
 	_rows.add_child(row)
 	_entries[data.id] = row
+	_categoryById[data.id] = data.category
+	if data.groupId == GUILD_GROUP:
+		_guildLimit = data.groupMaxCount
 	_empty.hide()
 
 	var title: Label = row.get_node("%Title")
@@ -101,6 +129,34 @@ func AddFacility(data: FacilityData) -> void:
 	button.action_pressed.connect(BuildRequested.emit)
 
 
+func RefreshList(functionalCount: int, guildCount: int) -> void:
+	%Limits.text = tr("기능시설  %d / %d") % [functionalCount, FacilitySystem.FUNCTIONAL_LIMIT]
+	if _guildLimit > 0:
+		%Limits.text += "     ·     " + tr("길드 지부  %d / %d") % [guildCount, _guildLimit]
+	_ApplyFilters()
+
+
+func _OnFilterChanged(_index: int) -> void:
+	%Scroll.scroll_vertical = 0
+	_ApplyFilters()
+
+
+func _ApplyFilters() -> void:
+	var category: Variant = _categories.get_tab_metadata(_categories.current_tab)
+	var count: int = 0
+	for id: StringName in _entries:
+		var matches: bool = category == null or _categoryById[id] == category
+		if _filters.current_tab != ListFilter.ALL:
+			matches = matches and _filterById.get(id, ListFilter.ALL) == _filters.current_tab
+		_entries[id].visible = matches
+		if matches:
+			count += 1
+	%ResultCount.text = tr("%d개 시설") % count
+	_empty.visible = count == 0
+	if _empty.visible:
+		_empty.text = tr("선택한 조건에 맞는 시설이 없습니다.") if _filters.current_tab != ListFilter.ALL else tr("등록된 시설이 없습니다.")
+
+
 func Refresh(check: BuildCheckResult, state: FacilityState, task: ConstructionTask) -> void:
 	var row: Control = _entries[check.facilityId]
 	var button: BasicButton = row.get_node("%Build")
@@ -108,6 +164,14 @@ func Refresh(check: BuildCheckResult, state: FacilityState, task: ConstructionTa
 	var status: Label = row.get_node("%Status")
 	var built := state != null and state.IsBuilt()
 	var unbuilt := state == null
+	if task != null:
+		_filterById[check.facilityId] = ListFilter.IN_PROGRESS
+	elif built:
+		_filterById[check.facilityId] = ListFilter.OWNED
+	elif unbuilt and check.allowed:
+		_filterById[check.facilityId] = ListFilter.BUILDABLE
+	else:
+		_filterById[check.facilityId] = ListFilter.ALL
 	button.visible = unbuilt
 	button.SetDisabled(not unbuilt or not check.allowed)
 	cost.visible = unbuilt and (check.allowed or check.reason in [
@@ -119,9 +183,13 @@ func Refresh(check: BuildCheckResult, state: FacilityState, task: ConstructionTa
 	var message := _StatusText(check, task.remainingTurns if task != null else 0, built)
 	var level := state.level if built else 0
 	status.text = "Lv.%d   ·   %s" % [level, message] if level > 0 else message
+	if built and task == null:
+		status.text = tr("보유") + "   ·   " + status.text
 	var color := Color("39542b") if check.allowed or check.reason in [
 		Reason.MAX_LEVEL, Reason.NOT_UPGRADABLE
 	] else Color("852e1c")
+	if task != null:
+		color = Color("285661")
 	status.add_theme_color_override("font_color", color)
 	if _selected != null and _selected.id == check.facilityId:
 		%Feedback.text = message
@@ -158,7 +226,14 @@ func _Effects(data: FacilityLevelData) -> String:
 		return tr("효과 정보 없음")
 	var lines := PackedStringArray()
 	for effect in data.effects:
-		var value := str(effect.value) if effect.type == Effect.STABILITY_MINIMUM else "%+d" % effect.value
+		var value: String
+		match effect.type:
+			Effect.STABILITY_MINIMUM, Effect.WALL_MAX_HP, Effect.WATCHTOWER_MAX_HP:
+				value = str(effect.value)
+			Effect.WALL_ARCHER_CAPACITY, Effect.WATCHTOWER_ARCHER_CAPACITY:
+				value = tr("최대 %d명") % effect.value if effect.value > 0 else tr("배치 불가")
+			_:
+				value = "%+d" % effect.value
 		lines.append("%s  %s" % [tr(EFFECT_NAMES[effect.type]), value])
 	return "\n".join(lines) if not lines.is_empty() else tr("수치 효과 없음")
 

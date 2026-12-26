@@ -83,3 +83,18 @@ func _ApplyEffect(stats: DerivedStats, effect: FacilityEffectData) -> void:
 
 		FacilityEffectData.EffectType.STABILITY_MINIMUM:
 			stats.stabilityMinimum = maxi(stats.stabilityMinimum, effect.value)
+
+		FacilityEffectData.EffectType.WALL_MAX_HP:
+			stats.wallMaxHp += effect.value
+
+		FacilityEffectData.EffectType.WALL_ARCHER_CAPACITY:
+			stats.wallArcherCapacity += effect.value
+
+		FacilityEffectData.EffectType.BASIC_TROOP_ATTACK_BONUS:
+			stats.basicTroopAttackBonus += effect.value
+
+		FacilityEffectData.EffectType.WATCHTOWER_MAX_HP:
+			stats.watchtowerMaxHp += effect.value
+
+		FacilityEffectData.EffectType.WATCHTOWER_ARCHER_CAPACITY:
+			stats.watchtowerArcherCapacity += effect.value

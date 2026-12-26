@@ -4,16 +4,82 @@
 [ext_resource type="Script" path="res://ui/common/parchment/ParchmentPanel.gd" id="2"]
 [ext_resource type="PackedScene" path="res://ui/common/buttons/BasicButton.tscn" id="3"]
 
+[sub_resource type="StyleBoxFlat" id="CategoryIdle"]
+content_margin_left = 53.0
+content_margin_top = 9.0
+content_margin_right = 53.0
+content_margin_bottom = 9.0
+bg_color = Color(0.29, 0.16, 0.06, 0.06)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="CategoryHover"]
+content_margin_left = 53.0
+content_margin_top = 9.0
+content_margin_right = 53.0
+content_margin_bottom = 9.0
+bg_color = Color(0.52, 0.32, 0.11, 0.19)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="CategoryActive"]
+content_margin_left = 53.0
+content_margin_top = 9.0
+content_margin_right = 53.0
+content_margin_bottom = 9.0
+bg_color = Color(0.08, 0.32, 0.29, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="FilterIdle"]
+content_margin_left = 16.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+bg_color = Color(0.29, 0.16, 0.06, 0.06)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="FilterHover"]
+content_margin_left = 16.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+bg_color = Color(0.52, 0.32, 0.11, 0.19)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="FilterActive"]
+content_margin_left = 16.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+bg_color = Color(0.36, 0.22, 0.12, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
 [node name="BuildPanel" type="Control"]
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -340.0
-offset_top = -260.0
-offset_right = 340.0
-offset_bottom = 260.0
+offset_left = -410.0
+offset_top = -330.0
+offset_right = 410.0
+offset_bottom = 330.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1")
@@ -44,12 +110,61 @@ theme_type_variation = &"ParchmentTitleLabel"
 theme_override_font_sizes/font_size = 30
 text = "시설 건설"
 
+[node name="Limits" type="Label" parent="Paper/Body/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ParchmentLabel"
+theme_override_font_sizes/font_size = 18
+
+[node name="Gap" type="Control" parent="Paper/Body/Header"]
+custom_minimum_size = Vector2(16, 0)
+layout_mode = 2
+
 [node name="Close" parent="Paper/Body/Header" instance=ExtResource("3")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(112, 52)
 layout_mode = 2
 textKey = "닫기"
 maxFontSize = 20
+
+[node name="Toolbar" type="VBoxContainer" parent="Paper/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Categories" type="TabBar" parent="Paper/Body/Toolbar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_selected_color = Color(1, 0.94, 0.77, 1)
+theme_override_colors/font_unselected_color = Color(0.29, 0.17, 0.08, 1)
+theme_override_colors/font_hovered_color = Color(0.18, 0.11, 0.06, 1)
+theme_override_constants/tab_separation = 6
+theme_override_font_sizes/font_size = 21
+theme_override_styles/tab_selected = SubResource("CategoryActive")
+theme_override_styles/tab_unselected = SubResource("CategoryIdle")
+theme_override_styles/tab_hovered = SubResource("CategoryHover")
+
+[node name="Status" type="HBoxContainer" parent="Paper/Body/Toolbar"]
+layout_mode = 2
+
+[node name="Filters" type="TabBar" parent="Paper/Body/Toolbar/Status"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_selected_color = Color(1, 0.94, 0.77, 1)
+theme_override_colors/font_unselected_color = Color(0.29, 0.17, 0.08, 1)
+theme_override_colors/font_hovered_color = Color(0.18, 0.11, 0.06, 1)
+theme_override_constants/tab_separation = 6
+theme_override_font_sizes/font_size = 17
+theme_override_styles/tab_selected = SubResource("FilterActive")
+theme_override_styles/tab_unselected = SubResource("FilterIdle")
+theme_override_styles/tab_hovered = SubResource("FilterHover")
+
+[node name="ResultCount" type="Label" parent="Paper/Body/Toolbar/Status"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ParchmentSmallLabel"
 
 [node name="Scroll" type="ScrollContainer" parent="Paper/Body"]
 unique_name_in_owner = true
@@ -67,7 +182,8 @@ theme_override_constants/separation = 16
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"ParchmentLabel"
-text = "건설할 수 있는 시설이 없습니다."
+horizontal_alignment = 1
+text = "등록된 시설이 없습니다."
 
 [node name="Detail" type="VBoxContainer" parent="Paper/Body"]
 unique_name_in_owner = true

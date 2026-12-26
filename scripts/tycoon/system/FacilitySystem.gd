@@ -4,6 +4,7 @@ extends Node
 signal ConstructionStarted(facilityId: StringName)
 signal UpgradeStarted(facilityId: StringName)
 
+const FUNCTIONAL_LIMIT: int = 10
 const Reason = BuildCheckResult.Reason
 
 var _facilityCatalog: FacilityCatalog
@@ -42,12 +43,12 @@ func CheckBuild(
 	var check := BuildCheckResult.new(facilityId)
 	check.SetLevelData(1 if data.IsLevelBased() else 0, levelData)
 	if data.category == FacilityData.Category.FUNCTIONAL:
-		if _GetFunctionalFacilityCount(settlement) >= 10:
+		if GetFunctionalFacilityCount(settlement) >= FUNCTIONAL_LIMIT:
 			check.reason = Reason.FUNCTIONAL_LIMIT
 			return check
 		if (
 			data.groupId != &"" and data.groupMaxCount > 0
-			and _GetFacilityGroupCount(settlement, data.groupId) >= data.groupMaxCount
+			and GetFacilityGroupCount(settlement, data.groupId) >= data.groupMaxCount
 		):
 			check.reason = Reason.GROUP_LIMIT
 			return check
@@ -176,7 +177,7 @@ func _PayCost(settlement: SettlementState, check: BuildCheckResult) -> void:
 # =========================================================
 
 
-func _GetFunctionalFacilityCount(settlement: SettlementState) -> int:
+func GetFunctionalFacilityCount(settlement: SettlementState) -> int:
 	var count := 0
 
 	for facilityState in settlement.facilities:
@@ -191,7 +192,7 @@ func _GetFunctionalFacilityCount(settlement: SettlementState) -> int:
 	return count
 
 
-func _GetFacilityGroupCount(settlement: SettlementState, groupId: StringName) -> int:
+func GetFacilityGroupCount(settlement: SettlementState, groupId: StringName) -> int:
 	var count: int = 0
 
 	for facilityState in settlement.facilities:
