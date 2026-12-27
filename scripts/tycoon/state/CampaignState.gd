@@ -13,6 +13,8 @@ enum Phase {
 
 var cycle: int = 1
 var defenseWins: int = 0
+var activeBlessing: StringName = &""
+var blessingChoices: Array[StringName] = []
 
 var currentTurn: int = 0
 

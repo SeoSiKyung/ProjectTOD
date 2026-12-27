@@ -1,0 +1,8 @@
+blessingId,displayName,effectType,value
+prosperity,번영의 축복,GOLD_INCOME,15
+harvest,풍요의 축복,FOOD_DELTA,8
+grove,숲의 축복,WOOD_INCOME,10
+mountain,산맥의 축복,STONE_INCOME,5
+forge,대장장이의 축복,IRON_INCOME,3
+starlight,별빛의 축복,MAGIC_STONE_INCOME,1
+wisdom,지혜의 축복,TECHNOLOGY,10

@@ -8,7 +8,7 @@ func Setup(facilityCatalog: FacilityCatalog) -> void:
 	_facilityCatalog = facilityCatalog
 
 
-func Calculate(settlement: SettlementState) -> DerivedStats:
+func Calculate(settlement: SettlementState, blessingId: StringName = &"") -> DerivedStats:
 	var stats := DerivedStats.new()
 
 	if _facilityCatalog == null:
@@ -49,6 +49,12 @@ func Calculate(settlement: SettlementState) -> DerivedStats:
 		for effect in effectData.effects:
 			_ApplyEffect(stats, effect)
 
+	if blessingId != &"":
+		var blessing: FacilityCatalog.Blessing = _facilityCatalog.blessings.get(blessingId)
+		if blessing != null:
+			_ApplyEffect(stats, blessing.effect)
+		else:
+			push_error("StatSystem: 저장된 축복을 찾을 수 없습니다. %s" % blessingId)
 	return stats
 
 

@@ -3,6 +3,7 @@ extends Node
 
 signal TurnReady(currentTurn: int)
 signal SettlementChanged()
+signal BlessingRequested()
 
 signal EventRequested(eventData: EventData)
 signal EventResolved(eventData: EventData, choiceData: EventChoiceData)
@@ -20,6 +21,7 @@ var _eventState: EventState
 var _currentStats: DerivedStats
 var _currentTurnContext: TurnContext
 
+var _facilityCatalog: FacilityCatalog
 var _facilitySystem: FacilitySystem
 var _constructionSystem: ConstructionSystem
 var _statSystem: StatSystem
@@ -56,6 +58,7 @@ func Setup(
 
 	_CreateSystems()
 
+	_facilityCatalog = facilityCatalog
 	_facilitySystem.Setup(facilityCatalog)
 
 	_statSystem.Setup(facilityCatalog)
@@ -128,14 +131,17 @@ func StartCycle(turnLimit: int) -> bool:
 
 		return false
 
-	_ProcessCycleStart()
-
+	# 같은 사이클의 첫 턴 생산과 축복 추첨이 반복되지 않도록 한다.
+	if _campaign.currentTurn != 0 or _campaign.cycleTurnLimit != 0:
+		return false
+	if _eventState == null or _eventState.HasActiveEvent():
+		return false
 	var success := _turnSystem.StartCycle(_campaign, turnLimit)
 
 	if not success:
 		return false
 
-	_ProcessTurnStart()
+	_ProcessCycleStart()
 
 	return true
 
@@ -171,11 +177,41 @@ func _PrepareNextCycle() -> void:
 
 
 func _ProcessCycleStart() -> void:
-	# 추후:
-	# 교회 사이클 버프
-	# 제국연구소 기술 복원
-	# 사이클 시작 이벤트
-	pass
+	_campaign.activeBlessing = &""
+	_campaign.blessingChoices.clear()
+	_currentTurnContext = null
+	for state: FacilityState in _settlement.facilities:
+		if not state.IsBuilt():
+			continue
+		var facility: FacilityData = _facilityCatalog.GetFacilityData(state.facilityId)
+		if facility == null or facility.interactionId != FacilityCatalog.BLESSING:
+			continue
+		# 첫 턴 생산 전까지 선택지를 고정한다. 원본 테이블 순서는 바꾸지 않는다.
+		var pool: Array[StringName] = _facilityCatalog.blessings.keys()
+		pool.shuffle()
+		_campaign.blessingChoices = pool.slice(0, FacilityCatalog.BLESSING_COUNT)
+		_RefreshStats()
+		BlessingRequested.emit()
+		return
+	_ProcessTurnStart()
+
+
+func HasPendingBlessing() -> bool:
+	return _campaign != null and not _campaign.blessingChoices.is_empty()
+
+
+func ChooseBlessing(id: StringName) -> bool:
+	if not HasPendingBlessing() or _campaign.currentPhase != CampaignState.Phase.TYCOON:
+		return false
+	if _campaign.currentTurn != 1 or _campaign.activeBlessing != &"" or _eventState == null or _eventState.HasActiveEvent():
+		return false
+	if not _campaign.blessingChoices.has(id) or not _facilityCatalog.blessings.has(id):
+		return false
+	_campaign.activeBlessing = id
+	_campaign.blessingChoices.clear()
+	_ProcessTurnStart()
+	return true
+
 
 # =========================================================
 # 턴
@@ -183,6 +219,8 @@ func _ProcessCycleStart() -> void:
 
 
 func EndTurn() -> bool:
+	if HasPendingBlessing():
+		return false
 	if _campaign == null or _campaign.currentPhase != CampaignState.Phase.TYCOON:
 		return false
 	if (_eventState != null and _eventState.HasActiveEvent()):
@@ -472,6 +510,8 @@ func HasPendingEvents() -> bool:
 
 
 func RequestNextPendingEvent() -> bool:
+	if HasPendingBlessing():
+		return false
 	if (_campaign == null or _eventState == null):
 		return false
 
@@ -529,7 +569,7 @@ func GetActiveEventId() -> StringName:
 
 
 func _CheckFacilityPhase() -> BuildCheckResult.Reason:
-	if _campaign == null or _settlement == null or _facilitySystem == null:
+	if _campaign == null or _settlement == null or _facilitySystem == null or HasPendingBlessing():
 		return BuildCheckResult.Reason.NOT_READY
 	if _campaign.currentPhase != CampaignState.Phase.TYCOON:
 		return BuildCheckResult.Reason.INVALID_PHASE
@@ -627,6 +667,8 @@ func GetFacilityInteractionId(facilityId: StringName) -> StringName:
 
 
 func RequestOffense(regionId: StringName, turnCost: int) -> bool:
+	if HasPendingBlessing():
+		return false
 	if (_campaign == null or _settlement == null or _story == null):
 		return false
 	if (_eventState != null and _eventState.HasActiveEvent()):
@@ -803,7 +845,7 @@ func ApplyDefenseResult(result: DefenseResult) -> void:
 
 
 func _RefreshStats() -> void:
-	_currentStats = _statSystem.Calculate(_settlement)
+	_currentStats = _statSystem.Calculate(_settlement, _campaign.activeBlessing)
 
 
 func GetMaxPopulation() -> int:

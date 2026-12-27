@@ -3,6 +3,17 @@ extends Resource
 
 const TRADE: StringName = &"resource_trade"
 
+const BLESSING: StringName = &"cycle_blessing"
+const BLESSING_COUNT: int = 3
+
+class Blessing:
+	var displayName: String
+	var effect: FacilityEffectData
+
+
+var blessings: Dictionary[StringName, Blessing] = {}
+
+
 class TradeRate:
 	var displayName: String
 	var sellValue: int

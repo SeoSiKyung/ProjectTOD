@@ -12,7 +12,7 @@ magic_stone_mine,마법석 광산,PRODUCTION,결정 광맥에서 매 턴 마법�
 workshop,공방,DEVELOPMENT,장인들이 도구와 건축 기술을 개발해 기술력을 높인다.,,1,,0,
 magic_tower,마탑,DEVELOPMENT,마법을 연구한다. 일부 기능시설의 건설에 마탑 레벨이 필요하다.,,1,,0,
 potato_field,감자밭,FUNCTIONAL,감자를 대량으로 재배해 매 턴 식량을 공급한다.,,1,,0,
-church,교회,FUNCTIONAL,[구현 예정] 사제와 성기사를 영입하고 사이클마다 축복 세 가지 중 하나를 선택하는 성소다.,,1,,0,
+church,교회,FUNCTIONAL,완공 후 다음 사이클부터 시작할 때마다 축복 세 가지 중 하나를 선택한다. 사제와 성기사 영입은 구현 예정이다.,cycle_blessing,1,,0,
 mercenary_training_ground,용병훈련소,FUNCTIONAL,[구현 예정] 출정할 용병을 훈련해 주력 능력치를 높이는 시설이다.,,1,,0,
 alchemy_workshop,연금공방,FUNCTIONAL,[구현 예정] 출정용 포션과 연금술사 전용 장비를 제작하는 공방이다.,,1,,0,
 blacksmith,대장간,FUNCTIONAL,기술력을 높인다. 전사와 궁수의 전용 장비 제작은 구현 예정이다.,,1,,0,

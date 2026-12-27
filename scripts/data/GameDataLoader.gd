@@ -53,11 +53,41 @@ static func LoadFacilityCatalog() -> FacilityCatalog:
 	if not _LoadFacilityRequirements(catalog):
 		return null
 	for facility: FacilityData in catalog.facilities:
-		if facility.interactionId == FacilityCatalog.TRADE:
+		if facility.interactionId == FacilityCatalog.TRADE and catalog.tradeRates.is_empty():
 			if not _LoadTradeRates(catalog):
 				return null
-			break
+		if facility.interactionId == FacilityCatalog.BLESSING and catalog.blessings.is_empty():
+			if not _LoadBlessings(catalog):
+				return null
 	return catalog
+
+
+static func _LoadBlessings(catalog: FacilityCatalog) -> bool:
+	var rows: Array[Dictionary] = []
+	var path: String = _GetTablePath("tycoon", "BlessingTable")
+	if not CSVLoader.ReadRows(path, rows, ["blessingId", "displayName", "effectType", "value"]):
+		return false
+	for row: Dictionary in rows:
+		var id: StringName = StringName(row.blessingId)
+		if id == &"" or catalog.blessings.has(id) or row.displayName.is_empty():
+			push_error("BlessingTable: 축복 ID 중복 또는 이름 누락. %s" % id)
+			return false
+		if row.effectType not in ["GOLD_INCOME", "FOOD_DELTA", "WOOD_INCOME", "STONE_INCOME",
+				"IRON_INCOME", "MAGIC_STONE_INCOME", "TECHNOLOGY"]:
+			push_error("BlessingTable: 지원하지 않는 축복 효과. %s / %s" % [id, row.effectType])
+			return false
+		var blessing: FacilityCatalog.Blessing = FacilityCatalog.Blessing.new()
+		blessing.displayName = row.displayName
+		blessing.effect = FacilityEffectData.new()
+		blessing.effect.type = FacilityEffectData.EffectType[row.effectType]
+		blessing.effect.value = _ReadInt(row, "value", 1, "BlessingTable", id)
+		if blessing.effect.value == INVALID_INT:
+			return false
+		catalog.blessings[id] = blessing
+	if catalog.blessings.size() < FacilityCatalog.BLESSING_COUNT:
+		push_error("BlessingTable: 선택지를 구성할 축복이 부족합니다.")
+		return false
+	return true
 
 
 static func _LoadTradeRates(catalog: FacilityCatalog) -> bool:

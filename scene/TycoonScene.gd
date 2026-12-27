@@ -68,6 +68,7 @@ func _CreateTycoonSceneManager() -> void:
 
 func _ConnectManagerSignals() -> void:
 	_tycoonSceneManager.SettlementChanged.connect(_RefreshHUDData)
+	_tycoonSceneManager.BlessingRequested.connect(_ShowBlessings)
 	_tycoonSceneManager.DefenseRequested.connect(_OnDefenseRequested)
 	_tycoonSceneManager.OffenseRequested.connect(_OnOffenseRequested)
 	_tycoonSceneManager.OffenseFinished.connect(_OnOffenseFinished)
@@ -106,6 +107,10 @@ func _ConnectUISignals() -> void:
 
 
 func _StartOrRestoreTycoon() -> void:
+	if _tycoonSceneManager.HasPendingBlessing():
+		_ShowBlessings()
+		return
+
 	# =====================================================
 	# Save에서 Active Event가 복구된 경우
 	#
@@ -143,7 +148,8 @@ func _RefreshHUDData() -> void:
 		_tycoonSceneManager.GetCampaign(),
 		_tycoonSceneManager.GetSettlement(),
 		_tycoonSceneManager.PreviewNextTurn(),
-		_tycoonSceneManager.GetMaxPopulation()
+		_tycoonSceneManager.GetMaxPopulation(),
+		_ActiveBlessingText()
 	)
 	if _buildPanel.visible:
 		_RefreshBuildPanel()
@@ -152,6 +158,7 @@ func _RefreshHUDData() -> void:
 func _CanUseHUD() -> bool:
 	return (
 		_tycoonSceneManager.GetCampaign().currentPhase == CampaignState.Phase.TYCOON
+		and not _tycoonSceneManager.HasPendingBlessing()
 		and not _tycoonSceneManager.GetEventState().HasActiveEvent()
 		and not _eventPopup.visible
 	)
@@ -166,6 +173,7 @@ func _RefreshActions() -> void:
 
 func _RefreshBuildPanel() -> void:
 	var settlement := _tycoonSceneManager.GetSettlement()
+	_buildPanel.blessingText = _ActiveBlessingText()
 	for id in _buildIds:
 		var state := settlement.GetFacility(id)
 		var built := state != null and state.IsBuilt()
@@ -238,6 +246,35 @@ func _OnEndTurnRequested() -> void:
 	_tycoonSceneManager.EndTurn()
 
 
+func _BlessingText(id: StringName) -> String:
+	var blessing: FacilityCatalog.Blessing = GameDataManager.GetFacilityCatalog().blessings.get(id)
+	if blessing == null:
+		return ""
+	return "%s   ·   %s +%d" % [
+		tr(blessing.displayName), tr(BuildPanel.EFFECT_NAMES[blessing.effect.type]), blessing.effect.value
+	]
+
+
+func _ActiveBlessingText() -> String:
+	var id: StringName = _tycoonSceneManager.GetCampaign().activeBlessing
+	return _BlessingText(id) if id != &"" else ""
+
+
+func _ShowBlessings() -> void:
+	# 선택창만 재사용한다. 축복을 일반 스토리 이벤트로 등록하지 않는다.
+	var popup: EventData = EventData.new()
+	var campaign: CampaignState = _tycoonSceneManager.GetCampaign()
+	popup.displayName = tr("교회의 축복")
+	popup.description = tr("제%d사이클에 받을 축복을 하나 선택하세요. 첫 턴부터 적용됩니다.") % campaign.cycle
+	for id: StringName in campaign.blessingChoices:
+		var choice: EventChoiceData = EventChoiceData.new()
+		choice.id = id
+		choice.displayText = _BlessingText(id)
+		popup.choices.append(choice)
+	_eventPopup.ShowEvent(popup)
+	_RefreshHUDData()
+
+
 func _OnEventRequested(eventData: EventData) -> void:
 	if eventData == null:
 		return
@@ -257,6 +294,13 @@ func _OnEventResolved(_eventData: EventData, choiceData: EventChoiceData) -> voi
 
 
 func _OnEventChoiceSelected(choiceId: StringName) -> void:
+	if _tycoonSceneManager.HasPendingBlessing():
+		# 선택 직후 1턴 이벤트가 같은 창을 사용할 수 있다.
+		_eventPopup.Close()
+		if not _tycoonSceneManager.ChooseBlessing(choiceId):
+			_ShowBlessings()
+		_RefreshActions()
+		return
 	var resolved: bool = (_tycoonSceneManager.ResolveActiveEvent(choiceId))
 
 	if not resolved:

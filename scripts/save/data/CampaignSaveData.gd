@@ -3,6 +3,8 @@ extends RefCounted
 
 var cycle: int = 1
 var defenseWins: int = 0
+var activeBlessing: String = ""
+var blessingChoices: Array[String] = []
 
 var currentTurn: int = 0
 

@@ -40,10 +40,11 @@ const CATEGORIES = {
 @onready var _empty: Label = %Empty
 @onready var _confirm: BasicButton = %Confirm
 
-var _tradeIds: Array[StringName] = []
+var _interactionById: Dictionary[StringName, StringName] = {}
 var _guildLimit: int = 0
 var _categoryById: Dictionary[StringName, FacilityData.Category] = {}
 var _filterById: Dictionary[StringName, ListFilter] = {}
+var blessingText: String
 var _selected: FacilityData
 var _upgrading: bool
 var _entries: Dictionary[StringName, Control] = {}
@@ -128,8 +129,7 @@ func AddFacility(data: FacilityData) -> void:
 	description.text = tr(data.description)
 	description.visible = not description.text.is_empty()
 	var info: BasicButton = row.get_node("%Info")
-	if data.interactionId == FacilityCatalog.TRADE:
-		_tradeIds.append(data.id)
+	_interactionById[data.id] = data.interactionId
 	info.pressed.connect(_ShowDetail.bind(data))
 	button.actionKey = data.id
 	button.action_pressed.connect(BuildRequested.emit)
@@ -178,7 +178,8 @@ func Refresh(check: BuildCheckResult, state: FacilityState, task: ConstructionTa
 		_filterById[check.facilityId] = ListFilter.BUILDABLE
 	else:
 		_filterById[check.facilityId] = ListFilter.ALL
-	if check.facilityId in _tradeIds:
+	var interaction: StringName = _interactionById[check.facilityId]
+	if interaction == FacilityCatalog.TRADE:
 		var info: BasicButton = row.get_node("%Info")
 		info.textKey = "자원 교환" if built else "교역소 정보"
 	button.visible = unbuilt
@@ -190,8 +191,10 @@ func Refresh(check: BuildCheckResult, state: FacilityState, task: ConstructionTa
 		cost.text = _FormatCost(check)
 
 	var message := _StatusText(check, task.remainingTurns if task != null else 0, built)
-	if built and check.facilityId in _tradeIds:
+	if built and interaction == FacilityCatalog.TRADE:
 		message = tr("자원 교환 가능")
+	elif built and interaction == FacilityCatalog.BLESSING:
+		message = tr("다음 사이클부터 축복을 선택합니다.") if blessingText.is_empty() else tr("이번 사이클 축복 적용 중")
 	var level := state.level if built else 0
 	status.text = "Lv.%d   ·   %s" % [level, message] if level > 0 else message
 	if built and task == null:
@@ -224,11 +227,18 @@ func _RefreshDetail(
 		%CurrentHeading.text = tr("현재  Lv.%d") % level if level > 0 else tr("현재 효과")
 		%CurrentEffects.text = _Effects(_selected.GetEffectData(level))
 
+	if built and _selected.interactionId == FacilityCatalog.BLESSING:
+		%CurrentHeading.text = tr("이번 사이클의 축복")
+		%CurrentEffects.text = blessingText if not blessingText.is_empty() else tr("아직 선택한 축복이 없습니다.")
+
 	var target := task.targetLevel if task != null else check.targetLevel
 	%Target.visible = target > 0 or (not built and not _selected.IsLevelBased())
 	if %Target.visible:
 		%TargetHeading.text = tr("완공 후  Lv.%d") % target if target > 0 else tr("완공 후")
 		%TargetEffects.text = _Effects(_selected.GetEffectData(target))
+
+		if _selected.interactionId == FacilityCatalog.BLESSING:
+			%TargetEffects.text = tr("매 사이클 무작위 축복 %d개 중 1개 선택") % FacilityCatalog.BLESSING_COUNT
 
 	%Price.visible = showBuildCost or (built and check.targetLevel > 0)
 	if %Price.visible:

@@ -39,6 +39,9 @@ static func CreateCampaignState(saveData: CampaignSaveData) -> CampaignState:
 
 	campaign.cycle = saveData.cycle
 	campaign.defenseWins = saveData.defenseWins
+	campaign.activeBlessing = StringName(saveData.activeBlessing)
+	for id: String in saveData.blessingChoices:
+		campaign.blessingChoices.append(StringName(id))
 	campaign.currentTurn = saveData.currentTurn
 	campaign.cycleTurnLimit = saveData.cycleTurnLimit
 
@@ -174,6 +177,9 @@ static func _CreateCampaignSaveData(campaign: CampaignState) -> CampaignSaveData
 
 	saveData.cycle = campaign.cycle
 	saveData.defenseWins = campaign.defenseWins
+	saveData.activeBlessing = String(campaign.activeBlessing)
+	for id: StringName in campaign.blessingChoices:
+		saveData.blessingChoices.append(String(id))
 	saveData.currentTurn = campaign.currentTurn
 	saveData.cycleTurnLimit = campaign.cycleTurnLimit
 	saveData.currentPhase = campaign.currentPhase
