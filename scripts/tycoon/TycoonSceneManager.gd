@@ -65,7 +65,7 @@ func Setup(
 
 	_facilityInteractionSystem.Setup(facilityCatalog)
 
-	_eventSystem.Setup(eventCatalog)
+	_eventSystem.Setup(eventCatalog, _facilitySystem.HasFacilitySpace)
 
 	_RefreshStats()
 

@@ -8,7 +8,6 @@ signal SelectionChanged
 enum ListFilter { ALL, BUILDABLE, OWNED, IN_PROGRESS }
 
 const TradePanel = preload("res://ui/tycoon/TradePanel.gd")
-const GUILD_GROUP: StringName = &"guild_branch"
 const Effect = FacilityEffectData.EffectType
 const EFFECT_NAMES = {
 	Effect.GOLD_INCOME: "턴당 금화", Effect.FOOD_DELTA: "턴당 식량",
@@ -121,7 +120,7 @@ func AddFacility(data: FacilityData) -> void:
 	_rows.add_child(row)
 	_entries[data.id] = row
 	_categoryById[data.id] = data.category
-	if data.groupId == GUILD_GROUP:
+	if data.groupId == FacilityCatalog.GUILD_GROUP:
 		_guildLimit = data.groupMaxCount
 	_empty.hide()
 
@@ -238,7 +237,7 @@ func _RefreshDetail(
 	%Current.visible = built and not trading
 	if built:
 		%CurrentHeading.text = tr("현재  Lv.%d") % level if level > 0 else tr("현재 효과")
-		%CurrentEffects.text = _Effects(_selected.GetEffectData(level))
+		%CurrentEffects.text = FormatEffects(_selected.GetEffectData(level))
 
 	if built and _selected.interactionId == FacilityCatalog.BLESSING:
 		%CurrentHeading.text = tr("이번 사이클의 축복")
@@ -248,7 +247,7 @@ func _RefreshDetail(
 	%Target.visible = target > 0 or (not built and not _selected.IsLevelBased())
 	if %Target.visible:
 		%TargetHeading.text = tr("완공 후  Lv.%d") % target if target > 0 else tr("완공 후")
-		%TargetEffects.text = _Effects(_selected.GetEffectData(target))
+		%TargetEffects.text = FormatEffects(_selected.GetEffectData(target))
 
 		if _selected.interactionId == FacilityCatalog.BLESSING:
 			%TargetEffects.text = tr("매 사이클 무작위 축복 %d개 중 1개 선택") % FacilityCatalog.BLESSING_COUNT
@@ -268,7 +267,7 @@ func _RefreshDetail(
 	_confirm.SetDisabled(not check.allowed)
 
 
-func _Effects(data: FacilityLevelData) -> String:
+func FormatEffects(data: FacilityLevelData) -> String:
 	if data == null:
 		return tr("효과 정보 없음")
 	var lines := PackedStringArray()

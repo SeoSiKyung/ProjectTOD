@@ -1,7 +1,5 @@
 extends Node
 
-const EVENT_CATALOG: EventCatalog = preload("res://data/event/event_catalog.tres")
-
 @onready var _eventPopup: EventPopup = ($"../UI/UIRoot/EventPopup")
 
 
@@ -10,7 +8,11 @@ func _ready() -> void:
 
 
 func _ShowTestEvent() -> void:
-	var eventData: EventData = (EVENT_CATALOG.GetEventData(&"tavern_rumor"))
+	var catalog: EventCatalog = GameDataManager.GetTycoonEvents()
+	if catalog == null:
+		push_error("TestNode: 이벤트 테이블을 확인하세요.")
+		return
+	var eventData: EventData = catalog.GetEventData(&"tavern_rumor")
 
 	if eventData == null:
 		push_error("TestNode: tavern_rumor를 찾지 못했습니다.")

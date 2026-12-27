@@ -1,0 +1,12 @@
+eventId,displayName,description,triggerChance,oneShot,minCycle,maxCycle,minTurn,maxStability,requiredFacilityIds,requiredStoryFlags,excludedStoryFlags,requiredIntelIds
+tavern_rumor,술집의 수상한 소문,술집 한쪽에서 북쪽 폐허에 관한 이야기가 들려온다.,1000,1,0,0,0,100,tavern,,,
+tavern_brawl,술집의 소동,술에 취한 용병들이 시비가 붙어 싸움을 벌이기 시작했다.,1000,0,0,0,0,100,tavern,,,
+ruins_tracing,탁자 밑의 지도,지난밤 폐허 이야기를 하던 사냥꾼이 돌아왔다. 그는 술집 탁자 밑에 칼로 새긴 선을 짚었다. “강을 따라가다 세 번째 다리에서 북쪽으로 꺾으시오. 거기 돌문이 하나 있소.”,1000,1,0,0,2,100,tavern,heard_northern_ruins_rumor,,northern_ruins_rumor
+ruins_cairn,돌무더기 아래의 표식,폐허 소문을 흘려들은 뒤 며칠이 지났다. 순찰병이 북쪽 길에서 주운 표지석을 가져왔다. 밑면에는 강을 건너는 다리 세 개와 닫힌 문이 새겨져 있다.,1000,1,0,0,3,100,command_post,ignored_northern_ruins_rumor,ruins_route_known,
+ruins_watch,문 안쪽의 빗장,북쪽 돌문을 조사한 정찰대가 돌아왔다. 바깥쪽 경첩은 녹슬었지만 안쪽 빗장에는 기름이 발려 있었다. 문 너머에서 누군가 이 길을 관리하고 있다.,1000,1,2,0,0,100,,ruins_route_known,,north_gate_map
+farm_seed,마지막 종자 자루,"창고를 정리하던 농부가 마른 콩 한 자루를 내놓았다. 오늘 끓이면 온 마을이 먹을 수 있고, 늦게라도 심으면 다음 수확을 기대할 수 있다.",350,1,0,1,0,100,farm,,,
+river_harvest,강가의 늦은 수확,지난 사이클에 심어 둔 콩이 여물었다. 농부들이 콩자루를 싣고 돌아오는 길에 이웃 마을의 상인을 만났다.,1000,1,2,0,0,100,farm,river_beans_sown,,
+river_logs,상류에서 떠내려온 뗏목,새벽 물안개 속에서 주인 없는 뗏목이 걸려들었다. 밧줄 끝이 가지런히 잘려 있다. 벌목꾼은 상류에서 구조 신호를 보냈을지도 모른다고 말한다.,250,1,0,0,0,100,lumber_camp,,,
+wall_cache,목책 아래의 무기함,병영의 훈련병들이 목책 아래에서 찌그러진 무기함을 파냈다. 안에는 녹슨 창날과 온전한 쇠못이 남아 있다.,450,1,0,0,0,100,defense_wall|barracks,,,
+empty_square,닫힌 장터,대낮인데도 광장에 사람이 없다. 주민들은 밤마다 바뀌는 소문 때문에 누구의 말도 믿지 못하겠다고 한다.,1000,1,0,0,0,60,command_post,,,
+imperial_ledger,결번이 된 보급소,제국연구소의 연구원이 돌문에서 뜬 인장을 낡은 보급 장부와 대조했다. 인장 번호가 있어야 할 줄만 종이째 오려져 있다.,1000,1,0,0,0,100,imperial_lab,gate_seal_copied,,imperial_supply_seal

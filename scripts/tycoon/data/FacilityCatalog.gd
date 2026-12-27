@@ -1,6 +1,7 @@
 class_name FacilityCatalog
 extends Resource
 
+const GUILD_GROUP: StringName = &"guild_branch"
 const TRADE: StringName = &"resource_trade"
 
 const BLESSING: StringName = &"cycle_blessing"

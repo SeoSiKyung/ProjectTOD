@@ -2,6 +2,7 @@ class_name EventSystem
 extends Node
 
 var _eventCatalog: EventCatalog
+var _hasFacilitySpace: Callable
 
 var _random: RandomNumberGenerator
 
@@ -10,7 +11,8 @@ var _random: RandomNumberGenerator
 # =========================================================
 
 
-func Setup(eventCatalog: EventCatalog) -> void:
+func Setup(eventCatalog: EventCatalog, hasFacilitySpace: Callable = Callable()) -> void:
+	_hasFacilitySpace = hasFacilitySpace
 	_eventCatalog = eventCatalog
 
 	_random = RandomNumberGenerator.new()
@@ -96,6 +98,9 @@ func _MeetsConditions(
 	if (condition.minCycle > 0 and campaign.cycle < condition.minCycle):
 		return false
 
+	if campaign.currentTurn < condition.minTurn or settlement.stability > condition.maxStability:
+		return false
+
 	if (condition.maxCycle > 0 and campaign.cycle > condition.maxCycle):
 		return false
 
@@ -129,6 +134,11 @@ func _MeetsConditions(
 		if not facilityState.IsBuilt():
 			return false
 
+	if condition.availableFacilityId != &"":
+		if not _hasFacilitySpace.is_valid():
+			push_error("EventSystem: 시설 한도 조회가 필요합니다. %s" % eventData.id)
+			return false
+		return _hasFacilitySpace.call(settlement, condition.availableFacilityId)
 	return true
 
 # =========================================================

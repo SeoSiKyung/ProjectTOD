@@ -2,12 +2,6 @@ class_name TycoonScene
 extends Node
 
 # =========================================================
-# Data
-# =========================================================
-
-const EVENT_CATALOG: EventCatalog = preload("res://data/event/event_catalog.tres")
-
-# =========================================================
 # Runtime
 # =========================================================
 
@@ -28,8 +22,9 @@ var _buildIds: Array[StringName] = []
 
 
 func _ready() -> void:
-	if GameDataManager.GetFacilityCatalog() == null or GameState.settlement == null:
-		push_error("TycoonScene: 시설 또는 초기 마을 데이터를 확인하세요.")
+	if (GameDataManager.GetFacilityCatalog() == null or GameDataManager.GetTycoonEvents() == null
+			or GameState.settlement == null):
+		push_error("TycoonScene: 시설, 이벤트 및 초기 마을 데이터를 확인하세요.")
 		$UI/UIRoot.hide()
 		return
 	_CreateTycoonSceneManager()
@@ -58,7 +53,7 @@ func _CreateTycoonSceneManager() -> void:
 		GameState.story,
 		GameState.event,
 		GameDataManager.GetFacilityCatalog(),
-		EVENT_CATALOG,
+		GameDataManager.GetTycoonEvents(),
 	)
 
 # =========================================================
@@ -126,6 +121,10 @@ func _StartOrRestoreTycoon() -> void:
 		return
 
 	# =====================================================
+	if _tycoonSceneManager.HasPendingEvents() and _tycoonSceneManager.RequestNextPendingEvent():
+		return
+
+	# =====================================================
 	# 임시 새 게임 진입 코드
 	#
 	# 아직 실제 Campaign/GameFlow의 Scene 진입 연결을
@@ -183,7 +182,7 @@ func _RefreshBuildPanel() -> void:
 		_buildPanel.Refresh(check, state, settlement.GetConstructionTask(id))
 	_buildPanel.RefreshList(
 		_tycoonSceneManager.GetFunctionalFacilityCount(),
-		_tycoonSceneManager.GetFacilityGroupCount(BuildPanel.GUILD_GROUP)
+		_tycoonSceneManager.GetFacilityGroupCount(FacilityCatalog.GUILD_GROUP)
 	)
 
 
@@ -237,7 +236,8 @@ func _OnOffenseRequested(_startData: OffenseStartData) -> void:
 
 
 func _OnOffenseFinished(_result: OffenseResult) -> void:
-	# 복귀 데이터는 앞서 발생한 SettlementChanged에서 이미 갱신됨.
+	if _tycoonSceneManager.HasPendingEvents():
+		_tycoonSceneManager.RequestNextPendingEvent()
 	_RefreshActions()
 
 
@@ -309,6 +309,14 @@ func _OnEventRequested(eventData: EventData) -> void:
 	if eventData == null:
 		return
 
+	# 지원과 건설 해금을 비교할 수 있도록 현재 테이블의 완공 효과를 함께 표시한다.
+	if eventData.condition != null and eventData.condition.availableFacilityId != &"":
+		var facility: FacilityData = GameDataManager.GetFacilityCatalog().GetFacilityData(eventData.condition.availableFacilityId)
+		if facility != null and facility.GetBuildData() != null:
+			var preview: EventData = eventData.duplicate() as EventData
+			preview.description += "\n\n" + tr("지부 완공 효과   ·   %s") % _buildPanel.FormatEffects(facility.GetBuildData())
+			_eventPopup.ShowEvent(preview)
+			return
 	_eventPopup.ShowEvent(eventData)
 
 

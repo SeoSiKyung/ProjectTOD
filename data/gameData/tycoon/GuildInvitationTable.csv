@@ -1,0 +1,4 @@
+eventId,branchId,requiredFacilityIds,title,description,inviteResult,aidResult,aidResource,aidAmount
+merchant_caravan,merchant_guild,commercial_district|residence,빈 수레가 돌아오는 길,"왕국의 보급 수레가 끊긴 길로 상단이 들어왔다. 상인 길드 지부장이 상업지구에서 펼친 장부에는 새 집마다 필요한 물건이 적혀 있다. “돌아갈 때 빈 수레에 이 마을 물건을 실으면 어떻겠습니까? 여기 지부를 열어도 좋고, 오늘 물건만 사 가도 됩니다.”",상단이 정기 교역로에 마을 이름을 올렸다.,상단은 창고의 재고를 사들여 해 지기 전에 떠났다.,gold,100
+miner_tunnel,miner_guild,quarry|lumber_camp,돌벽 너머의 바람,채석장에서 바람이 새는 틈이 발견됐다. 광부 길드 지부장이 벌목장의 통나무로 입구를 받치고 낡은 갱도 속을 살폈다. “저 안쪽에 철맥이 있습니다. 지부를 세워 더 파 볼까요? 아니면 입구의 돌만 다듬어 드리고 갱도를 닫을까요?”,광부들이 갱도 입구에 길드의 표식을 새겼다.,광부들은 갱도를 봉하고 잘 다듬은 석재를 남겼다.,stone,40
+smith_forge,smith_guild,workshop|iron_mine,부러지지 않는 쐐기,철광산에서 쓰던 쐐기가 사흘을 못 버티고 갈라졌다. 공방을 찾은 대장장이 길드 지부장이 부러진 단면을 들여다본다. “불에서 너무 일찍 꺼냈군요. 지부를 열면 장인들에게 담금질을 가르치겠습니다. 급하다면 우리 몫의 철광석을 먼저 내어 드리지요.”,장인들이 공방 한쪽에 길드의 담금질 도면을 펼쳤다.,대장장이들은 다음 마을로 떠나기 전에 철광석을 공방에 옮겨 두었다.,iron,15

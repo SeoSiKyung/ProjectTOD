@@ -42,16 +42,9 @@ func CheckBuild(
 
 	var check := BuildCheckResult.new(facilityId)
 	check.SetLevelData(1 if data.IsLevelBased() else 0, levelData)
-	if data.category == FacilityData.Category.FUNCTIONAL:
-		if GetFunctionalFacilityCount(settlement) >= FUNCTIONAL_LIMIT:
-			check.reason = Reason.FUNCTIONAL_LIMIT
-			return check
-		if (
-			data.groupId != &"" and data.groupMaxCount > 0
-			and GetFacilityGroupCount(settlement, data.groupId) >= data.groupMaxCount
-		):
-			check.reason = Reason.GROUP_LIMIT
-			return check
+	check.reason = _SpaceReason(settlement, data)
+	if not check.allowed:
+		return check
 	if stats == null or story == null or campaign == null:
 		check.reason = Reason.NOT_READY
 		return check
@@ -62,6 +55,8 @@ func CheckBuild(
 		var missing := BuildCheckResult.MissingRequirement.new()
 		missing.kind = rule.kind
 		missing.label = rule.label
+		if rule.declinedFlag != &"" and story.HasStoryFlag(rule.declinedFlag):
+			missing.label = "일회성 지원을 선택해 이번 회차에는 지부를 건설할 수 없습니다."
 		missing.minimum = rule.minimum
 		missing.current = currentValue
 		check.missing.append(missing)
@@ -175,6 +170,22 @@ func _PayCost(settlement: SettlementState, check: BuildCheckResult) -> void:
 # =========================================================
 # 기능 시설
 # =========================================================
+
+
+func HasFacilitySpace(settlement: SettlementState, id: StringName) -> bool:
+	var data: FacilityData = _facilityCatalog.GetFacilityData(id)
+	return data != null and settlement.GetFacility(id) == null and _SpaceReason(settlement, data) == Reason.NONE
+
+
+func _SpaceReason(settlement: SettlementState, data: FacilityData) -> BuildCheckResult.Reason:
+	if data.category != FacilityData.Category.FUNCTIONAL:
+		return Reason.NONE
+	if GetFunctionalFacilityCount(settlement) >= FUNCTIONAL_LIMIT:
+		return Reason.FUNCTIONAL_LIMIT
+	if data.groupId != &"" and data.groupMaxCount > 0:
+		if GetFacilityGroupCount(settlement, data.groupId) >= data.groupMaxCount:
+			return Reason.GROUP_LIMIT
+	return Reason.NONE
 
 
 func GetFunctionalFacilityCount(settlement: SettlementState) -> int:

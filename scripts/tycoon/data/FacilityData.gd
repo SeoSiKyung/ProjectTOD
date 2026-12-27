@@ -16,6 +16,7 @@ class Requirement:
 	var targetId: StringName
 	var minimum: int
 	var label: String
+	var declinedFlag: StringName
 
 
 var requirements: Array[Requirement] = []

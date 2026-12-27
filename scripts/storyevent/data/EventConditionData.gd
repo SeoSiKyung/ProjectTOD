@@ -17,6 +17,8 @@ extends Resource
 
 @export var minCycle: int = 0
 @export var maxCycle: int = 0
+@export var minTurn: int = 0
+@export_range(0, 100) var maxStability: int = 100
 
 # =========================================================
 # StoryFlag 조건
@@ -49,3 +51,6 @@ extends Resource
 # =========================================================
 
 @export var requiredFacilityIds: Array[StringName] = []
+
+# 대상 건물을 지을 자리가 남아 있을 때만 제안한다. 자원과 해금 조건은 검사하지 않는다.
+@export var availableFacilityId: StringName = &""

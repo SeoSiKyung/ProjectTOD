@@ -1,5 +1,6 @@
 extends Node
 
+var _tycoonEvents: EventCatalog
 var _facilityCatalog: FacilityCatalog
 var _tycoonInitialData: TycoonInitialData
 
@@ -36,6 +37,10 @@ func Initialize() -> void:
 
 
 #region Data Getters
+
+func GetTycoonEvents() -> EventCatalog:
+	return _tycoonEvents
+
 
 func GetFacilityCatalog() -> FacilityCatalog:
 	return _facilityCatalog
@@ -77,6 +82,7 @@ func GetDefenseSpawnData(cycle: int) -> Array[DefenseSpawnData]:
 func _LoadGameData() -> void:
 	_facilityCatalog = GameDataLoader.LoadFacilityCatalog()
 	if _facilityCatalog != null:
+		_tycoonEvents = GameDataLoader.LoadTycoonEvents(_facilityCatalog)
 		_tycoonInitialData = GameDataLoader.LoadTycoonInitialData(_facilityCatalog)
 
 	_characterDataByKey = GameDataLoader.LoadCharacterData()
@@ -92,7 +98,7 @@ func _LoadGameData() -> void:
 
 # 여기서 참조 검증, Load 순서의 종속성을 없애기 위함!
 func _ValidateGameData() -> bool:
-	var isValid: bool = _tycoonInitialData != null
+	var isValid: bool = _tycoonInitialData != null and _tycoonEvents != null
 
 	if not GameDataLoader.ValidateMercenaryBuffDataReferences(
 		_mercenaryBuffDataByKey,
