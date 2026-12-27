@@ -8,7 +8,9 @@ func Setup(facilityCatalog: FacilityCatalog) -> void:
 	_facilityCatalog = facilityCatalog
 
 
-func Calculate(settlement: SettlementState, blessingId: StringName = &"") -> DerivedStats:
+func Calculate(
+	settlement: SettlementState, blessingId: StringName = &"", restoredTechs: Dictionary[StringName, int] = {}
+) -> DerivedStats:
 	var stats := DerivedStats.new()
 
 	if _facilityCatalog == null:
@@ -49,8 +51,15 @@ func Calculate(settlement: SettlementState, blessingId: StringName = &"") -> Der
 		for effect in effectData.effects:
 			_ApplyEffect(stats, effect)
 
+	for id: StringName in restoredTechs:
+		var tech: FacilityCatalog.NamedEffect = _facilityCatalog.imperialTechs.get(id)
+		if tech == null:
+			push_warning("StatSystem: 저장된 제국 기술을 찾을 수 없습니다. %s" % id)
+			continue
+		_ApplyEffect(stats, tech.effect)
+
 	if blessingId != &"":
-		var blessing: FacilityCatalog.Blessing = _facilityCatalog.blessings.get(blessingId)
+		var blessing: FacilityCatalog.NamedEffect = _facilityCatalog.blessings.get(blessingId)
 		if blessing != null:
 			_ApplyEffect(stats, blessing.effect)
 		else:

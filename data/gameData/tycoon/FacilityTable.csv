@@ -23,7 +23,7 @@ trap_workshop,함정제작소,FUNCTIONAL,[구현 예정] 디펜스 전장에 배
 battle_mage_academy,전투마법사양성소,FUNCTIONAL,[구현 예정] 마법병을 양성하고 마탑의 성장에 따라 지휘소 마법을 해금하는 시설이다.,,1,,0,
 siege_workshop,병기제작소,FUNCTIONAL,[구현 예정] 기술력과 마탑 레벨에 따라 전장에 배치할 병기를 연구하고 제작한다.,,1,,0,
 arden_statue,용사 아르덴 동상,FUNCTIONAL,용사 아르덴의 업적을 기려 마을 안정도가 일정 수치 아래로 떨어지지 않게 한다.,,1,,0,
-imperial_lab,제국연구소,FUNCTIONAL,[구현 예정] 사이클이 시작될 때 제국의 잊힌 기술 하나를 무작위로 복원하는 연구소다.,,1,,0,
+imperial_lab,제국연구소,FUNCTIONAL,완공 후 다음 사이클부터 시작할 때마다 잊힌 제국 기술 하나를 무작위로 복원한다. 복원 효과는 이번 회차가 끝날 때까지 유지된다.,imperial_research,1,,0,
 smith_guild,대장장이 길드 지부,FUNCTIONAL,기술력이 증가한다. 소속 용병 영입은 구현 예정이다.,,1,guild_branch,2,
 merchant_guild,상인 길드 지부,FUNCTIONAL,금화 수급량이 증가한다. 소속 용병 영입은 구현 예정이다.,,1,guild_branch,2,
 miner_guild,광부 길드 지부,FUNCTIONAL,철광석 수급량이 증가한다. 소속 용병 영입은 구현 예정이다.,,1,guild_branch,2,

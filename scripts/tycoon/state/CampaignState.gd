@@ -16,6 +16,9 @@ var defenseWins: int = 0
 var activeBlessing: StringName = &""
 var blessingChoices: Array[StringName] = []
 
+# 기술 ID별 최초 복원 사이클
+var restoredTechs: Dictionary[StringName, int] = {}
+
 var currentTurn: int = 0
 
 var cycleTurnLimit: int = 0

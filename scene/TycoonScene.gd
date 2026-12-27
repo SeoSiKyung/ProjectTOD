@@ -149,7 +149,8 @@ func _RefreshHUDData() -> void:
 		_tycoonSceneManager.GetSettlement(),
 		_tycoonSceneManager.PreviewNextTurn(),
 		_tycoonSceneManager.GetMaxPopulation(),
-		_ActiveBlessingText()
+		_ActiveBlessingText(),
+		_LatestTechText()
 	)
 	if _buildPanel.visible:
 		_RefreshBuildPanel()
@@ -174,6 +175,7 @@ func _RefreshActions() -> void:
 func _RefreshBuildPanel() -> void:
 	var settlement := _tycoonSceneManager.GetSettlement()
 	_buildPanel.blessingText = _ActiveBlessingText()
+	_RefreshResearchDetails()
 	for id in _buildIds:
 		var state := settlement.GetFacility(id)
 		var built := state != null and state.IsBuilt()
@@ -246,13 +248,38 @@ func _OnEndTurnRequested() -> void:
 	_tycoonSceneManager.EndTurn()
 
 
-func _BlessingText(id: StringName) -> String:
-	var blessing: FacilityCatalog.Blessing = GameDataManager.GetFacilityCatalog().blessings.get(id)
-	if blessing == null:
+func _EffectText(entry: FacilityCatalog.NamedEffect) -> String:
+	if entry == null:
 		return ""
 	return "%s   ·   %s +%d" % [
-		tr(blessing.displayName), tr(BuildPanel.EFFECT_NAMES[blessing.effect.type]), blessing.effect.value
+		tr(entry.displayName), tr(BuildPanel.EFFECT_NAMES[entry.effect.type]), entry.effect.value
 	]
+
+
+func _BlessingText(id: StringName) -> String:
+	return _EffectText(GameDataManager.GetFacilityCatalog().blessings.get(id))
+
+
+func _LatestTechText() -> String:
+	var campaign: CampaignState = _tycoonSceneManager.GetCampaign()
+	for id: StringName in campaign.restoredTechs:
+		if campaign.restoredTechs[id] == campaign.cycle:
+			return _EffectText(GameDataManager.GetFacilityCatalog().imperialTechs.get(id))
+	return ""
+
+
+func _RefreshResearchDetails() -> void:
+	var campaign: CampaignState = _tycoonSceneManager.GetCampaign()
+	var catalog: FacilityCatalog = GameDataManager.GetFacilityCatalog()
+	var restored: PackedStringArray = []
+	var remaining: PackedStringArray = []
+	for id: StringName in catalog.imperialTechs:
+		var description: String = _EffectText(catalog.imperialTechs[id])
+		if campaign.restoredTechs.has(id):
+			restored.append(tr("%d사이클  ·  %s") % [campaign.restoredTechs[id], description])
+		else:
+			remaining.append(description)
+	_buildPanel.SetResearchDetails(restored, remaining)
 
 
 func _ActiveBlessingText() -> String:
@@ -266,6 +293,9 @@ func _ShowBlessings() -> void:
 	var campaign: CampaignState = _tycoonSceneManager.GetCampaign()
 	popup.displayName = tr("교회의 축복")
 	popup.description = tr("제%d사이클에 받을 축복을 하나 선택하세요. 첫 턴부터 적용됩니다.") % campaign.cycle
+	var tech: String = _LatestTechText()
+	if not tech.is_empty():
+		popup.description += "\n" + tr("제국 기술 복원   ·   %s") % tech
 	for id: StringName in campaign.blessingChoices:
 		var choice: EventChoiceData = EventChoiceData.new()
 		choice.id = id

@@ -180,12 +180,24 @@ func _ProcessCycleStart() -> void:
 	_campaign.activeBlessing = &""
 	_campaign.blessingChoices.clear()
 	_currentTurnContext = null
+	var hasChurch: bool = false
+	var hasLab: bool = false
 	for state: FacilityState in _settlement.facilities:
 		if not state.IsBuilt():
 			continue
 		var facility: FacilityData = _facilityCatalog.GetFacilityData(state.facilityId)
-		if facility == null or facility.interactionId != FacilityCatalog.BLESSING:
+		if facility == null:
 			continue
+		match facility.interactionId:
+			FacilityCatalog.BLESSING:
+				hasChurch = true
+			FacilityCatalog.IMPERIAL_RESEARCH:
+				hasLab = true
+
+	# 완공 순서와 관계없이 복원 결과를 축복 선택과 첫 턴 생산에 반영한다.
+	if hasLab:
+		_RestoreImperialTech()
+	if hasChurch:
 		# 첫 턴 생산 전까지 선택지를 고정한다. 원본 테이블 순서는 바꾸지 않는다.
 		var pool: Array[StringName] = _facilityCatalog.blessings.keys()
 		pool.shuffle()
@@ -194,6 +206,16 @@ func _ProcessCycleStart() -> void:
 		BlessingRequested.emit()
 		return
 	_ProcessTurnStart()
+
+
+func _RestoreImperialTech() -> void:
+	var remaining: Array[StringName] = []
+	for id: StringName in _facilityCatalog.imperialTechs:
+		if not _campaign.restoredTechs.has(id):
+			remaining.append(id)
+	if not remaining.is_empty():
+		var selected: StringName = remaining.pick_random()
+		_campaign.restoredTechs[selected] = _campaign.cycle
 
 
 func HasPendingBlessing() -> bool:
@@ -845,7 +867,7 @@ func ApplyDefenseResult(result: DefenseResult) -> void:
 
 
 func _RefreshStats() -> void:
-	_currentStats = _statSystem.Calculate(_settlement, _campaign.activeBlessing)
+	_currentStats = _statSystem.Calculate(_settlement, _campaign.activeBlessing, _campaign.restoredTechs)
 
 
 func GetMaxPopulation() -> int:

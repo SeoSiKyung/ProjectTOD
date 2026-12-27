@@ -57,36 +57,47 @@ static func LoadFacilityCatalog() -> FacilityCatalog:
 			if not _LoadTradeRates(catalog):
 				return null
 		if facility.interactionId == FacilityCatalog.BLESSING and catalog.blessings.is_empty():
-			if not _LoadBlessings(catalog):
+			if not _LoadNamedEffects("BlessingTable", "blessingId", catalog.blessings):
+				return null
+			if catalog.blessings.size() < FacilityCatalog.BLESSING_COUNT:
+				push_error("BlessingTable: 선택지를 구성할 축복이 부족합니다.")
+				return null
+		if facility.interactionId == FacilityCatalog.IMPERIAL_RESEARCH and catalog.imperialTechs.is_empty():
+			if not _LoadNamedEffects("ImperialTechTable", "techId", catalog.imperialTechs):
 				return null
 	return catalog
 
 
-static func _LoadBlessings(catalog: FacilityCatalog) -> bool:
+static func _LoadNamedEffects(
+	table: String, key: String, entries: Dictionary[StringName, FacilityCatalog.NamedEffect]
+) -> bool:
 	var rows: Array[Dictionary] = []
-	var path: String = _GetTablePath("tycoon", "BlessingTable")
-	if not CSVLoader.ReadRows(path, rows, ["blessingId", "displayName", "effectType", "value"]):
+	var path: String = _GetTablePath("tycoon", table)
+	if not CSVLoader.ReadRows(path, rows, [key, "displayName", "effectType", "value"]):
 		return false
+	if rows.is_empty():
+		push_error("%s: 등록된 효과가 없습니다." % table)
+		return false
+	var allowed: Array[String] = ["GOLD_INCOME", "FOOD_DELTA", "WOOD_INCOME", "STONE_INCOME",
+		"IRON_INCOME", "MAGIC_STONE_INCOME", "TECHNOLOGY"]
+	if table == "ImperialTechTable":
+		allowed.append("MAX_POPULATION")
 	for row: Dictionary in rows:
-		var id: StringName = StringName(row.blessingId)
-		if id == &"" or catalog.blessings.has(id) or row.displayName.is_empty():
-			push_error("BlessingTable: 축복 ID 중복 또는 이름 누락. %s" % id)
+		var id: StringName = StringName(row[key])
+		if id == &"" or entries.has(id) or row.displayName.is_empty():
+			push_error("%s: ID 중복 또는 이름 누락. %s" % [table, id])
 			return false
-		if row.effectType not in ["GOLD_INCOME", "FOOD_DELTA", "WOOD_INCOME", "STONE_INCOME",
-				"IRON_INCOME", "MAGIC_STONE_INCOME", "TECHNOLOGY"]:
-			push_error("BlessingTable: 지원하지 않는 축복 효과. %s / %s" % [id, row.effectType])
+		if row.effectType not in allowed:
+			push_error("%s: 지원하지 않는 효과. %s / %s" % [table, id, row.effectType])
 			return false
-		var blessing: FacilityCatalog.Blessing = FacilityCatalog.Blessing.new()
-		blessing.displayName = row.displayName
-		blessing.effect = FacilityEffectData.new()
-		blessing.effect.type = FacilityEffectData.EffectType[row.effectType]
-		blessing.effect.value = _ReadInt(row, "value", 1, "BlessingTable", id)
-		if blessing.effect.value == INVALID_INT:
+		var entry: FacilityCatalog.NamedEffect = FacilityCatalog.NamedEffect.new()
+		entry.displayName = row.displayName
+		entry.effect = FacilityEffectData.new()
+		entry.effect.type = FacilityEffectData.EffectType[row.effectType]
+		entry.effect.value = _ReadInt(row, "value", 1, table, id)
+		if entry.effect.value == INVALID_INT:
 			return false
-		catalog.blessings[id] = blessing
-	if catalog.blessings.size() < FacilityCatalog.BLESSING_COUNT:
-		push_error("BlessingTable: 선택지를 구성할 축복이 부족합니다.")
-		return false
+		entries[id] = entry
 	return true
 
 

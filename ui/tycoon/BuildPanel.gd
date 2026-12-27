@@ -45,6 +45,9 @@ var _guildLimit: int = 0
 var _categoryById: Dictionary[StringName, FacilityData.Category] = {}
 var _filterById: Dictionary[StringName, ListFilter] = {}
 var blessingText: String
+var _researchProgress: String
+var _restored: PackedStringArray
+var _remaining: PackedStringArray
 var _selected: FacilityData
 var _upgrading: bool
 var _entries: Dictionary[StringName, Control] = {}
@@ -135,6 +138,14 @@ func AddFacility(data: FacilityData) -> void:
 	button.action_pressed.connect(BuildRequested.emit)
 
 
+func SetResearchDetails(restored: PackedStringArray, remaining: PackedStringArray) -> void:
+	_restored = restored
+	_remaining = remaining
+	_researchProgress = tr("기술 복원  %d / %d") % [restored.size(), restored.size() + remaining.size()]
+	if remaining.is_empty():
+		_researchProgress += "   ·   " + tr("모두 복원 완료")
+
+
 func RefreshList(functionalCount: int, guildCount: int) -> void:
 	%Limits.text = tr("기능시설  %d / %d") % [functionalCount, FacilitySystem.FUNCTIONAL_LIMIT]
 	if _guildLimit > 0:
@@ -193,6 +204,8 @@ func Refresh(check: BuildCheckResult, state: FacilityState, task: ConstructionTa
 	var message := _StatusText(check, task.remainingTurns if task != null else 0, built)
 	if built and interaction == FacilityCatalog.TRADE:
 		message = tr("자원 교환 가능")
+	elif built and interaction == FacilityCatalog.IMPERIAL_RESEARCH:
+		message = _researchProgress
 	elif built and interaction == FacilityCatalog.BLESSING:
 		message = tr("다음 사이클부터 축복을 선택합니다.") if blessingText.is_empty() else tr("이번 사이클 축복 적용 중")
 	var level := state.level if built else 0
@@ -239,6 +252,13 @@ func _RefreshDetail(
 
 		if _selected.interactionId == FacilityCatalog.BLESSING:
 			%TargetEffects.text = tr("매 사이클 무작위 축복 %d개 중 1개 선택") % FacilityCatalog.BLESSING_COUNT
+
+	if _selected.interactionId == FacilityCatalog.IMPERIAL_RESEARCH:
+		%CurrentHeading.text = tr("복원한 기술")
+		%CurrentEffects.text = "\n".join(_restored) if not _restored.is_empty() else tr("다음 사이클에 첫 기술을 복원합니다.")
+		%Target.visible = not _remaining.is_empty()
+		%TargetHeading.text = tr("미복원 기술")
+		%TargetEffects.text = "\n".join(_remaining)
 
 	%Price.visible = showBuildCost or (built and check.targetLevel > 0)
 	if %Price.visible:

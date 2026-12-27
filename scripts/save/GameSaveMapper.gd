@@ -42,6 +42,8 @@ static func CreateCampaignState(saveData: CampaignSaveData) -> CampaignState:
 	campaign.activeBlessing = StringName(saveData.activeBlessing)
 	for id: String in saveData.blessingChoices:
 		campaign.blessingChoices.append(StringName(id))
+	for id: String in saveData.restoredTechs:
+		campaign.restoredTechs[StringName(id)] = saveData.restoredTechs[id]
 	campaign.currentTurn = saveData.currentTurn
 	campaign.cycleTurnLimit = saveData.cycleTurnLimit
 
@@ -180,6 +182,8 @@ static func _CreateCampaignSaveData(campaign: CampaignState) -> CampaignSaveData
 	saveData.activeBlessing = String(campaign.activeBlessing)
 	for id: StringName in campaign.blessingChoices:
 		saveData.blessingChoices.append(String(id))
+	for id: StringName in campaign.restoredTechs:
+		saveData.restoredTechs[String(id)] = campaign.restoredTechs[id]
 	saveData.currentTurn = campaign.currentTurn
 	saveData.cycleTurnLimit = campaign.cycleTurnLimit
 	saveData.currentPhase = campaign.currentPhase

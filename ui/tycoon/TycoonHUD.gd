@@ -123,7 +123,13 @@ func _ToggleChanges() -> void:
 		button.Roll(_roll, _expanded)
 
 
-func Refresh(campaign: CampaignState, town: SettlementState, forecast: TurnContext, capacity: int, blessing: String = "") -> void:
+func Refresh(
+	campaign: CampaignState, town: SettlementState, forecast: TurnContext,
+	capacity: int, blessing: String = "", restoredTech: String = ""
+) -> void:
+	%ResearchNotice.visible = campaign.currentTurn == 1 and not restoredTech.is_empty()
+	if %ResearchNotice.visible:
+		%ResearchText.text = tr("제국 기술 복원   ·   %s") % restoredTech
 	%CycleLabel.text = "%d 사이클" % campaign.cycle
 	%TurnLabel.text = "%d / %d 턴" % [campaign.currentTurn, campaign.cycleTurnLimit]
 	for button in _indicators:
@@ -145,6 +151,8 @@ func Refresh(campaign: CampaignState, town: SettlementState, forecast: TurnConte
 	var note := "완공 시설 %d개    ·    공사 중 %d건\n현재 시설과 인구 기준 다음 턴 예상치입니다." % [
 		built, town.constructionTasks.size()
 	]
+	if not restoredTech.is_empty():
+		note += "\n" + tr("이번 사이클 복원   ·   %s") % restoredTech
 	if not blessing.is_empty():
 		note += "\n" + blessing
 	if forecast.foodShortage > 0:

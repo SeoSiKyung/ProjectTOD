@@ -1,0 +1,9 @@
+techId,displayName,effectType,value
+minting,제국 표준 주화법,GOLD_INCOME,10
+irrigation,중력식 관개 수로,FOOD_DELTA,5
+sawmill,수차식 제재기,WOOD_INCOME,6
+stone_hoist,복합 도르래 양중기,STONE_INCOME,3
+ore_washing,수력 선광법,IRON_INCOME,2
+crystal_sorting,마력 결정 선별법,MAGIC_STONE_INCOME,1
+gauges,표준 치수 체계,TECHNOLOGY,10
+housing,다층 석조 주택,MAX_POPULATION,5
