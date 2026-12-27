@@ -586,6 +586,28 @@ func RequestUpgrade(facilityId: StringName) -> bool:
 # =========================================================
 
 
+func _CanTrade() -> bool:
+	return (_CheckFacilityPhase() == BuildCheckResult.Reason.NONE
+		and _eventState != null and not _eventState.HasActiveEvent())
+
+
+func CheckTrade(
+	facilityId: StringName, source: StringName, target: StringName, amount: int
+) -> FacilityInteractionSystem.TradeQuote:
+	if not _CanTrade():
+		return FacilityInteractionSystem.TradeQuote.new()
+	return _facilityInteractionSystem.CheckTrade(_settlement, facilityId, source, target, amount)
+
+
+func RequestTrade(facilityId: StringName, source: StringName, target: StringName, amount: int) -> bool:
+	if not _CanTrade():
+		return false
+	if not _facilityInteractionSystem.RequestTrade(_settlement, facilityId, source, target, amount):
+		return false
+	SettlementChanged.emit()
+	return true
+
+
 func CanInteractWithFacility(facilityId: StringName) -> bool:
 	if _settlement == null:
 		return false

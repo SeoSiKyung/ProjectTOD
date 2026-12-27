@@ -7,6 +7,7 @@ signal SelectionChanged
 
 enum ListFilter { ALL, BUILDABLE, OWNED, IN_PROGRESS }
 
+const TradePanel = preload("res://ui/tycoon/TradePanel.gd")
 const GUILD_GROUP: StringName = &"guild_branch"
 const Effect = FacilityEffectData.EffectType
 const EFFECT_NAMES = {
@@ -31,6 +32,7 @@ const CATEGORIES = {
 	FacilityData.Category.FUNCTIONAL: "기능",
 }
 
+@onready var tradePanel: TradePanel = %TradePanel
 @onready var _categories: TabBar = %Categories
 @onready var _filters: TabBar = %Filters
 @onready var _rows: VBoxContainer = %Rows
@@ -38,6 +40,7 @@ const CATEGORIES = {
 @onready var _empty: Label = %Empty
 @onready var _confirm: BasicButton = %Confirm
 
+var _tradeIds: Array[StringName] = []
 var _guildLimit: int = 0
 var _categoryById: Dictionary[StringName, FacilityData.Category] = {}
 var _filterById: Dictionary[StringName, ListFilter] = {}
@@ -77,6 +80,7 @@ func _OnVisibilityChanged() -> void:
 
 
 func _ShowList() -> void:
+	tradePanel.hide()
 	_selected = null
 	%Detail.hide()
 	%Limits.show()
@@ -124,6 +128,8 @@ func AddFacility(data: FacilityData) -> void:
 	description.text = tr(data.description)
 	description.visible = not description.text.is_empty()
 	var info: BasicButton = row.get_node("%Info")
+	if data.interactionId == FacilityCatalog.TRADE:
+		_tradeIds.append(data.id)
 	info.pressed.connect(_ShowDetail.bind(data))
 	button.actionKey = data.id
 	button.action_pressed.connect(BuildRequested.emit)
@@ -172,6 +178,9 @@ func Refresh(check: BuildCheckResult, state: FacilityState, task: ConstructionTa
 		_filterById[check.facilityId] = ListFilter.BUILDABLE
 	else:
 		_filterById[check.facilityId] = ListFilter.ALL
+	if check.facilityId in _tradeIds:
+		var info: BasicButton = row.get_node("%Info")
+		info.textKey = "자원 교환" if built else "교역소 정보"
 	button.visible = unbuilt
 	button.SetDisabled(not unbuilt or not check.allowed)
 	cost.visible = unbuilt and (check.allowed or check.reason in [
@@ -181,6 +190,8 @@ func Refresh(check: BuildCheckResult, state: FacilityState, task: ConstructionTa
 		cost.text = _FormatCost(check)
 
 	var message := _StatusText(check, task.remainingTurns if task != null else 0, built)
+	if built and check.facilityId in _tradeIds:
+		message = tr("자원 교환 가능")
 	var level := state.level if built else 0
 	status.text = "Lv.%d   ·   %s" % [level, message] if level > 0 else message
 	if built and task == null:
@@ -202,7 +213,13 @@ func _RefreshDetail(
 	showBuildCost: bool
 ) -> void:
 	_upgrading = built
-	%Current.visible = built
+	var trading: bool = built and _selected.interactionId == FacilityCatalog.TRADE
+	%Feedback.visible = not trading
+	if trading:
+		tradePanel.Refresh(_selected.id)
+	else:
+		tradePanel.hide()
+	%Current.visible = built and not trading
 	if built:
 		%CurrentHeading.text = tr("현재  Lv.%d") % level if level > 0 else tr("현재 효과")
 		%CurrentEffects.text = _Effects(_selected.GetEffectData(level))

@@ -52,7 +52,39 @@ static func LoadFacilityCatalog() -> FacilityCatalog:
 		return null
 	if not _LoadFacilityRequirements(catalog):
 		return null
+	for facility: FacilityData in catalog.facilities:
+		if facility.interactionId == FacilityCatalog.TRADE:
+			if not _LoadTradeRates(catalog):
+				return null
+			break
 	return catalog
+
+
+static func _LoadTradeRates(catalog: FacilityCatalog) -> bool:
+	var rows: Array[Dictionary] = []
+	var path: String = _GetTablePath("tycoon", "TradeRateTable")
+	if not CSVLoader.ReadRows(path, rows, ["resourceId", "displayName", "sellValue", "buyValue"]):
+		return false
+	for row: Dictionary in rows:
+		var id: StringName = StringName(row.resourceId)
+		if id not in [&"gold", &"food", &"wood", &"stone", &"iron", &"magicStone"]:
+			push_error("TradeRateTable: 교환할 수 없는 자원입니다. %s" % id)
+			return false
+		if catalog.tradeRates.has(id) or row.displayName.is_empty():
+			push_error("TradeRateTable: 중복 자원 또는 이름 누락. %s" % id)
+			return false
+		var rate: FacilityCatalog.TradeRate = FacilityCatalog.TradeRate.new()
+		rate.displayName = row.displayName
+		rate.sellValue = _ReadInt(row, "sellValue", 1, "TradeRateTable", id)
+		rate.buyValue = _ReadInt(row, "buyValue", 1, "TradeRateTable", id)
+		if rate.sellValue <= 0 or rate.buyValue < rate.sellValue:
+			push_error("TradeRateTable: 매입가는 양수이며 판매가 이하여야 합니다. %s" % id)
+			return false
+		catalog.tradeRates[id] = rate
+	if catalog.tradeRates.size() < 2:
+		push_error("TradeRateTable: 교역에 필요한 자원이 부족합니다.")
+		return false
+	return true
 
 
 static func _LoadFacilityLevels(catalog: FacilityCatalog) -> bool:

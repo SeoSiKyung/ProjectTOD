@@ -1,0 +1,7 @@
+resourceId,displayName,sellValue,buyValue
+gold,금화,4,5
+food,식량,8,10
+wood,목재,8,10
+stone,석재,12,15
+iron,철광석,24,30
+magicStone,마법석,60,75

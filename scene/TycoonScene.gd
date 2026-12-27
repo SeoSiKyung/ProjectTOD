@@ -84,6 +84,9 @@ func _ConnectUISignals() -> void:
 	_buildPanel.BuildRequested.connect(_OnBuildRequested)
 	_buildPanel.UpgradeRequested.connect(_OnUpgradeRequested)
 	_buildPanel.SelectionChanged.connect(_RefreshBuildPanel)
+	_buildPanel.tradePanel.Setup(GameDataManager.GetFacilityCatalog().tradeRates)
+	_buildPanel.tradePanel.PreviewRequested.connect(_OnTradePreview)
+	_buildPanel.tradePanel.TradeRequested.connect(_OnTradeRequested)
 	for data in GameDataManager.GetFacilityCatalog().facilities:
 		if data != null and data.id != &"" and data.IsPlayerBuildable() and not _buildIds.has(data.id):
 			_buildIds.append(data.id)
@@ -186,6 +189,16 @@ func _OnBuildMenuRequested() -> void:
 	_buildPanel.visible = not _buildPanel.visible
 	if _buildPanel.visible:
 		_RefreshBuildPanel()
+
+
+func _OnTradePreview(id: StringName, source: StringName, target: StringName, amount: int) -> void:
+	_buildPanel.tradePanel.ShowQuote(_tycoonSceneManager.CheckTrade(id, source, target, amount))
+
+
+func _OnTradeRequested(id: StringName, source: StringName, target: StringName, amount: int) -> void:
+	if not _buildPanel.tradePanel.is_visible_in_tree() or not _CanUseHUD():
+		return
+	_buildPanel.tradePanel.ShowResult(_tycoonSceneManager.RequestTrade(id, source, target, amount))
 
 
 func _OnBuildRequested(facilityId: StringName) -> void:

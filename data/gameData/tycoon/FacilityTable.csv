@@ -16,7 +16,7 @@ church,교회,FUNCTIONAL,[구현 예정] 사제와 성기사를 영입하고 사
 mercenary_training_ground,용병훈련소,FUNCTIONAL,[구현 예정] 출정할 용병을 훈련해 주력 능력치를 높이는 시설이다.,,1,,0,
 alchemy_workshop,연금공방,FUNCTIONAL,[구현 예정] 출정용 포션과 연금술사 전용 장비를 제작하는 공방이다.,,1,,0,
 blacksmith,대장간,FUNCTIONAL,기술력을 높인다. 전사와 궁수의 전용 장비 제작은 구현 예정이다.,,1,,0,
-trading_post,교역소,FUNCTIONAL,[구현 예정] 보유한 자원을 다른 자원으로 교환하는 교역 거점이다.,,1,,0,
+trading_post,교역소,FUNCTIONAL,보유한 자원을 다른 자원으로 교환한다. 턴은 소모되지 않는다.,resource_trade,1,,0,
 auction_house,경매장,FUNCTIONAL,[구현 예정] 경매가 열리는 턴에 무작위로 출품된 아이템을 구매하는 곳이다.,,1,,0,
 monster_lab,마물연구소,FUNCTIONAL,[구현 예정] 처치한 마물을 연구해 같은 마물에게 주는 피해를 높이고 받는 피해를 줄인다.,,1,,0,
 trap_workshop,함정제작소,FUNCTIONAL,[구현 예정] 디펜스 전장에 배치할 함정을 제작하는 작업장이다.,,1,,0,

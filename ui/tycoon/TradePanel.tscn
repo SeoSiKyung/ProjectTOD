@@ -1,0 +1,148 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/tycoon/TradePanel.gd" id="1"]
+[ext_resource type="PackedScene" path="res://ui/common/buttons/BasicButton.tscn" id="2"]
+
+[node name="TradePanel" type="VBoxContainer"]
+theme_override_constants/separation = 16
+script = ExtResource("1")
+
+[node name="Pair" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="From" type="VBoxContainer" parent="Pair"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="FromTitle" type="Label" parent="Pair/From"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ParchmentTitleLabel"
+text = "내는 자원"
+theme_override_font_sizes/font_size = 22
+
+[node name="Source" type="OptionButton" parent="Pair/From"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+mouse_default_cursor_shape = 2
+
+[node name="Quantity" type="HBoxContainer" parent="Pair/From"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Amount" type="LineEdit" parent="Pair/From/Quantity"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "10"
+placeholder_text = "수량"
+max_length = 18
+select_all_on_focus = true
+alignment = 1
+
+[node name="Maximum" parent="Pair/From/Quantity" instance=ExtResource("2")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 52)
+layout_mode = 2
+size_flags_vertical = 4
+textKey = "최대"
+maxFontSize = 20
+
+[node name="FromBalance" type="Label" parent="Pair/From"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ParchmentLabel"
+text = ""
+autowrap_mode = 3
+
+[node name="Swap" parent="Pair" instance=ExtResource("2")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(112, 52)
+layout_mode = 2
+size_flags_vertical = 4
+textKey = "전환"
+maxFontSize = 20
+
+[node name="To" type="VBoxContainer" parent="Pair"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="ToTitle" type="Label" parent="Pair/To"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ParchmentTitleLabel"
+text = "받는 자원"
+theme_override_font_sizes/font_size = 22
+
+[node name="Target" type="OptionButton" parent="Pair/To"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+mouse_default_cursor_shape = 2
+
+[node name="Output" type="Label" parent="Pair/To"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ParchmentTitleLabel"
+text = ""
+custom_minimum_size = Vector2(0, 52)
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.08, 0.32, 0.29, 1)
+
+[node name="ToBalance" type="Label" parent="Pair/To"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ParchmentLabel"
+text = ""
+autowrap_mode = 3
+
+[node name="Rule" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 2)
+color = Color(0.34, 0.19, 0.07, 0.38)
+
+[node name="Rate" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ParchmentSmallLabel"
+text = ""
+autowrap_mode = 3
+
+[node name="Actions" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Notice" type="Label" parent="Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ParchmentLabel"
+text = ""
+size_flags_horizontal = 3
+autowrap_mode = 3
+
+[node name="Exchange" parent="Actions" instance=ExtResource("2")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 52)
+layout_mode = 2
+size_flags_vertical = 4
+textKey = "교환"
+maxFontSize = 20
+
+[node name="Receipt" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"ParchmentLabel"
+text = ""
+theme_override_colors/font_color = Color(0.08, 0.32, 0.29, 1)
+autowrap_mode = 3
