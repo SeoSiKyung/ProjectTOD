@@ -30,6 +30,7 @@ var _populationSystem: PopulationSystem
 var _stabilitySystem: StabilitySystem
 var _facilityInteractionSystem: FacilityInteractionSystem
 
+var _eventCatalog: EventCatalog
 var _eventSystem: EventSystem
 var _eventResolutionSystem: EventResolutionSystem
 
@@ -65,6 +66,7 @@ func Setup(
 
 	_facilityInteractionSystem.Setup(facilityCatalog)
 
+	_eventCatalog = eventCatalog
 	_eventSystem.Setup(eventCatalog, _facilitySystem.HasFacilitySpace)
 
 	_RefreshStats()
@@ -670,6 +672,32 @@ func RequestTrade(facilityId: StringName, source: StringName, target: StringName
 	return true
 
 
+func GetTavernOffers(facilityId: StringName) -> Array[FacilityCatalog.TavernOffer]:
+	var offers: Array[FacilityCatalog.TavernOffer] = []
+	if (_CheckFacilityPhase() != BuildCheckResult.Reason.NONE or _story == null
+			or _eventState == null or _eventState.HasActiveEvent() or _eventState.HasPendingEvents()
+			or GetFacilityInteractionId(facilityId) != FacilityCatalog.RECRUITMENT):
+		return offers
+	for offer: FacilityCatalog.TavernOffer in _facilityCatalog.tavernOffers.values():
+		if (_campaign.cycle >= offer.minCycle or _campaign.recruitedMercenaryKeys.has(offer.mercenary.mercenaryKey)
+				or (offer.earlyIntelId != &"" and _story.HasIntel(offer.earlyIntelId))):
+			offers.append(offer)
+	return offers
+
+
+func RequestRecruitment(facilityId: StringName, key: int) -> bool:
+	if _campaign == null or _campaign.recruitedMercenaryKeys.has(key):
+		return false
+	for offer in GetTavernOffers(facilityId):
+		if offer.mercenary.mercenaryKey != key or _settlement.gold < offer.goldCost:
+			continue
+		_settlement.gold -= offer.goldCost
+		_campaign.recruitedMercenaryKeys.append(key)
+		SettlementChanged.emit()
+		return true
+	return false
+
+
 func CanInteractWithFacility(facilityId: StringName) -> bool:
 	if _settlement == null:
 		return false
@@ -915,3 +943,60 @@ func GetEventState() -> EventState:
 
 func GetCurrentTurnContext() -> TurnContext:
 	return _currentTurnContext
+
+
+# 대화는 턴을 소모하지 않는다. 화면에서 보낸 ID를 현재 상태로 다시 검증한다.
+func GetResidents(facilityId: StringName = &"") -> Array[EventCatalog.Resident]:
+	var residents: Array[EventCatalog.Resident] = []
+	if _eventCatalog == null or _settlement == null:
+		return residents
+	for npc: EventCatalog.Resident in _eventCatalog.residents.values():
+		if facilityId != &"" and facilityId != npc.facility.id:
+			continue
+		var facility := _settlement.GetFacility(npc.facility.id)
+		if facility != null and facility.IsBuilt():
+			residents.append(npc)
+	return residents
+
+
+func GetDialogueTopics(npcId: StringName) -> Array[EventData]:
+	var topics: Array[EventData] = []
+	if _eventCatalog == null or _story == null or _eventState == null or _campaign == null or _settlement == null:
+		return topics
+	var npc: EventCatalog.Resident = _eventCatalog.residents.get(npcId)
+	if npc == null:
+		return topics
+	for topic in npc.topics:
+		if topic.oneShot and _eventState.HasTriggeredOneShotEvent(topic.id):
+			continue
+		if _eventSystem.MeetsConditions(topic, _campaign, _settlement, _story):
+			topics.append(topic)
+	return topics
+
+
+func HasNewDialogue(facilityId: StringName = &"", npcId: StringName = &"") -> bool:
+	for npc in GetResidents(facilityId):
+		if npcId != &"" and npcId != npc.id:
+			continue
+		for topic in GetDialogueTopics(npc.id):
+			if topic.oneShot:
+				return true
+	return false
+
+
+func ChooseDialogue(npcId: StringName, topicId: StringName, choiceId: StringName) -> EventChoiceData:
+	if (_CheckFacilityPhase() != BuildCheckResult.Reason.NONE or _eventState == null
+			or _eventState.HasActiveEvent() or _eventState.HasPendingEvents()):
+		return null
+	for topic in GetDialogueTopics(npcId):
+		if topic.id != topicId or topic.GetChoiceData(choiceId) == null:
+			continue
+		var choice := _eventResolutionSystem.ApplyChoice(_campaign, _settlement, _story, topic, choiceId)
+		if choice == null:
+			return null
+		if topic.oneShot:
+			_eventState.MarkOneShotTriggered(topic.id)
+		_story.SetStoryFlag(StringName("dialogue:%s:%s" % [topic.id, choice.id]))
+		SettlementChanged.emit()
+		return choice
+	return null

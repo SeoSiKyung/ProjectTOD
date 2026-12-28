@@ -1,0 +1,15 @@
+dialogueId,choiceId,displayText,resultText,setStoryFlags,intelToAdd
+tavern_rumor,listen,그들이 지나온 길을 알려 주게.,강을 거슬러 올라갔답니다. 지휘소에도 한 번 들러 보세요. 그날 밤 순찰대가 뭔가를 봤나 봐요.,heard_northern_ruins_rumor,northern_ruins_rumor
+tavern_rumor,ignore,술기운에 들은 소리겠지.,그럴지도요. 그래도 북쪽 길을 지날 땐 혼자 가지 마세요.,ignored_northern_ruins_rumor,
+watch_log,ask,우리 쪽에서도 답을 보냈나?,한 번요. 그러자 강 건너에서 횃불 셋이 꺼졌습니다. 주점에서 그날 누가 돌아왔는지 물어보시죠.,asked_patrol,three_torches
+watch_log,silence,다음부터는 절대 답하지 말게.,알겠습니다. 일지에는 신호가 온 시간만 남겨 두겠습니다.,ordered_silence,three_torches
+late_guest,take,그 종이를 보여 주게.,여기요. 모서리에 찍힌 작은 종 모양이 보이시죠? 교회에서 쓰는 인장과 닮았어요.,took_note,bell_note
+quiet_watch,mark,나무에 표식을 남겨 두게.,알겠습니다. 벌목장 사람들에게도 나무의 출처를 물어보겠습니다.,marked_logs,marked_timber
+bank,ford,옛 나루의 위치를 알려 주게.,셋째 다리 밑으로 내려가면 말뚝이 두 개 남아 있습니다. 그 사이에 밧줄이 걸려 있지요.,found_ferry,old_ferry
+bell,date,마지막으로 사용한 기록이 있나?,"126년 전입니다. 아르덴이 돌아온 날, 성소의 종을 내렸다고 적혀 있군요.",dated_seal,old_sanctuary
+supply,read,누가 돌려받았는지 알 수 있나?,사람 이름 대신 나루의 번호가 있습니다. 제국은 이 길을 귀환로로 썼습니다.,read_stamp,return_route
+mug,more,조금 더 듣는다.,뜨거우니 손잡이를 잡으세요. 오늘은 제가 대접하겠습니다.,,
+post,more,조금 더 듣는다.,제일 늦게 뜨는 별이랍니다. 제가 늦잠을 잔 걸 아직도 기억하나 봅니다.,,
+axe,more,조금 더 듣는다.,잔가지를 다듬을 땐 아직도 아버지 도끼가 더 좋습니다.,,
+candle,more,조금 더 듣는다.,누군가 이 불빛을 보고 집을 찾는다면 그걸로 충분하지요.,,
+ink,more,조금 더 듣는다.,며칠은 장갑을 끼고 식사해야겠습니다.,,

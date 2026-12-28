@@ -212,11 +212,18 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -508.0
+offset_left = -732.0
 offset_top = -110.0
 offset_right = -32.0
 offset_bottom = -32.0
 theme_override_constants/separation = 16
+
+[node name="Residents" parent="Actions" instance=ExtResource("2")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(208, 78)
+layout_mode = 2
+textKey = "시설 방문"
+maxFontSize = 28
 
 [node name="BuildButton" parent="Actions" instance=ExtResource("2")]
 unique_name_in_owner = true

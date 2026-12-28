@@ -1,0 +1,6 @@
+npcId,facilityId,displayName,greeting
+host,tavern,주점 주인,늘 앉으시던 창가 자리가 비었어요. 오늘은 뭘 들으러 오셨나요?
+scout,command_post,순찰대장,마침 야간 근무가 끝났습니다. 순찰 일지를 가져올까요?
+logger,lumber_camp,벌목꾼,나무 한 그루를 베려면 먼저 바람이 부는 쪽을 봐야죠. 잠깐 앉으시겠어요?
+priest,church,사제,낡은 기록을 말리던 중입니다. 종이에 밴 물기가 좀처럼 빠지질 않네요.
+scholar,imperial_lab,제국 연구원,책상 위 물건은 그대로 두세요. 순서대로 놓는 데만 반나절이 걸렸거든요.

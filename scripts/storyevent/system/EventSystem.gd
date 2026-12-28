@@ -37,51 +37,42 @@ func ProcessTurnStart(
 	):
 		return
 
+	# 한 턴에 한 번만 추첨한다. 같은 확률의 사건이 늘어도 발생 빈도는 유지된다.
+	var roll := _random.randi_range(0, Math.RATIO_SCALE - 1)
+	var candidates: Array[EventData] = []
+	var pending := eventState.GetPendingEventIds()
 	for eventData in _eventCatalog.events:
-		if eventData == null:
+		if eventData == null or eventData.id == &"" or roll >= eventData.triggerChance:
+			continue
+		if eventData.id == eventState.GetActiveEventId() or pending.has(eventData.id):
+			continue
+		if eventState.IsCoolingDown(eventData.id):
+			continue
+		if eventData.oneShot and eventState.HasTriggeredOneShotEvent(eventData.id):
+			continue
+		if not MeetsConditions(eventData, campaign, settlement, story):
 			continue
 
-		if eventData.id == &"":
-			continue
+		if not candidates.is_empty():
+			if eventData.priority < candidates[0].priority:
+				continue
+			if eventData.priority > candidates[0].priority:
+				candidates.clear()
+		candidates.append(eventData)
 
-		# =================================================
-		# 1회성 Event 검사
-		# =================================================
-		if (eventData.oneShot and eventState.HasTriggeredOneShotEvent(eventData.id)):
-			continue
-
-		# =================================================
-		# 발생 조건
-		# =================================================
-		if not _MeetsConditions(eventData, campaign, settlement, story):
-			continue
-
-		# =================================================
-		# 발생 확률
-		# =================================================
-		if not _RollTriggerChance(eventData.triggerChance):
-			continue
-
-		# =================================================
-		# 발생 확정
-		# =================================================
-		context.triggeredEvents.append(eventData.id)
-
-		# =================================================
-		# One Shot 발생 기록
-		#
-		# "처리 완료"가 아니라
-		# "발생한 적 있음"을 기록.
-		# =================================================
-		if eventData.oneShot:
-			eventState.MarkOneShotTriggered(eventData.id)
+	# 동점은 테이블 순서와 무관하게 선택한다. 미선정 사건은 다음 턴에 재판정한다.
+	var selected: EventData
+	if not candidates.is_empty():
+		selected = candidates[_random.randi_range(0, candidates.size() - 1)]
+		context.triggeredEvents.append(selected.id)
+	eventState.FinishTurnSelection(selected)
 
 # =========================================================
 # 발생 조건
 # =========================================================
 
 
-func _MeetsConditions(
+func MeetsConditions(
 	eventData: EventData,
 	campaign: CampaignState,
 	settlement: SettlementState,
@@ -140,20 +131,6 @@ func _MeetsConditions(
 			return false
 		return _hasFacilitySpace.call(settlement, condition.availableFacilityId)
 	return true
-
-# =========================================================
-# 확률
-# =========================================================
-
-
-func _RollTriggerChance(triggerChance: int) -> bool:
-	if triggerChance <= 0:
-		return false
-
-	if triggerChance >= Math.RATIO_SCALE:
-		return true
-
-	return _random.randi_range(0, Math.RATIO_SCALE - 1) < triggerChance
 
 # =========================================================
 # Event 조회

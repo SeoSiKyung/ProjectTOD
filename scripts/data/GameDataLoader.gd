@@ -101,6 +101,35 @@ static func _LoadNamedEffects(
 	return true
 
 
+static func LoadTavernOffers(
+	catalog: FacilityCatalog, events: EventCatalog, mercenaries: Dictionary[int, MercenaryData]
+) -> bool:
+	const TABLE := "TavernTable"
+	var rows: Array[Dictionary] = []
+	if not CSVLoader.ReadRows(_GetTablePath("tycoon", TABLE), rows, [
+		"mercenaryKey", "goldCost", "minCycle", "earlyIntelId", "description"
+	]):
+		return false
+	var offers: Dictionary[int, FacilityCatalog.TavernOffer] = {}
+	for row: Dictionary in rows:
+		var key := _ReadInt(row, "mercenaryKey", 0, TABLE)
+		var offer := FacilityCatalog.TavernOffer.new()
+		offer.mercenary = mercenaries.get(key)
+		offer.goldCost = _ReadInt(row, "goldCost", 0, TABLE, row.mercenaryKey)
+		offer.minCycle = _ReadInt(row, "minCycle", 1, TABLE, row.mercenaryKey)
+		offer.earlyIntelId = StringName(row.earlyIntelId)
+		offer.description = row.description
+		if (offer.mercenary == null or offer.mercenary.isHero or offers.has(key)
+				or offer.goldCost == INVALID_INT or offer.minCycle == INVALID_INT
+				or offer.description.is_empty()
+				or (offer.earlyIntelId != &"" and not events.intelNames.has(offer.earlyIntelId))):
+			push_error("TavernTable: 용병, 비용 또는 등장 조건 오류. %s" % row.mercenaryKey)
+			return false
+		offers[key] = offer
+	catalog.tavernOffers = offers
+	return true
+
+
 static func _LoadTradeRates(catalog: FacilityCatalog) -> bool:
 	var rows: Array[Dictionary] = []
 	var path: String = _GetTablePath("tycoon", "TradeRateTable")
@@ -250,14 +279,121 @@ static func LoadTycoonEvents(facilities: FacilityCatalog) -> EventCatalog:
 	var catalog: EventCatalog = EventCatalog.new()
 	if not _LoadEvents(catalog, facilities) or not _LoadEventChoices(catalog):
 		return null
-	return _LoadGuildInvitations(catalog, facilities)
+	if _LoadGuildInvitations(catalog, facilities) == null:
+		return null
+	if not _LoadDialogues(catalog, facilities):
+		push_error("주민 대화 데이터 및 참조를 확인하세요.")
+		return null
+	return catalog
+
+
+static func _LoadDialogues(catalog: EventCatalog, facilities: FacilityCatalog) -> bool:
+	var rows: Array[Dictionary] = []
+	if not CSVLoader.ReadRows(_GetTablePath("tycoon", "IntelTable"), rows, ["intelId", "displayName", "description"]):
+		return false
+	for row: Dictionary in rows:
+		var id := StringName(row.intelId)
+		if id == &"" or catalog.intelNames.has(id) or row.displayName.is_empty() or row.description.is_empty():
+			push_error("IntelTable: 정보 ID 또는 문구 오류. %s" % id)
+			return false
+		catalog.intelNames[id] = row.displayName
+		catalog.intelDescriptions[id] = row.description
+
+	rows.clear()
+	if not CSVLoader.ReadRows(_GetTablePath("tycoon", "NpcTable"), rows, [
+		"npcId", "facilityId", "displayName", "greeting"
+	]):
+		return false
+	for row: Dictionary in rows:
+		var npc := EventCatalog.Resident.new()
+		npc.id = StringName(row.npcId)
+		npc.facility = facilities.GetFacilityData(StringName(row.facilityId))
+		npc.displayName = row.displayName
+		npc.greeting = row.greeting
+		if (npc.id == &"" or catalog.residents.has(npc.id) or npc.facility == null
+				or npc.displayName.is_empty() or npc.greeting.is_empty()):
+			push_error("NpcTable: 주민 ID, 시설 또는 문구 오류. %s" % npc.id)
+			return false
+		catalog.residents[npc.id] = npc
+
+	rows.clear()
+	if not CSVLoader.ReadRows(_GetTablePath("tycoon", "DialogueTable"), rows, [
+		"dialogueId", "npcId", "displayName", "description", "oneShot",
+		"requiredStoryFlags", "excludedStoryFlags", "requiredIntelIds"
+	]):
+		return false
+	for row: Dictionary in rows:
+		var npc: EventCatalog.Resident = catalog.residents.get(StringName(row.npcId))
+		var topic := EventData.new()
+		topic.id = StringName(row.dialogueId)
+		topic.displayName = row.displayName
+		topic.description = row.description
+		var once: Variant = _ReadBool(row, "oneShot", "DialogueTable", row.dialogueId)
+		if (npc == null or topic.id == &"" or catalog.GetEventData(topic.id) != null
+				or once == null or topic.displayName.is_empty() or topic.description.is_empty()):
+			push_error("DialogueTable: 대화 ID, 주민 또는 필수 항목 오류. %s" % topic.id)
+			return false
+		topic.oneShot = once
+		var condition := EventConditionData.new()
+		condition.requiredFacilityIds.append(npc.facility.id)
+		for field: String in ["requiredStoryFlags", "excludedStoryFlags", "requiredIntelIds"]:
+			if not _ReadEventIds(row[field], condition.get(field)):
+				push_error("DialogueTable: 조건 목록 오류. %s / %s" % [topic.id, field])
+				return false
+		for flag in condition.requiredStoryFlags:
+			if condition.excludedStoryFlags.has(flag):
+				push_error("DialogueTable: 필수 및 제외 조건 중복. %s" % topic.id)
+				return false
+		topic.condition = condition
+		npc.topics.append(topic)
+		catalog.dialogues[topic.id] = topic
+
+	rows.clear()
+	if not CSVLoader.ReadRows(_GetTablePath("tycoon", "DialogueChoiceTable"), rows, [
+		"dialogueId", "choiceId", "displayText", "resultText", "setStoryFlags", "intelToAdd"
+	]):
+		return false
+	for row: Dictionary in rows:
+		var topic: EventData = catalog.dialogues.get(StringName(row.dialogueId))
+		var choice := EventChoiceData.new()
+		choice.id = StringName(row.choiceId)
+		choice.displayText = row.displayText
+		choice.resultText = row.resultText
+		choice.result = EventResultData.new()
+		if (topic == null or choice.id == &"" or topic.GetChoiceData(choice.id) != null
+				or choice.displayText.is_empty() or choice.resultText.is_empty()
+				or not _ReadEventIds(row.setStoryFlags, choice.result.setStoryFlags)
+				or not _ReadEventIds(row.intelToAdd, choice.result.intelToAdd)):
+			push_error("DialogueChoiceTable: 대화 참조 또는 선택지 오류. %s / %s" % [row.dialogueId, choice.id])
+			return false
+		topic.choices.append(choice)
+
+	for npc: EventCatalog.Resident in catalog.residents.values():
+		if npc.topics.is_empty():
+			push_error("NpcTable: 대화 누락. %s" % npc.id)
+			return false
+	for event: EventData in catalog.events + catalog.dialogues.values():
+		if event.choices.is_empty():
+			push_error("DialogueChoiceTable: 선택지 누락. %s" % event.id)
+			return false
+		var ids: Array[StringName] = []
+		if event.condition != null:
+			ids.append_array(event.condition.requiredIntelIds)
+		for choice in event.choices:
+			if choice.result != null:
+				ids.append_array(choice.result.intelToAdd)
+		for id in ids:
+			if not catalog.intelNames.has(id):
+				push_error("IntelTable: 미등록 정보. %s / %s" % [event.id, id])
+				return false
+	return true
 
 
 static func _LoadEvents(catalog: EventCatalog, facilities: FacilityCatalog) -> bool:
 	const TABLE: String = "EventTable"
 	var rows: Array[Dictionary] = []
 	if not CSVLoader.ReadRows(_GetTablePath("tycoon", TABLE), rows, [
-		"eventId", "displayName", "description", "triggerChance", "oneShot", "minCycle", "maxCycle",
+		"eventId", "displayName", "description", "triggerChance", "oneShot", "priority", "cooldownTurns", "minCycle", "maxCycle",
 		"minTurn", "maxStability", "requiredFacilityIds", "requiredStoryFlags", "excludedStoryFlags", "requiredIntelIds"
 	]):
 		return false
@@ -275,6 +411,13 @@ static func _LoadEvents(catalog: EventCatalog, facilities: FacilityCatalog) -> b
 			push_error("EventTable: 발생 확률 또는 일회성 설정 오류. %s" % event.id)
 			return false
 		event.oneShot = oneShot
+		event.priority = _ReadInt(row, "priority", 0, TABLE, row.eventId)
+		event.cooldownTurns = _ReadInt(row, "cooldownTurns", 0, TABLE, row.eventId)
+		if event.priority == INVALID_INT or event.cooldownTurns == INVALID_INT:
+			return false
+		if event.oneShot and event.cooldownTurns > 0:
+			push_error("EventTable: 일회성 사건에는 대기 턴을 지정할 수 없습니다. %s" % event.id)
+			return false
 		var condition: EventConditionData = EventConditionData.new()
 		for field: String in ["minCycle", "maxCycle", "minTurn", "maxStability"]:
 			var value: int = _ReadInt(row, field, 0, TABLE, row.eventId)
@@ -361,7 +504,7 @@ static func _LoadGuildInvitations(catalog: EventCatalog, facilities: FacilityCat
 	var path: String = _GetTablePath("tycoon", "GuildInvitationTable")
 	if not CSVLoader.ReadRows(path, rows, [
 		"eventId", "branchId", "requiredFacilityIds", "title", "description",
-		"inviteResult", "aidResult", "aidResource", "aidAmount"
+		"inviteResult", "aidResult", "aidResource", "aidAmount", "priority"
 	]):
 		return null
 	var branches: Array[StringName] = []
@@ -403,6 +546,9 @@ static func _GuildInvitation(row: Dictionary, branch: FacilityData, facilities: 
 	event.id = StringName(row.eventId)
 	event.displayName = row.title
 	event.description = row.description
+	event.priority = _ReadInt(row, "priority", 0, "GuildInvitationTable", row.eventId)
+	if event.priority == INVALID_INT:
+		return null
 	event.triggerChance = Math.RATIO_SCALE
 	event.oneShot = true
 	event.condition = EventConditionData.new()

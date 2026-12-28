@@ -90,6 +90,9 @@ func _LoadGameData() -> void:
 
 	_mercenaryDataByKey = GameDataLoader.LoadMercenaryData()
 	_mercenaryBuffDataByKey = GameDataLoader.LoadMercenaryBuffData()
+	if _facilityCatalog != null and _tycoonEvents != null:
+		if not GameDataLoader.LoadTavernOffers(_facilityCatalog, _tycoonEvents, _mercenaryDataByKey):
+			_tycoonEvents = null
 
 	_defenseSpawnDataByCycle = GameDataLoader.LoadDefenseSpawnData()
 

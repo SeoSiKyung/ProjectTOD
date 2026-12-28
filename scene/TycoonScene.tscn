@@ -9,6 +9,8 @@
 
 [ext_resource type="PackedScene" path="res://ui/tycoon/BuildPanel.tscn" id="6_build"]
 
+[ext_resource type="PackedScene" path="res://ui/tycoon/DialoguePanel.tscn" id="7_talk"]
+
 [node name="TycoonScene" type="Node2D" unique_id=556162371]
 script = ExtResource("1_wn7t6")
 
@@ -26,6 +28,10 @@ grow_vertical = 2
 layout_mode = 1
 
 [node name="BuildPanel" parent="UI/UIRoot" instance=ExtResource("6_build")]
+visible = false
+layout_mode = 1
+
+[node name="DialoguePanel" parent="UI/UIRoot" instance=ExtResource("7_talk")]
 visible = false
 layout_mode = 1
 

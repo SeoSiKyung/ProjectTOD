@@ -12,6 +12,8 @@ extends Resource
 # =========================================================
 
 @export_range(0, 1000, 1) var triggerChance: int = 0
+@export var priority: int = 0
+@export var cooldownTurns: int = 0
 
 # =========================================================
 # 1회성

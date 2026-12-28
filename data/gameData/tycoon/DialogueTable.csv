@@ -1,0 +1,13 @@
+dialogueId,npcId,displayName,description,oneShot,requiredStoryFlags,excludedStoryFlags,requiredIntelIds
+tavern_rumor,host,사냥꾼들이 무슨 얘길 하던가?,북쪽 폐허에 다녀온 두 사람이 같은 꿈을 꿨대요. 돌문 안쪽에서 누가 문을 두드리더랍니다. 그런데 말이죠. 한 사람은 아직 잠들기도 전이었대요.,1,,heard_northern_ruins_rumor|ignored_northern_ruins_rumor,
+watch_log,scout,폐허 쪽에서 들린 소리를 조사했나?,"해가 진 뒤 세 번씩, 두 차례 울렸습니다. 우리 초병이 쓰는 신호와 똑같았습니다.",1,,,northern_ruins_rumor
+late_guest,host,횃불이 꺼진 밤에 누가 돌아왔지?,"한 사람이요. 장화엔 진흙이 잔뜩 묻었는데, 외투는 보송보송했어요. 물에 젖은 종이 한 장을 맡기고 갔죠.",1,asked_patrol,,three_torches
+quiet_watch,scout,지난번 명령 뒤로 달라진 게 있나?,이제 신호가 오지 않습니다. 대신 아침마다 강둑에 새 장작 세 개가 놓여 있습니다.,1,ordered_silence,,
+bank,logger,북쪽 강가의 불빛을 본 적 있나?,불빛이 물 위에 비치지 않던데요. 그쪽은 옛날에 나룻배가 다니던 자리입니다.,1,,,three_torches
+bell,priest,이 종 모양 인장이 교회의 것인가?,지금은 종 아래에 별을 새깁니다. 별이 없는 것은 강 건너 성소에서 쓰던 물건이지요.,1,,,bell_note
+supply,scholar,제국의 보급 인장을 살펴봐 주게.,"물자를 보낼 때는 테두리를 한 번, 돌려받을 때는 두 번 찍었습니다. 이건 두 줄이군요.",1,,,imperial_supply_seal
+mug,host,오늘의 추천은 뭔가?,잘 익은 사과를 넣고 끓인 차예요. 한 잔 드릴까요?,0,,,
+post,scout,경계 근무는 어떤가?,밤이 길어지면 초병들이 별에 이름을 붙입니다. 어제는 제 이름도 붙였더군요.,0,,,
+axe,logger,도끼를 왜 두 자루씩 들고 다니나?,하나는 제 것이고 하나는 아버지 겁니다. 날이 아주 얇지요.,0,,,
+candle,priest,창가의 초는 누구를 위한 건가?,돌아올 길을 잃은 이들을 위해 매일 켜 둡니다.,0,,,
+ink,scholar,손끝이 온통 파랗군.,오래된 글씨를 되살리는 잉크입니다. 비누로는 안 지워지더군요.,0,,,

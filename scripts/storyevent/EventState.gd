@@ -1,6 +1,8 @@
 class_name EventState
 extends RefCounted
 
+var _remainingCooldowns: Dictionary[String, int] = {}
+
 var _activeEventId: StringName = &""
 
 var _pendingEventIds: Array[StringName] = []
@@ -89,6 +91,29 @@ func MarkOneShotTriggered(eventId: StringName) -> void:
 func GetTriggeredOneShotEventIds() -> Array[StringName]:
 	return _triggeredOneShotEventIds.duplicate()
 
+
+func IsCoolingDown(eventId: StringName) -> bool:
+	return _remainingCooldowns.has(String(eventId))
+
+
+# 이번 턴의 후보 판정이 끝난 뒤 기존 대기 시간을 차감한다.
+func FinishTurnSelection(selected: EventData) -> void:
+	for id: String in _remainingCooldowns.keys():
+		_remainingCooldowns[id] -= 1
+		if _remainingCooldowns[id] <= 0:
+			_remainingCooldowns.erase(id)
+
+	if selected == null:
+		return
+	if selected.oneShot:
+		MarkOneShotTriggered(selected.id)
+	elif selected.cooldownTurns > 0:
+		_remainingCooldowns[String(selected.id)] = selected.cooldownTurns
+
+
+func GetRemainingCooldowns() -> Dictionary[String, int]:
+	return _remainingCooldowns.duplicate()
+
 # =========================================================
 # Load
 #
@@ -102,7 +127,9 @@ func Restore(
 	activeEventId: StringName,
 	pendingEventIds: Array[StringName],
 	triggeredOneShotEventIds: Array[StringName],
+	remainingCooldowns: Dictionary[String, int] = {},
 ) -> void:
+	_remainingCooldowns = remainingCooldowns.duplicate()
 	_activeEventId = activeEventId
 
 	_pendingEventIds = (pendingEventIds.duplicate())

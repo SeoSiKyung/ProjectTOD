@@ -12,6 +12,7 @@ enum Phase {
 # =========================================================
 
 var cycle: int = 1
+var recruitedMercenaryKeys: Array[int] = []
 var defenseWins: int = 0
 var activeBlessing: StringName = &""
 var blessingChoices: Array[StringName] = []

@@ -12,6 +12,8 @@ var _tycoonSceneManager: TycoonSceneManager
 # =========================================================
 
 @onready var _eventPopup: EventPopup = ($UI/UIRoot/EventPopup)
+const DialoguePanel = preload("res://ui/tycoon/DialoguePanel.gd")
+@onready var _dialogue: DialoguePanel = $UI/UIRoot/DialoguePanel
 @onready var _buildPanel: BuildPanel = $UI/UIRoot/BuildPanel
 var _buildIds: Array[StringName] = []
 @onready var _hud: TycoonHUD = $UI/UIRoot/HUD
@@ -75,6 +77,10 @@ func _ConnectManagerSignals() -> void:
 
 
 func _ConnectUISignals() -> void:
+	_dialogue.Setup(_tycoonSceneManager, GameDataManager.GetTycoonEvents())
+	_dialogue.visibility_changed.connect(_RefreshActions)
+	_hud.VisitRequested.connect(_OpenVisit)
+	_buildPanel.VisitRequested.connect(_OpenVisit)
 	_hud.DetailsRequested.connect(_OnDetailsRequested)
 	_hud.BuildMenuRequested.connect(_OnBuildMenuRequested)
 	_buildPanel.BuildRequested.connect(_OnBuildRequested)
@@ -143,6 +149,7 @@ func _StartOrRestoreTycoon() -> void:
 # =========================================================
 
 func _RefreshHUDData() -> void:
+	_hud.ShowVisitNotice(_tycoonSceneManager.HasNewDialogue())
 	_hud.Refresh(
 		_tycoonSceneManager.GetCampaign(),
 		_tycoonSceneManager.GetSettlement(),
@@ -161,6 +168,7 @@ func _CanUseHUD() -> bool:
 		and not _tycoonSceneManager.HasPendingBlessing()
 		and not _tycoonSceneManager.GetEventState().HasActiveEvent()
 		and not _eventPopup.visible
+		and not _dialogue.visible
 	)
 
 
@@ -180,10 +188,17 @@ func _RefreshBuildPanel() -> void:
 		var built := state != null and state.IsBuilt()
 		var check := _tycoonSceneManager.CheckUpgrade(id) if built else _tycoonSceneManager.CheckBuild(id)
 		_buildPanel.Refresh(check, state, settlement.GetConstructionTask(id))
+		var available := built and not _tycoonSceneManager.GetResidents(id).is_empty()
+		_buildPanel.RefreshVisit(id, available, available and _tycoonSceneManager.HasNewDialogue(id))
 	_buildPanel.RefreshList(
 		_tycoonSceneManager.GetFunctionalFacilityCount(),
 		_tycoonSceneManager.GetFacilityGroupCount(FacilityCatalog.GUILD_GROUP)
 	)
+
+
+func _OpenVisit(facilityId: StringName = &"") -> void:
+	if _CanUseHUD() and not _tycoonSceneManager.HasPendingEvents():
+		_dialogue.Open(facilityId)
 
 
 func _OnDetailsRequested() -> void:

@@ -4,6 +4,7 @@ extends Control
 signal EndTurnRequested
 signal BuildMenuRequested
 signal DetailsRequested
+signal VisitRequested
 
 @onready var _buildButton: BasicButton = %BuildButton
 @onready var _endTurnButton: BasicButton = %EndTurnButton
@@ -32,6 +33,7 @@ func _ready() -> void:
 	_summary.visibility_changed.connect(_UpdateButtons)
 	_buildButton.pressed.connect(BuildMenuRequested.emit)
 	_endTurnButton.pressed.connect(EndTurnRequested.emit)
+	%Residents.pressed.connect(VisitRequested.emit)
 	_details.pressed.connect(DetailsRequested.emit)
 	_expand.pressed.connect(_ToggleChanges)
 	%Close.pressed.connect(_summary.hide)
@@ -203,5 +205,9 @@ func _UpdateButtons() -> void:
 	_expand.disabled = not _actionsEnabled or _summary.visible
 	if _expand.disabled:
 		_HideHint()
-	for button: BasicButton in [_buildButton, _endTurnButton, _details]:
+	for button: BasicButton in [_buildButton, _endTurnButton, _details, %Residents]:
 		button.SetDisabled(not _actionsEnabled or _summary.visible)
+
+
+func ShowVisitNotice(available: bool) -> void:
+	%Residents.textKey = "시설 방문  ●" if available else "시설 방문"

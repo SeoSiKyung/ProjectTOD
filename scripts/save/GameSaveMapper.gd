@@ -44,6 +44,7 @@ static func CreateCampaignState(saveData: CampaignSaveData) -> CampaignState:
 		campaign.blessingChoices.append(StringName(id))
 	for id: String in saveData.restoredTechs:
 		campaign.restoredTechs[StringName(id)] = saveData.restoredTechs[id]
+	campaign.recruitedMercenaryKeys = saveData.recruitedMercenaryKeys.duplicate()
 	campaign.currentTurn = saveData.currentTurn
 	campaign.cycleTurnLimit = saveData.cycleTurnLimit
 
@@ -162,6 +163,7 @@ static func CreateEventState(saveData: EventSaveData) -> EventState:
 		StringName(saveData.activeEventId),
 		pendingEventIds,
 		triggeredOneShotEventIds,
+		saveData.remainingCooldowns,
 	)
 
 	return eventState
@@ -184,6 +186,7 @@ static func _CreateCampaignSaveData(campaign: CampaignState) -> CampaignSaveData
 		saveData.blessingChoices.append(String(id))
 	for id: StringName in campaign.restoredTechs:
 		saveData.restoredTechs[String(id)] = campaign.restoredTechs[id]
+	saveData.recruitedMercenaryKeys = campaign.recruitedMercenaryKeys.duplicate()
 	saveData.currentTurn = campaign.currentTurn
 	saveData.cycleTurnLimit = campaign.cycleTurnLimit
 	saveData.currentPhase = campaign.currentPhase
@@ -277,6 +280,7 @@ static func _CreateStorySaveData(story: StoryState) -> StorySaveData:
 
 static func _CreateEventSaveData(eventState: EventState) -> EventSaveData:
 	var saveData := EventSaveData.new()
+	saveData.remainingCooldowns = eventState.GetRemainingCooldowns()
 
 	if eventState == null:
 		return saveData

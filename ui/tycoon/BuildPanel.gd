@@ -4,6 +4,7 @@ extends Control
 signal BuildRequested(facilityId: StringName)
 signal UpgradeRequested(facilityId: StringName)
 signal SelectionChanged
+signal VisitRequested(facilityId: StringName)
 
 enum ListFilter { ALL, BUILDABLE, OWNED, IN_PROGRESS }
 
@@ -63,6 +64,7 @@ func _ready() -> void:
 	_filters.tab_changed.connect(_OnFilterChanged)
 	_close.pressed.connect(hide)
 	%Back.pressed.connect(_ShowList)
+	%Talk.pressed.connect(_OnTalk)
 	_confirm.pressed.connect(_OnConfirm)
 	visibility_changed.connect(_OnVisibilityChanged)
 
@@ -347,3 +349,15 @@ func _StatusText(check: BuildCheckResult, remainingTurns: int, built: bool) -> S
 			return tr("타이쿤에서만 건설할 수 있습니다.")
 		_:
 			return tr("업그레이드할 수 없습니다.") if built else tr("건설할 수 없는 시설입니다.")
+
+
+func _OnTalk() -> void:
+	if _selected != null:
+		VisitRequested.emit(_selected.id)
+
+
+func RefreshVisit(id: StringName, available: bool, hasNew: bool) -> void:
+	if _selected == null or _selected.id != id:
+		return
+	%Talk.visible = available
+	%Talk.textKey = "방문하기  ●" if hasNew else "방문하기"
