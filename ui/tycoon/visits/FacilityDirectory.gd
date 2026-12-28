@@ -6,11 +6,14 @@ const CARD: PackedScene = preload("res://ui/tycoon/visits/FacilityCard.tscn")
 const VILLAGE: int = 5
 
 @export var _atlas: Texture2D
+@export var _artwork: Dictionary[StringName, AtlasTexture] = {}
 @export var _tiles: Dictionary[StringName, int] = {}
 
 
 
 func GetArtwork(id: StringName = &"") -> AtlasTexture:
+	if _artwork.has(id):
+		return _artwork[id]
 	var tile: int = _tiles.get(id, VILLAGE)
 	var art: AtlasTexture = AtlasTexture.new()
 	art.atlas = _atlas

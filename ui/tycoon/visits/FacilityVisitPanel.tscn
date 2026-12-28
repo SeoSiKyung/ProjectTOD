@@ -7,9 +7,40 @@
 [ext_resource type="PackedScene" path="res://ui/tycoon/DialoguePanel.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://ui/tycoon/visits/TavernInterior.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://ui/tycoon/visits/CommandPostInterior.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://ui/tycoon/visits/LumberCampInterior.tscn" id="10_lumber"]
+[ext_resource type="PackedScene" path="res://ui/tycoon/visits/QuarryInterior.tscn" id="11_quarry"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/Quarry.png" id="12_stone"]
+[ext_resource type="PackedScene" path="res://ui/tycoon/visits/IronMineInterior.tscn" id="13_mine"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/IronMine.png" id="14_iron"]
+[ext_resource type="PackedScene" path="res://ui/tycoon/visits/MagicStoneMineInterior.tscn" id="15_crystal"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/MagicStoneMine.png" id="16_magic"]
+[ext_resource type="PackedScene" path="res://ui/tycoon/visits/FarmInterior.tscn" id="17_farm"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/Farm.png" id="18_farm"]
+[ext_resource type="PackedScene" path="res://ui/tycoon/visits/CommercialDistrictInterior.tscn" id="19_commercial_district"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/CommercialDistrict.png" id="20_commercial_district"]
 [ext_resource type="Script" path="res://ui/tycoon/visits/VisitOverlay.gd" id="8"]
 
 [ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/Visits.png" id="9_cards"]
+
+[sub_resource type="AtlasTexture" id="FarmCard"]
+atlas = ExtResource("18_farm")
+region = Rect2(0, 0, 940, 940)
+
+[sub_resource type="AtlasTexture" id="CommercialDistrictCard"]
+atlas = ExtResource("20_commercial_district")
+region = Rect2(0, 0, 940, 940)
+
+[sub_resource type="AtlasTexture" id="QuarryCard"]
+atlas = ExtResource("12_stone")
+region = Rect2(0, 0, 860, 940)
+
+[sub_resource type="AtlasTexture" id="IronMineCard"]
+atlas = ExtResource("14_iron")
+region = Rect2(0, 0, 940, 940)
+
+[sub_resource type="AtlasTexture" id="MagicStoneMineCard"]
+atlas = ExtResource("16_magic")
+region = Rect2(0, 0, 940, 940)
 
 [node name="FacilityVisitPanel" type="ColorRect"]
 anchors_preset = 15
@@ -52,6 +83,13 @@ anchor_bottom = 1.0000000
 
 script = ExtResource("4")
 _atlas = ExtResource("9_cards")
+_artwork = Dictionary[StringName, AtlasTexture]({
+&"farm": SubResource("FarmCard"),
+&"commercial_district": SubResource("CommercialDistrictCard"),
+&"quarry": SubResource("QuarryCard"),
+&"iron_mine": SubResource("IronMineCard"),
+&"magic_stone_mine": SubResource("MagicStoneMineCard")
+})
 _tiles = Dictionary[StringName, int]({
 &"tavern": 0,
 &"command_post": 1,
@@ -124,6 +162,30 @@ visible = false
 layout_mode = 1
 
 [node name="CommandPost" parent="Interiors" instance=ExtResource("7")]
+visible = false
+layout_mode = 1
+
+[node name="LumberCamp" parent="Interiors" instance=ExtResource("10_lumber")]
+visible = false
+layout_mode = 1
+
+[node name="Quarry" parent="Interiors" instance=ExtResource("11_quarry")]
+visible = false
+layout_mode = 1
+
+[node name="IronMine" parent="Interiors" instance=ExtResource("13_mine")]
+visible = false
+layout_mode = 1
+
+[node name="MagicStoneMine" parent="Interiors" instance=ExtResource("15_crystal")]
+visible = false
+layout_mode = 1
+
+[node name="Farm" parent="Interiors" instance=ExtResource("17_farm")]
+visible = false
+layout_mode = 1
+
+[node name="CommercialDistrict" parent="Interiors" instance=ExtResource("19_commercial_district")]
 visible = false
 layout_mode = 1
 

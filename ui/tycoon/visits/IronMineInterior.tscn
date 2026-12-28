@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/tycoon/visits/IronMineInterior.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/IronMine.png" id="2"]
+[ext_resource type="Script" path="res://ui/tycoon/VisitHotspot.gd" id="4_area"]
+
+[sub_resource type="StyleBoxEmpty" id="Clear"]
+
+[node name="IronMineInterior" type="TextureRect"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 6
+script = ExtResource("1")
+_facilityId = &"iron_mine"
+_instruction = "광차나 광부을 선택하세요"
+_workHint = "광차   ·   철광석 생산 현황"
+
+[node name="Work" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(37,475, 57,468, 72,444, 110,435, 164,392, 180,395, 204,354, 234,344, 265,325, 287,327, 322,297, 351,308, 407,299, 439,314, 460,348, 488,350, 519,384, 542,400, 569,393, 610,414, 630,449, 647,450, 682,476, 715,475, 733,489, 729,533, 717,533, 686,673, 691,750, 679,791, 654,814, 615,811, 591,786, 531,801, 514,850, 485,885, 417,882, 384,844, 357,841, 351,819, 253,825, 224,864, 152,862, 125,843, 113,791, 70,784, 70,734, 85,733, 49,530, 37,524)
+
+[node name="Talk" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(1193,158, 1204,116, 1243,73, 1314,67, 1377,99, 1416,150, 1424,207, 1406,234, 1416,247, 1477,224, 1515,231, 1534,264, 1575,301, 1581,341, 1606,378, 1600,421, 1637,489, 1613,538, 1622,570, 1638,599, 1620,664, 1597,678, 1561,758, 1602,835, 1589,889, 1603,940, 1109,940, 1110,905, 1083,882, 1103,823, 1096,801, 1139,727, 1142,668, 1127,644, 1147,590, 1037,583, 1038,563, 978,543, 957,491, 959,450, 973,417, 993,397, 1024,321, 1026,302, 1079,252, 1122,266, 1148,298, 1133,318, 1147,361, 1134,393, 1200,357, 1235,336, 1234,317, 1282,292, 1232,253, 1201,213)

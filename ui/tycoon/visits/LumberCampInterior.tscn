@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/tycoon/visits/LumberCampInterior.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/LumberCamp.png" id="2"]
+[ext_resource type="Script" path="res://ui/tycoon/VisitHotspot.gd" id="4_area"]
+
+[sub_resource type="StyleBoxEmpty" id="Clear"]
+
+[node name="LumberCampInterior" type="TextureRect"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 6
+script = ExtResource("1")
+_facilityId = &"lumber_camp"
+_instruction = "통나무 더미나 벌목꾼을 선택하세요"
+_workHint = "통나무 더미   ·   목재 생산 현황"
+
+[node name="Work" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(0,601, 22,570, 48,566, 28,538, 38,505, 66,489, 101,480, 88,459, 94,428, 130,407, 207,387, 249,354, 320,341, 372,316, 444,304, 486,319, 519,343, 533,385, 588,435, 622,483, 645,521, 671,526, 692,558, 713,585, 717,641, 736,653, 766,659, 780,692, 778,727, 806,732, 819,781, 167,826, 0,789)
+
+[node name="Talk" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(1041,94, 1075,59, 1111,32, 1172,36, 1213,68, 1231,112, 1224,180, 1218,201, 1228,233, 1283,215, 1319,236, 1326,249, 1361,248, 1386,295, 1420,318, 1445,381, 1467,433, 1477,503, 1506,646, 1471,690, 1476,742, 1441,808, 1373,891, 1327,940, 1084,940, 984,850, 914,841, 961,614, 933,594, 920,556, 930,516, 931,480, 955,459, 955,418, 989,369, 998,334, 1036,315, 1037,295, 1073,263, 1127,255, 1118,236, 1091,225, 1080,190, 1064,157)

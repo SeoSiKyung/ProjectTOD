@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/tycoon/visits/QuarryInterior.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/Quarry.png" id="2"]
+[ext_resource type="Script" path="res://ui/tycoon/VisitHotspot.gd" id="4_area"]
+
+[sub_resource type="StyleBoxEmpty" id="Clear"]
+
+[node name="QuarryInterior" type="TextureRect"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 6
+script = ExtResource("1")
+_facilityId = &"quarry"
+_instruction = "석재 더미나 석공을 선택하세요"
+_workHint = "석재 더미   ·   석재 생산 현황"
+
+[node name="Work" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(0,405, 162,372, 470,398, 473,436, 521,426, 539,416, 551,426, 550,448, 629,461, 631,613, 732,629, 736,773, 170,834, 0,801)
+
+[node name="Talk" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(1110,126, 1120,86, 1154,49, 1190,35, 1235,41, 1268,61, 1301,120, 1315,202, 1299,215, 1317,237, 1340,233, 1374,258, 1440,275, 1503,324, 1523,357, 1561,375, 1569,398, 1598,415, 1633,472, 1626,526, 1588,561, 1544,621, 1410,726, 1385,731, 1429,816, 1444,940, 952,940, 984,802, 973,779, 1016,705, 1020,662, 1006,632, 1023,606, 1016,588, 976,605, 924,599, 891,562, 885,524, 895,454, 922,371, 900,353, 900,331, 915,319, 923,292, 959,266, 999,263, 1012,281, 1055,262, 1054,217, 1091,199, 1143,246, 1120,175)
