@@ -10,8 +10,10 @@ func _init(state: NavigationPathSearchState) -> void:
 
 
 func _Less(aIndex: int, bIndex: int) -> bool:
-	if not Math.IsNearlyEqual(_state.f[aIndex], _state.f[bIndex]):
-		return _state.f[aIndex] < _state.f[bIndex]
+	var aF: float = _state.f[aIndex]
+	var bF: float = _state.f[bIndex]
+	if not Math.IsNearlyEqual(aF, bF):
+		return aF < bF
 
 	if not Math.IsNearlyEqual(_state.turnCost[aIndex], _state.turnCost[bIndex]):
 		return _state.turnCost[aIndex] < _state.turnCost[bIndex]

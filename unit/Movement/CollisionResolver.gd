@@ -373,7 +373,7 @@ func _FindYieldPlan(
 	passing: CollisionGroup.AgentData, direction: Vector2, yielding: CollisionGroup.AgentData,
 ) -> YieldPlan:
 	var extent: float = float(passing.halfSize + yielding.halfSize) + YIELD_CLEARANCE
-	var lookAhead: float = _query.GetStaticTravelDistance(passing, direction, extent)
+	var lookAhead: float = _query.GetStaticTravelDistance(passing, direction, extent, true)
 	if lookAhead < passing.maxStepDistance * MIN_SPEED_RATIO:
 		return null
 	# The yielding unit must clear the passing unit's swept footprint.
@@ -461,7 +461,7 @@ func _CanContinueYield(data: CollisionGroup.AgentData, agent: MovementAgent, rev
 
 func _IsYieldStepClear(data: CollisionGroup.AgentData, direction: Vector2, distance: float) -> bool:
 	return (
-		_query.GetStaticTravelDistance(data, direction, distance) >= distance
+		_query.GetStaticTravelDistance(data, direction, distance, true) >= distance
 		and _query.QueryTravel(data, direction, distance, _occupancy, _reservationRevision).distance >= distance
 		and _query.IsPositionClear(
 			data.startPosition + direction * distance, data.halfSize, data.unitId, _occupancy,

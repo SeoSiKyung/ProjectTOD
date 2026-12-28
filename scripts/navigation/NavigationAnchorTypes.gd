@@ -12,6 +12,7 @@ class GraphEdge:
 
 class GraphData:
 	var edgesByNode: Dictionary[Vector2i, Array] = { }
+	var hasValidRouteCosts: bool = true
 
 
 class Connection:
@@ -22,6 +23,7 @@ class Connection:
 
 class ConnectionCacheEntry:
 	var connections: Array[Connection] = []
+	var deferredNodes: Array[Vector2i] = []
 
 
 class RegionTopology:

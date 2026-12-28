@@ -179,6 +179,9 @@ func _FindUnitsInRect(
 			positions.resize(requiredCapacity)
 			halfSizes.resize(requiredCapacity)
 
+	var slotUnitIds: PackedInt32Array = _slots.GetUnitIdsForQuery()
+	var slotPositions: PackedVector2Array = _slots.GetPositionsForQuery()
+	var slotHalfSizes: PackedInt32Array = _slots.GetHalfSizesForQuery()
 	var resultCount: int = 0
 	var extent: Vector2 = Vector2(absf(halfExtent.x), absf(halfExtent.y))
 	var minCell: Vector2i = _getQueryCell(center, extent, -1.0)
@@ -198,15 +201,15 @@ func _FindUnitsInRect(
 				if not _indexByCenter and not _slots.TryMarkQuerySlot(slot, queryStamp):
 					continue
 
-				var position: Vector2 = _slots.GetPosition(slot)
-				var halfSize: int = _slots.GetHalfSize(slot)
+				var position: Vector2 = slotPositions[slot]
+				var halfSize: int = slotHalfSizes[slot]
 				if not (
 					absf(position.x - center.x) <= extent.x + halfSize
 					and absf(position.y - center.y) <= extent.y + halfSize
 				):
 					continue
 
-				resultBuffer[resultCount] = _slots.GetUnitId(slot)
+				resultBuffer[resultCount] = slotUnitIds[slot]
 				if includeBodies:
 					positions[resultCount] = position
 					halfSizes[resultCount] = halfSize

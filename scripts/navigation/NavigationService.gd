@@ -106,6 +106,19 @@ func GetNearestReachablePoint(
 
 
 func FindPath(start: Vector2, target: Vector2, halfSize: int) -> PackedVector2Array:
+	return _FindPath(start, target, halfSize, false)
+
+
+func RebuildPath(start: Vector2, target: Vector2, halfSize: int) -> PackedVector2Array:
+	return _FindPath(start, target, halfSize, true)
+
+
+func _FindPath(
+	start: Vector2,
+	target: Vector2,
+	halfSize: int,
+	allowConnectionDeferral: bool,
+) -> PackedVector2Array:
 	if not _navigationReady:
 		return PackedVector2Array()
 
@@ -183,6 +196,34 @@ func FindPath(start: Vector2, target: Vector2, halfSize: int) -> PackedVector2Ar
 	if _benchmarkMetrics != null:
 		_benchmarkMetrics.sameRegionPathUsec += Time.get_ticks_usec() - phaseStart
 		phaseStart = Time.get_ticks_usec()
+	var graph: NavigationAnchorTypes.GraphData = _GetAnchorGraph(halfSize)
+	var canDeferConnections: bool = allowConnectionDeferral and graph != null and graph.hasValidRouteCosts
+	var sourceBounds: NavigationAnchorGraph.ConnectionBounds
+	if canDeferConnections and _targetRegionIds.size() == 1:
+		var targetRegionId: int = _targetRegionIds[0]
+		var knownTarget: NavigationAnchorTypes.ConnectionCacheEntry = _anchorConnector.PeekRegionConnections(
+			target,
+			halfSize,
+			targetRegionId,
+		)
+		if knownTarget == null:
+			# 캐시가 없으면 직선 연결만 먼저 확인하고 미확인 Anchor는 비용 하한에 포함한다.
+			knownTarget = _anchorConnector.BuildDirectConnectionPreview(
+				target,
+				halfSize,
+				targetRegionId,
+				footprintData,
+				_benchmarkMetrics,
+			)
+		if knownTarget != null and not knownTarget.connections.is_empty():
+			sourceBounds = NavigationAnchorGraph.ConnectionBounds.new(
+				graph,
+				footprintData,
+				knownTarget.connections,
+				start,
+				knownTarget.deferredNodes,
+				target,
+			)
 	var startConnections: Array[NavigationAnchorTypes.Connection] = _anchorConnector.BuildConnectionsForRegions(
 		start,
 		halfSize,
@@ -191,12 +232,16 @@ func FindPath(start: Vector2, target: Vector2, halfSize: int) -> PackedVector2Ar
 		localSearchMarginCells,
 		anchorConnectionCacheCapacity,
 		_benchmarkMetrics,
+		sourceBounds,
 	)
 	if _benchmarkMetrics != null:
 		_benchmarkMetrics.startAnchorConnectionUsec += (Time.get_ticks_usec() - phaseStart)
 
 	if _benchmarkMetrics != null:
 		phaseStart = Time.get_ticks_usec()
+	var targetBounds: NavigationAnchorGraph.ConnectionBounds
+	if canDeferConnections and not startConnections.is_empty():
+		targetBounds = NavigationAnchorGraph.ConnectionBounds.new(graph, footprintData, startConnections, target)
 	var targetConnections: Array[NavigationAnchorTypes.Connection] = _anchorConnector.BuildConnectionsForRegions(
 		target,
 		halfSize,
@@ -205,12 +250,12 @@ func FindPath(start: Vector2, target: Vector2, halfSize: int) -> PackedVector2Ar
 		localSearchMarginCells,
 		anchorConnectionCacheCapacity,
 		_benchmarkMetrics,
+		targetBounds,
 	)
 	if _benchmarkMetrics != null:
 		_benchmarkMetrics.targetAnchorConnectionUsec += (Time.get_ticks_usec() - phaseStart)
 
 	if not startConnections.is_empty() and not targetConnections.is_empty():
-		var graph: NavigationAnchorTypes.GraphData = _GetAnchorGraph(halfSize)
 		if graph != null:
 			if _benchmarkMetrics != null:
 				phaseStart = Time.get_ticks_usec()
@@ -239,10 +284,6 @@ func FindPath(start: Vector2, target: Vector2, halfSize: int) -> PackedVector2Ar
 		return bestPath
 
 	return _FindFallbackGridPath(start, target, halfSize)
-
-
-func RebuildPath(start: Vector2, target: Vector2, halfSize: int) -> PackedVector2Array:
-	return FindPath(start, target, halfSize)
 
 
 func BuildPaths(

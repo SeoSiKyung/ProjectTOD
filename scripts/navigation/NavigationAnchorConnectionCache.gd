@@ -6,25 +6,28 @@ var _entries: Dictionary[Vector4, NavigationAnchorTypes.ConnectionCacheEntry] = 
 var _order: Array[Vector4] = []
 
 
-func Has(key: Vector4) -> bool:
-	return _entries.has(key)
+func PeekEntry(key: Vector4) -> NavigationAnchorTypes.ConnectionCacheEntry:
+	return _entries.get(key)
 
 
-func Get(key: Vector4) -> Array[NavigationAnchorTypes.Connection]:
-	if not _entries.has(key):
-		return []
-
-	var entry: NavigationAnchorTypes.ConnectionCacheEntry = _entries[key]
-	_Touch(key)
-
-	return entry.connections
+func GetEntry(key: Vector4) -> NavigationAnchorTypes.ConnectionCacheEntry:
+	var entry: NavigationAnchorTypes.ConnectionCacheEntry = PeekEntry(key)
+	if entry != null:
+		_Touch(key)
+	return entry
 
 
-func Set(key: Vector4, connections: Array[NavigationAnchorTypes.Connection], capacity: int) -> void:
+func Set(
+	key: Vector4,
+	connections: Array[NavigationAnchorTypes.Connection],
+	deferredNodes: Array[Vector2i],
+	capacity: int,
+) -> void:
 	var entry: NavigationAnchorTypes.ConnectionCacheEntry = (
 		NavigationAnchorTypes.ConnectionCacheEntry.new()
 	)
 	entry.connections = connections
+	entry.deferredNodes = deferredNodes
 
 	_entries[key] = entry
 

@@ -3,6 +3,8 @@ extends RefCounted
 
 const SEARCH_ITERATIONS: int = 24
 const SWEEP_ROUNDING_RATIO: float = 1.00000012
+const YIELD_STATIC_CACHE_TICKS: int = 13
+const YIELD_STATIC_CACHE_BUCKET_COUNT: int = YIELD_STATIC_CACHE_TICKS + 1
 
 class TravelQuery:
 	var distance: float
@@ -12,6 +14,10 @@ class TravelQuery:
 	var nearbyUnitCount: int
 	var savedNearbyBodies: StageSnapshot.CollisionBodies
 
+class YieldStaticDistance:
+	var distance: float
+	var lastUsedTick: int = -1
+
 var _navigationService: NavigationService
 var _nearbyBodies := StageSnapshot.CollisionBodies.new()
 var _travelBodies := StageSnapshot.CollisionBodies.new()
@@ -20,6 +26,9 @@ var _staticCollisionRevision: int = -1
 var _twoTicksBackStaticDistances: Dictionary[Array, float] = {}
 var _previousStaticDistances: Dictionary[Array, float] = {}
 var _staticDistances: Dictionary[Array, float] = {}
+var _staticTravelTick: int = 0
+var _yieldStaticDistances: Dictionary[Array, YieldStaticDistance] = {}
+var _yieldStaticKeysByTick: Array[Array] = []
 
 
 func _init(navigationService: NavigationService) -> void:
@@ -34,11 +43,16 @@ func BeginStaticTravelTick() -> void:
 		_staticCollisionRevision = revision
 		_staticDistances.clear()
 		_previousStaticDistances.clear()
+		_yieldStaticDistances.clear()
+		_yieldStaticKeysByTick.clear()
 	var expired: Dictionary[Array, float] = _twoTicksBackStaticDistances
 	_twoTicksBackStaticDistances = _previousStaticDistances
 	_previousStaticDistances = _staticDistances
 	_staticDistances = expired
 	_staticDistances.clear()
+	_staticTravelTick += 1
+	if not _yieldStaticKeysByTick.is_empty():
+		_ExpireYieldStaticDistances()
 
 
 func QueryTravel(
@@ -85,21 +99,53 @@ func GetStaticTravelDistance(
 	data: CollisionGroup.AgentData,
 	direction: Vector2,
 	maxDistance: float,
+	forYield: bool = false,
 ) -> float:
 	if _staticCollisionRevision < 0:
 		return _MeasureStaticTravelDistance(data, direction, maxDistance)
 	var key: Array = [data.startPosition, direction, maxDistance, data.halfSize]
+	var yieldEntry: YieldStaticDistance = _yieldStaticDistances.get(key) if forYield else null
 	var current: Variant = _staticDistances.get(key)
 	if current != null:
+		if forYield:
+			_RememberYieldStaticDistance(key, yieldEntry, current)
 		return current
 	var cached: Variant = _previousStaticDistances.get(key)
 	if cached == null:
 		cached = _twoTicksBackStaticDistances.get(key)
+	if cached == null and yieldEntry != null:
+		cached = yieldEntry.distance
 	var distance: float = cached if cached != null else _MeasureStaticTravelDistance(
 		data, direction, maxDistance,
 	)
 	_staticDistances[key] = distance
+	if forYield:
+		_RememberYieldStaticDistance(key, yieldEntry, distance)
 	return distance
+
+
+func _ExpireYieldStaticDistances() -> void:
+	var expiredKeys: Array = _yieldStaticKeysByTick[_staticTravelTick % YIELD_STATIC_CACHE_BUCKET_COUNT]
+	for key: Array in expiredKeys:
+		var entry: YieldStaticDistance = _yieldStaticDistances.get(key)
+		# 최근에 다시 사용된 키는 새로 등록된 버킷에서 만료를 처리한다.
+		if entry != null and _staticTravelTick - entry.lastUsedTick > YIELD_STATIC_CACHE_TICKS:
+			_yieldStaticDistances.erase(key)
+	expiredKeys.clear()
+
+
+func _RememberYieldStaticDistance(key: Array, entry: YieldStaticDistance, distance: float) -> void:
+	if entry == null:
+		entry = YieldStaticDistance.new()
+		entry.distance = distance
+		_yieldStaticDistances[key] = entry
+	if entry.lastUsedTick == _staticTravelTick:
+		return
+	if _yieldStaticKeysByTick.is_empty():
+		for index: int in range(YIELD_STATIC_CACHE_BUCKET_COUNT):
+			_yieldStaticKeysByTick.append([])
+	entry.lastUsedTick = _staticTravelTick
+	_yieldStaticKeysByTick[_staticTravelTick % YIELD_STATIC_CACHE_BUCKET_COUNT].append(key)
 
 
 func _MeasureStaticTravelDistance(

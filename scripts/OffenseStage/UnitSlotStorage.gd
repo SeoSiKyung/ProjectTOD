@@ -126,6 +126,19 @@ func GetHalfSize(slot: int) -> int:
 	return _halfSizes[slot]
 
 
+# 공간 조회에서는 이 배열들을 읽기 전용으로 사용한다.
+func GetUnitIdsForQuery() -> PackedInt32Array:
+	return _unitIds
+
+
+func GetPositionsForQuery() -> PackedVector2Array:
+	return _positions
+
+
+func GetHalfSizesForQuery() -> PackedInt32Array:
+	return _halfSizes
+
+
 func GetMinCell(slot: int) -> Vector2i:
 	return Vector2i(_minCellXs[slot], _minCellYs[slot])
 

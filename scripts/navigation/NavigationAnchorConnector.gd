@@ -115,6 +115,42 @@ func _GetRegionAnchorTopology(
 
 #region Anchor Connection
 
+func PeekRegionConnections(
+	position: Vector2,
+	halfSize: int,
+	regionId: int,
+) -> NavigationAnchorTypes.ConnectionCacheEntry:
+	return _anchorConnectionCache.PeekEntry(_ConnectionCacheKey(position, halfSize, regionId))
+
+
+func BuildDirectConnectionPreview(
+	position: Vector2,
+	halfSize: int,
+	regionId: int,
+	footprint: NavigationFootprintData,
+	metrics: NavigationProfileMetrics = null,
+) -> NavigationAnchorTypes.ConnectionCacheEntry:
+	var preview: NavigationAnchorTypes.ConnectionCacheEntry = NavigationAnchorTypes.ConnectionCacheEntry.new()
+	var topology: NavigationAnchorTypes.RegionTopology = _GetRegionAnchorTopology(halfSize, regionId, footprint)
+	var directCheckStartUsec: int = Time.get_ticks_usec() if metrics != null else 0
+	for nodeKey: Vector2i in topology.nodes:
+		var connection: NavigationAnchorTypes.Connection = _TryDirectAnchorConnection(
+			position,
+			halfSize,
+			regionId,
+			footprint,
+			nodeKey,
+			metrics,
+		)
+		if connection == null:
+			preview.deferredNodes.append(nodeKey)
+		else:
+			preview.connections.append(connection)
+	if metrics != null:
+		metrics.anchorDirectCheckUsec += Time.get_ticks_usec() - directCheckStartUsec
+	return preview
+
+
 func BuildConnectionsForRegions(
 	position: Vector2,
 	halfSize: int,
@@ -123,6 +159,7 @@ func BuildConnectionsForRegions(
 	localSearchMarginCells: int,
 	cacheCapacity: int,
 	metrics: NavigationProfileMetrics = null,
+	connectionBounds: NavigationAnchorGraph.ConnectionBounds = null,
 ) -> Array[NavigationAnchorTypes.Connection]:
 	if regionIds.size() == 1:
 		return _BuildConnectionsForRegion(
@@ -133,6 +170,7 @@ func BuildConnectionsForRegions(
 			localSearchMarginCells,
 			cacheCapacity,
 			metrics,
+			connectionBounds,
 		)
 
 	var result: Array[NavigationAnchorTypes.Connection] = []
@@ -150,6 +188,7 @@ func BuildConnectionsForRegions(
 			localSearchMarginCells,
 			cacheCapacity,
 			metrics,
+			connectionBounds,
 		)
 		for connection: NavigationAnchorTypes.Connection in connections:
 			if not _bestAnchorConnectionByNode.has(connection.nodeKey):
@@ -176,29 +215,43 @@ func _BuildConnectionsForRegion(
 	localSearchMarginCells: int,
 	cacheCapacity: int,
 	metrics: NavigationProfileMetrics,
+	connectionBounds: NavigationAnchorGraph.ConnectionBounds = null,
 ) -> Array[NavigationAnchorTypes.Connection]:
-	var cacheKey := Vector4(position.x, position.y, float(halfSize), float(regionId))
+	var cacheKey: Vector4 = _ConnectionCacheKey(position, halfSize, regionId)
 
-	if _anchorConnectionCache.Has(cacheKey):
-		if metrics != null:
-			metrics.anchorCacheHits += 1
-		return _anchorConnectionCache.Get(cacheKey)
+	var cached: NavigationAnchorTypes.ConnectionCacheEntry = _anchorConnectionCache.GetEntry(cacheKey)
+	if cached != null:
+		if cached.deferredNodes.is_empty() or (
+			connectionBounds != null and connectionBounds.CanDefer(cached.deferredNodes, cached.connections)
+		):
+			if metrics != null:
+				metrics.anchorCacheHits += 1
+			return cached.connections
+		# 반대쪽 위치가 달라져 후보를 생략할 수 없으면 캐시를 완성한다.
+		connectionBounds = null
 
 	if metrics != null:
 		metrics.anchorCacheMisses += 1
 
-	var connections := _BuildRegionAnchorConnections(
+	var deferredNodes: Array[Vector2i] = []
+	var connections: Array[NavigationAnchorTypes.Connection] = _BuildRegionAnchorConnections(
 		position,
 		halfSize,
 		regionId,
 		footprint,
 		localSearchMarginCells,
 		metrics,
+		connectionBounds,
+		deferredNodes,
 	)
 
-	_anchorConnectionCache.Set(cacheKey, connections, cacheCapacity)
+	_anchorConnectionCache.Set(cacheKey, connections, deferredNodes, cacheCapacity)
 
 	return connections
+
+
+func _ConnectionCacheKey(position: Vector2, halfSize: int, regionId: int) -> Vector4:
+	return Vector4(position.x, position.y, float(halfSize), float(regionId))
 
 
 func _BuildRegionAnchorConnections(
@@ -208,6 +261,8 @@ func _BuildRegionAnchorConnections(
 	footprint: NavigationFootprintData,
 	localSearchMarginCells: int,
 	metrics: NavigationProfileMetrics,
+	connectionBounds: NavigationAnchorGraph.ConnectionBounds,
+	deferredNodes: Array[Vector2i],
 ) -> Array[NavigationAnchorTypes.Connection]:
 	var result: Array[NavigationAnchorTypes.Connection] = []
 
@@ -232,25 +287,18 @@ func _BuildRegionAnchorConnections(
 
 	# 1. 직선 연결 가능한 Anchor는 즉시 추가
 	for nodeKey: Vector2i in nodes:
-		if metrics != null:
-			metrics.anchorDirectCheckCount += 1
-
-		var anchor: Vector2 = NavigationAnchorGraph.GetAnchorPosition(footprint, nodeKey)
-		if not _localPathfinder.IsSegmentClearInsideRegion(
+		var connection: NavigationAnchorTypes.Connection = _TryDirectAnchorConnection(
 			position,
-			anchor,
 			halfSize,
 			regionId,
+			footprint,
+			nodeKey,
 			metrics,
-		):
+		)
+		if connection == null:
 			continue
-		if metrics != null:
-			metrics.anchorDirectSuccessCount += 1
 
-		var path: PackedVector2Array = PackedVector2Array()
-		path.append(anchor)
-
-		result.append(_CreateAnchorConnection(nodeKey, path, position.distance_to(anchor)))
+		result.append(connection)
 		_addedAnchorNodes[nodeKey] = true
 
 		var componentId: int = int(componentByNode[nodeKey])
@@ -319,6 +367,10 @@ func _BuildRegionAnchorConnections(
 	for portalId: int in _remainingAnchorNodesByPortal:
 		var portalNodes: Array = _remainingAnchorNodesByPortal[portalId]
 		if portalNodes.is_empty():
+			continue
+
+		if connectionBounds != null and connectionBounds.CanDefer(portalNodes, result):
+			deferredNodes.append_array(portalNodes)
 			continue
 
 		var batchStartUsec: int = 0
@@ -413,6 +465,28 @@ func _EnsurePathEndsAtAnchor(
 
 	path.append(anchor)
 	return true
+
+
+func _TryDirectAnchorConnection(
+	position: Vector2,
+	halfSize: int,
+	regionId: int,
+	footprint: NavigationFootprintData,
+	nodeKey: Vector2i,
+	metrics: NavigationProfileMetrics,
+) -> NavigationAnchorTypes.Connection:
+	if metrics != null:
+		metrics.anchorDirectCheckCount += 1
+
+	var anchor: Vector2 = NavigationAnchorGraph.GetAnchorPosition(footprint, nodeKey)
+	if not _localPathfinder.IsSegmentClearInsideRegion(position, anchor, halfSize, regionId, metrics):
+		return null
+	if metrics != null:
+		metrics.anchorDirectSuccessCount += 1
+
+	var path: PackedVector2Array = PackedVector2Array()
+	path.append(anchor)
+	return _CreateAnchorConnection(nodeKey, path, position.distance_to(anchor))
 
 
 func _CreateAnchorConnection(
