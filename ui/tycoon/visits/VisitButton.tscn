@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://ui/common/buttons/BasicButton.tscn" id="1"]
+
+[node name="VisitButton" instance=ExtResource("1")]
+custom_minimum_size = Vector2(175, 72)
+maxFontSize = 25
+minFontSize = 23

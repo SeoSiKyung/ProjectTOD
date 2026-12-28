@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/tycoon/visits/TavernInterior.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/Tavern.png" id="2"]
+[ext_resource type="Script" path="res://ui/tycoon/VisitHotspot.gd" id="4_area"]
+
+[sub_resource type="StyleBoxEmpty" id="Clear"]
+
+[node name="TavernInterior" type="TextureRect"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 6
+script = ExtResource("1")
+_facilityId = &"tavern"
+_instruction = "명부나 주점 주인을 선택하세요"
+_workHint = "용병 명부   ·   용병 영입"
+
+[node name="Work" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(3,411, 51,354, 103,324, 266,340, 361,350, 386,366, 428,346, 483,343, 651,362, 687,425, 835,719, 818,728, 510,746, 162,765, 117,775, 44,565)
+
+[node name="Talk" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(1028,108, 1041,78, 1065,59, 1095,47, 1123,49, 1146,61, 1163,83, 1176,122, 1165,145, 1175,178, 1188,234, 1175,260, 1203,280, 1240,302, 1282,352, 1308,406, 1334,421, 1336,436, 1354,451, 1374,494, 1367,511, 1372,547, 1357,577, 1332,595, 1305,602, 1328,641, 1320,659, 1339,741, 864,758, 859,732, 817,683, 847,643, 816,623, 819,604, 837,573, 811,564, 783,539, 763,483, 766,462, 781,437, 774,409, 784,389, 806,358, 828,307, 853,273, 894,242, 944,224, 963,216, 975,198, 990,199, 1013,157, 1006,133, 1013,111)

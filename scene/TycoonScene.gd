@@ -12,8 +12,8 @@ var _tycoonSceneManager: TycoonSceneManager
 # =========================================================
 
 @onready var _eventPopup: EventPopup = ($UI/UIRoot/EventPopup)
-const DialoguePanel = preload("res://ui/tycoon/DialoguePanel.gd")
-@onready var _dialogue: DialoguePanel = $UI/UIRoot/DialoguePanel
+const FacilityVisitPanel = preload("res://ui/tycoon/visits/FacilityVisitPanel.gd")
+@onready var _visitPanel: FacilityVisitPanel = $UI/UIRoot/FacilityVisitPanel
 @onready var _buildPanel: BuildPanel = $UI/UIRoot/BuildPanel
 var _buildIds: Array[StringName] = []
 @onready var _hud: TycoonHUD = $UI/UIRoot/HUD
@@ -77,8 +77,8 @@ func _ConnectManagerSignals() -> void:
 
 
 func _ConnectUISignals() -> void:
-	_dialogue.Setup(_tycoonSceneManager, GameDataManager.GetTycoonEvents())
-	_dialogue.visibility_changed.connect(_RefreshActions)
+	_visitPanel.Initialize(_tycoonSceneManager, GameDataManager.GetTycoonEvents())
+	_visitPanel.visibility_changed.connect(_RefreshActions)
 	_hud.VisitRequested.connect(_OpenVisit)
 	_buildPanel.VisitRequested.connect(_OpenVisit)
 	_hud.DetailsRequested.connect(_OnDetailsRequested)
@@ -168,7 +168,7 @@ func _CanUseHUD() -> bool:
 		and not _tycoonSceneManager.HasPendingBlessing()
 		and not _tycoonSceneManager.GetEventState().HasActiveEvent()
 		and not _eventPopup.visible
-		and not _dialogue.visible
+		and not _visitPanel.visible
 	)
 
 
@@ -198,7 +198,7 @@ func _RefreshBuildPanel() -> void:
 
 func _OpenVisit(facilityId: StringName = &"") -> void:
 	if _CanUseHUD() and not _tycoonSceneManager.HasPendingEvents():
-		_dialogue.Open(facilityId)
+		_visitPanel.Open(facilityId)
 
 
 func _OnDetailsRequested() -> void:

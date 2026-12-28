@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://ui/tycoon/visits/VisitButton.tscn" id="1"]
+
+[node name="RecruitmentRow" type="HBoxContainer"]
+theme_override_constants/separation = 22
+
+[node name="Portrait" type="TextureRect" parent="."]
+custom_minimum_size = Vector2(150, 160)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Info" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="Name" type="Label" parent="Info"]
+layout_mode = 2
+theme_type_variation = &"ParchmentTitleLabel"
+theme_override_font_sizes/font_size = 26
+autowrap_mode = 3
+
+[node name="Description" type="Label" parent="Info"]
+layout_mode = 2
+theme_type_variation = &"ParchmentLabel"
+theme_override_font_sizes/font_size = 22
+autowrap_mode = 3
+
+[node name="Recruit" parent="." instance=ExtResource("1")]
+custom_minimum_size = Vector2(232, 72)
+layout_mode = 2
+size_flags_vertical = 4
+horizontalPadding = 52.5

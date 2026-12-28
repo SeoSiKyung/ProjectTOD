@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/tycoon/visits/CommandPostInterior.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/CommandPost.png" id="2"]
+[ext_resource type="Script" path="res://ui/tycoon/VisitHotspot.gd" id="4_area"]
+
+[sub_resource type="StyleBoxEmpty" id="Clear"]
+
+[node name="CommandPostInterior" type="TextureRect"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 6
+script = ExtResource("1")
+_facilityId = &"command_post"
+_instruction = "작전 지도나 순찰대장을 선택하세요"
+_workHint = "작전 지도   ·   방어 현황"
+
+[node name="Work" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(6,278, 22,245, 730,302, 872,706, 885,731, 152,749, 129,764)
+
+[node name="Talk" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(1062,120, 1075,88, 1102,67, 1110,45, 1167,38, 1205,58, 1226,112, 1218,151, 1230,162, 1227,188, 1212,202, 1196,243, 1198,261, 1234,267, 1269,285, 1287,311, 1308,319, 1314,343, 1350,367, 1368,398, 1382,441, 1412,500, 1426,557, 1458,749, 891,759, 892,701, 874,686, 899,549, 881,534, 887,502, 916,430, 918,393, 940,347, 981,313, 986,284, 1020,268, 1038,237, 1090,242, 1092,205, 1068,193, 1060,173, 1070,148)

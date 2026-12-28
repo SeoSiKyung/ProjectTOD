@@ -1,0 +1,60 @@
+[gd_scene format=3]
+
+[sub_resource type="StyleBoxFlat" id="Normal"]
+bg_color = Color(0.211765, 0.176471, 0.141176, 1.0)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.678431, 0.572549, 0.403922, 1.0)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+shadow_size = 12
+
+[sub_resource type="StyleBoxFlat" id="Lit"]
+bg_color = Color(0.337255, 0.266667, 0.180392, 1.0)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1.0, 0.886275, 0.627451, 1.0)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+shadow_size = 12
+shadow_color = Color(0.784314, 0.592157, 0.317647, 0.466667)
+
+[node name="FacilityCard" type="Button"]
+custom_minimum_size = Vector2(310, 490)
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("Normal")
+theme_override_styles/hover = SubResource("Lit")
+theme_override_styles/focus = SubResource("Lit")
+theme_override_styles/pressed = SubResource("Lit")
+theme_override_styles/hover_pressed = SubResource("Lit")
+
+[node name="Art" type="TextureRect" parent="."]
+layout_mode = 1
+anchor_right = 1.0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = 408.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Caption" type="Label" parent="."]
+layout_mode = 1
+anchor_right = 1.0
+offset_top = 408.0
+offset_bottom = 484.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 31
+theme_override_colors/font_color = Color(1.0, 0.87451, 0.603922, 1.0)
+horizontal_alignment = 1
+vertical_alignment = 1
