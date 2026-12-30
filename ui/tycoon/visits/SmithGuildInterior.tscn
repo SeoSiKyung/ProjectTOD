@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/tycoon/visits/GuildBranchInterior.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/SmithGuild.png" id="2"]
+[ext_resource type="Script" path="res://ui/tycoon/VisitHotspot.gd" id="4_area"]
+
+[sub_resource type="StyleBoxEmpty" id="Clear"]
+
+[node name="SmithGuildInterior" type="TextureRect"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 6
+script = ExtResource("1")
+_facilityId = &"smith_guild"
+_instruction = "모루나 지부장을 선택하세요"
+_workHint = "모루   ·   지부 현황"
+
+[node name="Work" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(126,475, 243,457, 177,439, 188,401, 313,426, 343,399, 355,414, 334,434, 404,439, 396,412, 510,416, 519,393, 580,399, 574,470, 771,485, 762,510, 582,587, 571,630, 660,670, 681,841, 125,842, 138,669, 204,629, 196,575, 127,536)
+
+[node name="Talk" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(1054,940, 1082,746, 1010,728, 970,675, 995,552, 1114,441, 1254,383, 1201,223, 1223,154, 1305,99, 1391,121, 1452,221, 1434,312, 1496,362, 1612,427, 1650,569, 1586,722, 1540,807, 1570,940)

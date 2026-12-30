@@ -52,6 +52,14 @@
 [ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/ArdenStatue.png" id="54_arden_statue"]
 [ext_resource type="PackedScene" path="res://ui/tycoon/visits/PotatoFieldInterior.tscn" id="55_potato_field"]
 [ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/PotatoField.png" id="56_potato_field"]
+[ext_resource type="PackedScene" path="res://ui/tycoon/visits/LordManorInterior.tscn" id="57_lord_manor"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/LordManor.png" id="58_lord_manor"]
+[ext_resource type="PackedScene" path="res://ui/tycoon/visits/SmithGuildInterior.tscn" id="59_smith_guild"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/SmithGuild.png" id="60_smith_guild"]
+[ext_resource type="PackedScene" path="res://ui/tycoon/visits/MerchantGuildInterior.tscn" id="61_merchant_guild"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/MerchantGuild.png" id="62_merchant_guild"]
+[ext_resource type="PackedScene" path="res://ui/tycoon/visits/MinerGuildInterior.tscn" id="63_miner_guild"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/MinerGuild.png" id="64_miner_guild"]
 [ext_resource type="Script" path="res://ui/tycoon/visits/VisitOverlay.gd" id="8"]
 
 [ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/Visits.png" id="9_cards"]
@@ -128,6 +136,22 @@ region = Rect2(0, 0, 940, 940)
 atlas = ExtResource("56_potato_field")
 region = Rect2(0, 0, 940, 940)
 
+[sub_resource type="AtlasTexture" id="LordManorCard"]
+atlas = ExtResource("58_lord_manor")
+region = Rect2(0, 0, 940, 940)
+
+[sub_resource type="AtlasTexture" id="SmithGuildCard"]
+atlas = ExtResource("60_smith_guild")
+region = Rect2(0, 0, 940, 940)
+
+[sub_resource type="AtlasTexture" id="MerchantGuildCard"]
+atlas = ExtResource("62_merchant_guild")
+region = Rect2(0, 0, 940, 940)
+
+[sub_resource type="AtlasTexture" id="MinerGuildCard"]
+atlas = ExtResource("64_miner_guild")
+region = Rect2(0, 0, 940, 940)
+
 [sub_resource type="AtlasTexture" id="QuarryCard"]
 atlas = ExtResource("12_stone")
 region = Rect2(0, 0, 860, 940)
@@ -200,6 +224,10 @@ _artwork = Dictionary[StringName, AtlasTexture]({
 &"auction_house": SubResource("AuctionHouseCard"),
 &"arden_statue": SubResource("ArdenStatueCard"),
 &"potato_field": SubResource("PotatoFieldCard"),
+&"lord_manor": SubResource("LordManorCard"),
+&"smith_guild": SubResource("SmithGuildCard"),
+&"merchant_guild": SubResource("MerchantGuildCard"),
+&"miner_guild": SubResource("MinerGuildCard"),
 &"quarry": SubResource("QuarryCard"),
 &"iron_mine": SubResource("IronMineCard"),
 &"magic_stone_mine": SubResource("MagicStoneMineCard")
@@ -372,6 +400,22 @@ visible = false
 layout_mode = 1
 
 [node name="PotatoField" parent="Interiors" instance=ExtResource("55_potato_field")]
+visible = false
+layout_mode = 1
+
+[node name="LordManor" parent="Interiors" instance=ExtResource("57_lord_manor")]
+visible = false
+layout_mode = 1
+
+[node name="SmithGuild" parent="Interiors" instance=ExtResource("59_smith_guild")]
+visible = false
+layout_mode = 1
+
+[node name="MerchantGuild" parent="Interiors" instance=ExtResource("61_merchant_guild")]
+visible = false
+layout_mode = 1
+
+[node name="MinerGuild" parent="Interiors" instance=ExtResource("63_miner_guild")]
 visible = false
 layout_mode = 1
 

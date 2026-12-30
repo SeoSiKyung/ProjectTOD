@@ -55,3 +55,11 @@ lost_verse,listen,끝까지 부르는 사람은 없나?,감자밭에서 한 번 
 field_song,hum,조금만 불러 주겠나?,"“제비 날아드는 돌 아래, 제 그림자를 묻었네.” 어릴 땐 그게 무서워서 동상 근처엔 얼씬도 못 했지요.",heard_shadow,buried_shadow
 lute_string,duet,한 번쯤 같이 불러도 좋겠는데.,지난번엔 그 녀석 앞에만 동전이 쌓이더군요.,,
 seed_spud,plant,한 알을 통째로 심나?,눈이 여러 개면 나눠 심어요. 자른 데가 좀 마를 때까지 기다렸다가요.,,
+steward_clue,ask,어디로 보낸 편지였나?,"대장장이와 상인, 광부 길드입니다. 지부장에게 셋째 다리의 통행증을 물어보시지요.",heard_bridge_pass,bridge_pass
+steward_chat,reply,말발굽 소리 말인가?,아뇨. 저 언덕만 넘으면 꼭 휘파람을 불더군요.,,
+smith_chief_clue,ask,왜 둘로 나눴지?,"한쪽은 길드가, 다른 쪽은 수문장이 보관했습니다. 혼자서는 문을 못 열게요.",heard_split_token,split_token
+smith_chief_chat,reply,날이 꽤 반듯하군.,저도 그렇게 말해 줬더니 밤새 열 자루를 더 만들었더군요.,,
+merchant_chief_clue,ask,짐을 어디다 내렸지?,수문 아래 창고랍니다. 운송료는 옛 영주께서 직접 내셨고요.,heard_sluice_cargo,sluice_cargo
+merchant_chief_chat,reply,밀랍이 붙어 있군.,맞아요. 신입이 오늘 세 번째로 놓친 겁니다.,,
+miner_chief_clue,ask,갱도는 어디로 이어지지?,동상 광장 바로 아래요. 천장에서 광장 악사의 발 구르는 소리까지 들립니다.,heard_square_tunnel,square_tunnel
+miner_chief_chat,reply,지금은 내 쪽으로 눕는군.,그럼 뒤에 문 좀 닫아 주시겠어요?,,

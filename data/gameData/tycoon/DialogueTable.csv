@@ -53,3 +53,11 @@ lost_verse,bard,이 마을에선 어떻게 끝나지?,“용사는 돌아와 칼
 field_song,grower,용사가 칼을 내려놓은 다음은?,"어머, 그걸 어디서 들으셨어요? 우리 할머니가 감자 캘 때 부르시던 건데.",1,,,unfinished_verse
 lute_string,bard,줄 하나가 풀렸군.,낮에는 일부러 풀어 둬요. 저 높은 음만 치면 대장간 개가 꼭 따라 부르거든요.,0,,,
 seed_spud,grower,저 바구니는 따로 두는 건가?,씨감자예요. 눈이 튼 건 이렇게 골라 둬야 내년에도 배불리 먹죠.,0,,,
+steward_clue,steward,지도에 바늘구멍이 세 개나 있군.,옛 영주께서 길드에 보낸 서신을 지도에 꽂아 두셨답니다. 편지는 사라지고 봉인만 남았지요.,1,,,
+steward_chat,steward,창문은 늘 열어 두는군.,전령이 언덕을 넘어오는 소리를 듣기 위해서입니다.,0,,,
+smith_chief_clue,smith_chief,셋째 다리 통행증도 여기서 만들었나?,우리 스승님 작품이죠. 쇳조각 둘을 겹쳐야 제비 한 마리가 되는 물건이었습니다.,1,,,bridge_pass
+smith_chief_chat,smith_chief,저 칼도 길드 물건인가?,견습생의 첫 작품입니다.,0,,,
+merchant_chief_clue,merchant_chief,셋째 다리 통행증 기록이 남아 있나?,예. 그런데 수레가 다리를 건널 때보다 돌아올 때 가벼웠어요. 장부에는 물건을 판 기록도 없고요.,1,,,bridge_pass
+merchant_chief_chat,merchant_chief,저울이 한쪽으로 기울었는데?,접시 밑을 한번 보세요.,0,,,
+miner_chief_clue,miner_chief,광부에게도 셋째 다리 통행증이 필요했나?,다리 밑에 갱도가 하나 있거든요. 거길 지날 때마다 수문장이 통행증을 받아 갔습니다.,1,,,bridge_pass
+miner_chief_chat,miner_chief,등불은 왜 켜 뒀지?,불꽃으로 바람을 봅니다.,0,,,

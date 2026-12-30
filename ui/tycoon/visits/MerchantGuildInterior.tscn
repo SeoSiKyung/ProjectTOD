@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/tycoon/visits/GuildBranchInterior.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/MerchantGuild.png" id="2"]
+[ext_resource type="Script" path="res://ui/tycoon/VisitHotspot.gd" id="4_area"]
+
+[sub_resource type="StyleBoxEmpty" id="Clear"]
+
+[node name="MerchantGuildInterior" type="TextureRect"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 6
+script = ExtResource("1")
+_facilityId = &"merchant_guild"
+_instruction = "저울이나 지부장을 선택하세요"
+_workHint = "저울   ·   지부 현황"
+
+[node name="Work" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(124,593, 222,375, 210,346, 240,330, 311,356, 386,319, 379,267, 413,230, 441,275, 436,324, 531,355, 585,338, 606,361, 686,585, 625,619, 519,613, 484,581, 566,392, 431,381, 440,620, 481,683, 537,737, 519,763, 277,763, 305,701, 382,634, 393,381, 249,384, 341,596, 309,624, 186,628)
+
+[node name="Talk" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(870,940, 883,776, 911,679, 989,617, 973,575, 1055,484, 1077,473, 1108,299, 1095,239, 1127,175, 1221,127, 1290,127, 1365,192, 1435,344, 1461,473, 1501,489, 1566,633, 1541,682, 1593,798, 1557,940)
