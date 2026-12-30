@@ -40,6 +40,10 @@
 [ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/MercenaryTrainingGround.png" id="42_mercenary_training_ground"]
 [ext_resource type="PackedScene" path="res://ui/tycoon/visits/AlchemyWorkshopInterior.tscn" id="43_alchemy_workshop"]
 [ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/AlchemyWorkshop.png" id="44_alchemy_workshop"]
+[ext_resource type="PackedScene" path="res://ui/tycoon/visits/BattleMageAcademyInterior.tscn" id="45_battle_mage_academy"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/BattleMageAcademy.png" id="46_battle_mage_academy"]
+[ext_resource type="PackedScene" path="res://ui/tycoon/visits/SiegeWorkshopInterior.tscn" id="47_siege_workshop"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/SiegeWorkshop.png" id="48_siege_workshop"]
 [ext_resource type="Script" path="res://ui/tycoon/visits/VisitOverlay.gd" id="8"]
 
 [ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/Visits.png" id="9_cards"]
@@ -90,6 +94,14 @@ region = Rect2(0, 0, 940, 940)
 
 [sub_resource type="AtlasTexture" id="AlchemyWorkshopCard"]
 atlas = ExtResource("44_alchemy_workshop")
+region = Rect2(0, 0, 940, 940)
+
+[sub_resource type="AtlasTexture" id="BattleMageAcademyCard"]
+atlas = ExtResource("46_battle_mage_academy")
+region = Rect2(0, 0, 940, 940)
+
+[sub_resource type="AtlasTexture" id="SiegeWorkshopCard"]
+atlas = ExtResource("48_siege_workshop")
 region = Rect2(0, 0, 940, 940)
 
 [sub_resource type="AtlasTexture" id="QuarryCard"]
@@ -158,6 +170,8 @@ _artwork = Dictionary[StringName, AtlasTexture]({
 &"blacksmith": SubResource("BlacksmithCard"),
 &"mercenary_training_ground": SubResource("MercenaryTrainingGroundCard"),
 &"alchemy_workshop": SubResource("AlchemyWorkshopCard"),
+&"battle_mage_academy": SubResource("BattleMageAcademyCard"),
+&"siege_workshop": SubResource("SiegeWorkshopCard"),
 &"quarry": SubResource("QuarryCard"),
 &"iron_mine": SubResource("IronMineCard"),
 &"magic_stone_mine": SubResource("MagicStoneMineCard")
@@ -306,6 +320,14 @@ visible = false
 layout_mode = 1
 
 [node name="AlchemyWorkshop" parent="Interiors" instance=ExtResource("43_alchemy_workshop")]
+visible = false
+layout_mode = 1
+
+[node name="BattleMageAcademy" parent="Interiors" instance=ExtResource("45_battle_mage_academy")]
+visible = false
+layout_mode = 1
+
+[node name="SiegeWorkshop" parent="Interiors" instance=ExtResource("47_siege_workshop")]
 visible = false
 layout_mode = 1
 

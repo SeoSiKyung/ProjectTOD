@@ -43,3 +43,7 @@ dummy_cut,thread,풀린 실을 살펴본다.,손끝에 묻은 이 가루 보이�
 blue_thread,trace,어디서 묻은 가루지?,옛 나루에서 뱃사람들이 밧줄에 바르던 가루예요. 물을 먹으면 굳어서 매듭 자국이 그대로 남아요.,identified_powder,ferry_powder
 dummy_name,record,전적은 어느 정도지?,아직 한 번도 쓰러진 적 없습니다. 제가 매일 아침 다리 밑에 쐐기를 박아 주니까요.,,
 bottle,last,한 방울도 아까운 재료인가?,아뇨. 어디까지 느려질 수 있나 궁금해서요. 어제부터 보고 있거든요.,,
+book_rubbing,copy,무늬를 한 장 베껴 주겠나?,여기 있습니다. 병기제작소에서 빌린 도구에도 저 테두리가 있었어요. 감독관님은 아실 겁니다.,copied_reverse_mark,reverse_mark
+foundry_mark,read,가운데 글씨를 읽을 수 있겠나?,종이를 뒤집어 보세요. 셋째 다리 수문이라고 적혀 있네요. 이 장부에선 수문에 보낸 물건이 딱 하나예요. 신호용 종이죠.,identified_gate_bell,gate_bell
+floating_stone,watch,그럼 조용히 지켜보지.,"아, 떨어졌다. 누가 보고 계시면 꼭 이렇습니다.",,
+chalk,size,어떤 치수였는데?,문 너비요. 첫 노포를 다 만들고 나서야 이 문으로 나갈 수 없다는 걸 알았어요.,,

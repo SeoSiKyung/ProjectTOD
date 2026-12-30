@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/tycoon/visits/MilitaryWorkshopInterior.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/BattleMageAcademy.png" id="2"]
+[ext_resource type="Script" path="res://ui/tycoon/VisitHotspot.gd" id="4_area"]
+
+[sub_resource type="StyleBoxEmpty" id="Clear"]
+
+[node name="BattleMageAcademyInterior" type="TextureRect"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 6
+script = ExtResource("1")
+_facilityId = &"battle_mage_academy"
+_instruction = "마법서나 훈련병을 선택하세요"
+_workHint = "마법서   ·   양성소 현황"
+
+[node name="Work" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(49,670, 110,486, 85,457, 133,366, 202,342, 327,354, 338,308, 404,282, 433,245, 460,315, 511,341, 504,374, 558,373, 726,644, 749,652, 719,697, 666,703, 683,847, 296,917, 96,893, 108,739, 52,704)
+
+[node name="Talk" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(994,106, 1021,78, 1049,92, 1043,141, 1061,383, 1088,407, 1090,442, 1141,390, 1194,366, 1223,338, 1207,297, 1143,240, 1113,172, 1136,112, 1209,76, 1281,83, 1343,138, 1352,201, 1325,274, 1340,310, 1432,326, 1516,389, 1558,475, 1622,551, 1655,626, 1638,684, 1444,825, 1487,941, 1040,941, 1071,834, 1056,709, 1003,729, 952,700, 925,624, 941,572, 974,550, 1008,409, 1031,391, 1008,260)
