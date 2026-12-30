@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/tycoon/visits/DefenseInterior.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/DefenseWall.png" id="2"]
+[ext_resource type="Script" path="res://ui/tycoon/VisitHotspot.gd" id="4_area"]
+
+[sub_resource type="StyleBoxEmpty" id="Clear"]
+
+[node name="DefenseWallInterior" type="TextureRect"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 6
+script = ExtResource("1")
+_facilityId = &"defense_wall"
+_instruction = "권양기나 문지기를 선택하세요"
+_workHint = "권양기   ·   방어벽 성능"
+
+[node name="Work" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(46,818, 52,757, 80,751, 107,662, 75,548, 67,411, 84,318, 122,240, 174,182, 237,146, 301,146, 355,175, 403,234, 439,373, 534,381, 571,360, 618,380, 674,454, 668,649, 720,654, 747,759, 264,838)
+
+[node name="Talk" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(1121,220, 1153,171, 1185,106, 1240,72, 1313,94, 1361,158, 1409,203, 1403,243, 1375,257, 1408,313, 1488,356, 1553,417, 1559,466, 1649,559, 1645,668, 1508,766, 1463,781, 1534,941, 949,941, 958,807, 976,788, 1001,681, 1046,566, 1072,476, 1125,404, 1187,346, 1176,275, 1125,253)

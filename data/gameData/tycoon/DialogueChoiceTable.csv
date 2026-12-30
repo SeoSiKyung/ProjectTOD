@@ -23,3 +23,15 @@ grain_sack,mark,어떻게 딱 알아봤지?,여기 붉은 실로 세 땀 뜬 자
 grain_knot,receipt,어디서 들여왔다고 적혀 있지?,옛 나루에서 받았다고 돼 있습니다. 인수인 자리에는 이름 대신 제비 한 마리가 그려져 있고요.,read_ferry_ledger,ferry_ledger
 wheat_ear,rub,이삭을 손바닥에 문질러 본다.,벌써 쏙쏙 빠지죠? 내일은 해 뜨기 전에 낫부터 갈아야겠어요.,,
 scale,weigh,금화 한 닢으로 뭘 재나?,저울이요. 이 녀석이 어제와 다른 무게를 가리키면 장사를 시작하기 전에 손을 봐야죠.,,
+spare_key,take,열쇠의 표식을 살펴본다.,저기 자루에 집 번호가 있지? 공방 장인에게 보여 주게.,noticed_river_key,river_key
+bridge_lock,copy,그 도면을 볼 수 있겠나?,여기 베껴 두었습니다. 다리 아래 찍힌 일곱 점이 뭔지는 마탑에 물어보시지요.,copied_gate,gate_drawing
+star_gate,time,언제 저 별들이 물에 비치지?,첫서리가 내릴 무렵 동이 트기 직전이에요. 그때만 일곱 번째 별이 다리 아치 안으로 들어오죠.,read_gate_stars,seventh_star
+plane,pull,쐐기를 살짝 당긴다.,거기까지! 그 이상 빼시면 오늘 오후는 저랑 같이 다리를 놓으셔야 합니다.,,
+door,color,이장 집은 무슨 색인가?,파란색이지. 내가 제일 먼저 칠했어. 옆집 개가 내 발소리를 외우기 전에 말이야.,,
+sphere,look,돌 끝을 가만히 바라본다.,보이시죠? 아래층에서 누가 계단을 두 칸씩 오르고 있네요.,,
+extra_token,inspect,남는 패를 보여 주게.,이쪽에 홈이 두 개 있지요. 병영 교관이라면 어느 조 표식인지 알 겁니다.,counted_tokens,notched_token
+old_roster,ask,그 조의 근무 기록은 남아 있나?,여기 신호표가 남았네요. 망루 파수꾼에게 보여 주세요. 저 친구 아버지가 그 조에 있었습니다.,read_old_roster,watch_signal
+river_signal,where,어디서 신호가 왔지?,셋째 다리 아래입니다. 이상한 건 강물에만 불빛이 보였다는 겁니다. 다리 위에도 강둑에도 아무도 없었어요.,saw_river_signal,reflected_signal
+grease,quiet,이젠 다들 잘 자겠군.,빵집 주인만 빼고요. 그 소리에 일어나 반죽을 하셨다더군요.,,
+shield_mark,lesson,어디를 봐야 하나?,어깨입니다. 칼끝으로 속임수를 써도 어깨가 먼저 움직이거든요.,,
+far_view,nest,둥지가 얼마나 큰가?,어제까진 제 모자만 했는데 오늘은 방패만 합니다. 잔가지를 물어 나르는 솜씨가 보통이 아닙니다.,,

@@ -18,6 +18,20 @@
 [ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/Farm.png" id="18_farm"]
 [ext_resource type="PackedScene" path="res://ui/tycoon/visits/CommercialDistrictInterior.tscn" id="19_commercial_district"]
 [ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/CommercialDistrict.png" id="20_commercial_district"]
+[ext_resource type="PackedScene" path="res://ui/tycoon/visits/WorkshopInterior.tscn" id="21_workshop"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/Workshop.png" id="22_workshop"]
+[ext_resource type="PackedScene" path="res://ui/tycoon/visits/ResidenceInterior.tscn" id="23_residence"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/Residence.png" id="24_residence"]
+[ext_resource type="PackedScene" path="res://ui/tycoon/visits/MagicTowerInterior.tscn" id="25_magic_tower"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/MagicTower.png" id="26_magic_tower"]
+[ext_resource type="PackedScene" path="res://ui/tycoon/visits/DefenseWallInterior.tscn" id="27_defense_wall"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/DefenseWall.png" id="28_defense_wall"]
+[ext_resource type="PackedScene" path="res://ui/tycoon/visits/BarracksInterior.tscn" id="29_barracks"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/Barracks.png" id="30_barracks"]
+[ext_resource type="PackedScene" path="res://ui/tycoon/visits/WatchtowerInterior.tscn" id="31_watchtower"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/Watchtower.png" id="32_watchtower"]
+[ext_resource type="PackedScene" path="res://ui/tycoon/visits/ChurchInterior.tscn" id="33_church"]
+[ext_resource type="PackedScene" path="res://ui/tycoon/visits/ImperialLabInterior.tscn" id="35_imperial_lab"]
 [ext_resource type="Script" path="res://ui/tycoon/visits/VisitOverlay.gd" id="8"]
 
 [ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/Visits.png" id="9_cards"]
@@ -28,6 +42,30 @@ region = Rect2(0, 0, 940, 940)
 
 [sub_resource type="AtlasTexture" id="CommercialDistrictCard"]
 atlas = ExtResource("20_commercial_district")
+region = Rect2(0, 0, 940, 940)
+
+[sub_resource type="AtlasTexture" id="WorkshopCard"]
+atlas = ExtResource("22_workshop")
+region = Rect2(0, 0, 940, 940)
+
+[sub_resource type="AtlasTexture" id="ResidenceCard"]
+atlas = ExtResource("24_residence")
+region = Rect2(0, 0, 940, 940)
+
+[sub_resource type="AtlasTexture" id="MagicTowerCard"]
+atlas = ExtResource("26_magic_tower")
+region = Rect2(0, 0, 940, 940)
+
+[sub_resource type="AtlasTexture" id="DefenseWallCard"]
+atlas = ExtResource("28_defense_wall")
+region = Rect2(0, 0, 940, 940)
+
+[sub_resource type="AtlasTexture" id="BarracksCard"]
+atlas = ExtResource("30_barracks")
+region = Rect2(0, 0, 940, 940)
+
+[sub_resource type="AtlasTexture" id="WatchtowerCard"]
+atlas = ExtResource("32_watchtower")
 region = Rect2(0, 0, 940, 940)
 
 [sub_resource type="AtlasTexture" id="QuarryCard"]
@@ -86,6 +124,12 @@ _atlas = ExtResource("9_cards")
 _artwork = Dictionary[StringName, AtlasTexture]({
 &"farm": SubResource("FarmCard"),
 &"commercial_district": SubResource("CommercialDistrictCard"),
+&"workshop": SubResource("WorkshopCard"),
+&"residence": SubResource("ResidenceCard"),
+&"magic_tower": SubResource("MagicTowerCard"),
+&"defense_wall": SubResource("DefenseWallCard"),
+&"barracks": SubResource("BarracksCard"),
+&"watchtower": SubResource("WatchtowerCard"),
 &"quarry": SubResource("QuarryCard"),
 &"iron_mine": SubResource("IronMineCard"),
 &"magic_stone_mine": SubResource("MagicStoneMineCard")
@@ -186,6 +230,38 @@ visible = false
 layout_mode = 1
 
 [node name="CommercialDistrict" parent="Interiors" instance=ExtResource("19_commercial_district")]
+visible = false
+layout_mode = 1
+
+[node name="Workshop" parent="Interiors" instance=ExtResource("21_workshop")]
+visible = false
+layout_mode = 1
+
+[node name="Residence" parent="Interiors" instance=ExtResource("23_residence")]
+visible = false
+layout_mode = 1
+
+[node name="MagicTower" parent="Interiors" instance=ExtResource("25_magic_tower")]
+visible = false
+layout_mode = 1
+
+[node name="DefenseWall" parent="Interiors" instance=ExtResource("27_defense_wall")]
+visible = false
+layout_mode = 1
+
+[node name="Barracks" parent="Interiors" instance=ExtResource("29_barracks")]
+visible = false
+layout_mode = 1
+
+[node name="Watchtower" parent="Interiors" instance=ExtResource("31_watchtower")]
+visible = false
+layout_mode = 1
+
+[node name="Church" parent="Interiors" instance=ExtResource("33_church")]
+visible = false
+layout_mode = 1
+
+[node name="ImperialLab" parent="Interiors" instance=ExtResource("35_imperial_lab")]
 visible = false
 layout_mode = 1
 

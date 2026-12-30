@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/tycoon/visits/DevelopmentInterior.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/Workshop.png" id="2"]
+[ext_resource type="Script" path="res://ui/tycoon/VisitHotspot.gd" id="4_area"]
+
+[sub_resource type="StyleBoxEmpty" id="Clear"]
+
+[node name="WorkshopInterior" type="TextureRect"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 6
+script = ExtResource("1")
+_facilityId = &"workshop"
+_instruction = "다리 모형이나 장인을 선택하세요"
+_workHint = "다리 모형   ·   기술력과 건설 조건"
+
+[node name="Work" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(28,719, 61,593, 76,586, 76,543, 124,542, 126,490, 77,485, 191,371, 682,429, 747,480, 723,486, 723,542, 758,542, 785,665, 812,650, 905,670, 902,748, 175,861)
+
+[node name="Talk" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(1165,173, 1186,126, 1265,100, 1337,116, 1386,206, 1377,289, 1402,330, 1427,322, 1440,351, 1535,395, 1574,443, 1609,578, 1645,624, 1654,724, 1595,792, 1482,813, 1531,940, 1037,940, 1085,833, 1088,795, 1058,790, 1054,762, 1003,752, 976,700, 996,625, 1038,586, 1097,520, 1142,448, 1231,395, 1260,371, 1251,345, 1211,327, 1179,262)

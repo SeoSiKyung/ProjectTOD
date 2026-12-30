@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/tycoon/visits/DevelopmentInterior.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/MagicTower.png" id="2"]
+[ext_resource type="Script" path="res://ui/tycoon/VisitHotspot.gd" id="4_area"]
+
+[sub_resource type="StyleBoxEmpty" id="Clear"]
+
+[node name="MagicTowerInterior" type="TextureRect"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 6
+script = ExtResource("1")
+_facilityId = &"magic_tower"
+_instruction = "천구의나 마법사를 선택하세요"
+_workHint = "천구의   ·   마탑 연구와 건설 조건"
+
+[node name="Work" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(94,419, 136,392, 157,304, 215,222, 322,155, 311,115, 346,106, 365,148, 439,150, 542,186, 608,266, 659,416, 697,453, 640,528, 572,614, 465,674, 458,703, 558,788, 536,812, 226,807, 231,775, 326,706, 317,667, 234,620, 147,544, 115,536)
+
+[node name="Talk" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(1135,212, 1176,140, 1223,99, 1308,88, 1391,123, 1449,222, 1413,322, 1373,345, 1407,351, 1413,426, 1515,479, 1552,571, 1590,714, 1572,820, 1600,940, 931,940, 935,817, 945,778, 936,730, 971,694, 982,652, 1022,612, 1021,578, 1064,549, 1085,501, 1130,470, 1236,437, 1227,390, 1254,370, 1253,356, 1201,338, 1154,287)

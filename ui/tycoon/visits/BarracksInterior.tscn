@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/tycoon/visits/DefenseInterior.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/Barracks.png" id="2"]
+[ext_resource type="Script" path="res://ui/tycoon/VisitHotspot.gd" id="4_area"]
+
+[sub_resource type="StyleBoxEmpty" id="Clear"]
+
+[node name="BarracksInterior" type="TextureRect"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 6
+script = ExtResource("1")
+_facilityId = &"barracks"
+_instruction = "무기 거치대나 교관을 선택하세요"
+_workHint = "무기 거치대   ·   병력 훈련 효과"
+
+[node name="Work" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(49,820, 114,429, 88,427, 89,374, 121,373, 120,289, 182,287, 185,374, 220,378, 186,205, 211,84, 237,205, 238,378, 264,375, 248,224, 267,115, 291,226, 293,380, 318,381, 305,235, 325,149, 344,237, 343,385, 443,391, 441,345, 475,343, 485,392, 491,354, 632,363, 679,378, 766,797, 566,793, 470,844, 406,844, 325,814, 231,860)
+
+[node name="Talk" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(1101,196, 1125,137, 1200,84, 1271,82, 1349,127, 1369,181, 1405,226, 1383,307, 1341,325, 1397,350, 1396,391, 1469,464, 1498,580, 1402,750, 1363,788, 1427,940, 980,940, 1031,854, 1053,761, 974,757, 945,658, 1050,489, 1093,442, 1165,413, 1158,386, 1212,355, 1180,339, 1134,309)
