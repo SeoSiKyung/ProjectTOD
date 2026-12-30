@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/tycoon/visits/AuctionHouseInterior.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/AuctionHouse.png" id="2"]
+[ext_resource type="Script" path="res://ui/tycoon/VisitHotspot.gd" id="4_area"]
+
+[sub_resource type="StyleBoxEmpty" id="Clear"]
+
+[node name="AuctionHouseInterior" type="TextureRect"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 6
+script = ExtResource("1")
+_facilityId = &"auction_house"
+_instruction = "출품 상자나 경매인을 선택하세요"
+_workHint = "출품 상자   ·   경매 안내"
+
+[node name="Work" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(11,461, 47,337, 92,269, 507,324, 527,351, 461,537, 553,550, 640,590, 641,699, 728,793, 582,807, 506,790, 202,826, 52,780, 51,569, 21,538)
+
+[node name="Talk" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(937,627, 973,511, 973,460, 1038,417, 1055,381, 1027,350, 1051,300, 1143,338, 1148,384, 1112,401, 1077,385, 1055,435, 1078,463, 1054,536, 1171,424, 1239,401, 1214,361, 1257,350, 1204,293, 1163,201, 1199,130, 1306,77, 1391,99, 1455,63, 1515,95, 1549,164, 1518,209, 1508,150, 1416,120, 1464,188, 1435,291, 1453,318, 1579,351, 1647,442, 1671,585, 1671,940, 1485,940, 1488,824, 1294,741, 947,724)

@@ -44,6 +44,10 @@
 [ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/BattleMageAcademy.png" id="46_battle_mage_academy"]
 [ext_resource type="PackedScene" path="res://ui/tycoon/visits/SiegeWorkshopInterior.tscn" id="47_siege_workshop"]
 [ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/SiegeWorkshop.png" id="48_siege_workshop"]
+[ext_resource type="PackedScene" path="res://ui/tycoon/visits/MonsterLabInterior.tscn" id="49_monster_lab"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/MonsterLab.png" id="50_monster_lab"]
+[ext_resource type="PackedScene" path="res://ui/tycoon/visits/AuctionHouseInterior.tscn" id="51_auction_house"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/AuctionHouse.png" id="52_auction_house"]
 [ext_resource type="Script" path="res://ui/tycoon/visits/VisitOverlay.gd" id="8"]
 
 [ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/Visits.png" id="9_cards"]
@@ -102,6 +106,14 @@ region = Rect2(0, 0, 940, 940)
 
 [sub_resource type="AtlasTexture" id="SiegeWorkshopCard"]
 atlas = ExtResource("48_siege_workshop")
+region = Rect2(0, 0, 940, 940)
+
+[sub_resource type="AtlasTexture" id="MonsterLabCard"]
+atlas = ExtResource("50_monster_lab")
+region = Rect2(0, 0, 940, 940)
+
+[sub_resource type="AtlasTexture" id="AuctionHouseCard"]
+atlas = ExtResource("52_auction_house")
 region = Rect2(0, 0, 940, 940)
 
 [sub_resource type="AtlasTexture" id="QuarryCard"]
@@ -172,6 +184,8 @@ _artwork = Dictionary[StringName, AtlasTexture]({
 &"alchemy_workshop": SubResource("AlchemyWorkshopCard"),
 &"battle_mage_academy": SubResource("BattleMageAcademyCard"),
 &"siege_workshop": SubResource("SiegeWorkshopCard"),
+&"monster_lab": SubResource("MonsterLabCard"),
+&"auction_house": SubResource("AuctionHouseCard"),
 &"quarry": SubResource("QuarryCard"),
 &"iron_mine": SubResource("IronMineCard"),
 &"magic_stone_mine": SubResource("MagicStoneMineCard")
@@ -328,6 +342,14 @@ visible = false
 layout_mode = 1
 
 [node name="SiegeWorkshop" parent="Interiors" instance=ExtResource("47_siege_workshop")]
+visible = false
+layout_mode = 1
+
+[node name="MonsterLab" parent="Interiors" instance=ExtResource("49_monster_lab")]
+visible = false
+layout_mode = 1
+
+[node name="AuctionHouse" parent="Interiors" instance=ExtResource("51_auction_house")]
 visible = false
 layout_mode = 1
 

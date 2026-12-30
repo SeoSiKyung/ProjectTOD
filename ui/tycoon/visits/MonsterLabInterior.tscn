@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/tycoon/visits/MonsterLabInterior.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/MonsterLab.png" id="2"]
+[ext_resource type="Script" path="res://ui/tycoon/VisitHotspot.gd" id="4_area"]
+
+[sub_resource type="StyleBoxEmpty" id="Clear"]
+
+[node name="MonsterLabInterior" type="TextureRect"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 6
+script = ExtResource("1")
+_facilityId = &"monster_lab"
+_instruction = "두개골 표본이나 연구원을 선택하세요"
+_workHint = "두개골 표본   ·   연구 기록"
+
+[node name="Work" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(19,412, 55,345, 146,294, 212,292, 142,334, 122,388, 288,325, 368,325, 452,366, 408,324, 346,300, 413,299, 535,345, 573,404, 650,457, 692,535, 701,636, 676,694, 650,568, 615,554, 621,644, 655,640, 683,757, 271,781, 164,729, 233,601, 156,574, 129,509, 79,512, 35,481)
+
+[node name="Talk" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(1145,219, 1164,159, 1256,103, 1337,105, 1395,184, 1446,211, 1450,295, 1369,345, 1410,392, 1499,441, 1582,610, 1607,692, 1569,807, 1456,838, 1498,940, 1062,940, 1105,826, 1034,802, 1021,681, 997,630, 1007,596, 963,566, 985,507, 988,561, 1059,571, 1018,489, 1080,525, 1095,591, 1153,461, 1217,425, 1259,385, 1246,347, 1184,323, 1155,376)
