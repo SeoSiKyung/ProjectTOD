@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/tycoon/visits/AlchemyWorkshopInterior.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/AlchemyWorkshop.png" id="2"]
+[ext_resource type="Script" path="res://ui/tycoon/VisitHotspot.gd" id="4_area"]
+
+[sub_resource type="StyleBoxEmpty" id="Clear"]
+
+[node name="AlchemyWorkshopInterior" type="TextureRect"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 6
+script = ExtResource("1")
+_facilityId = &"alchemy_workshop"
+_instruction = "증류기나 연금술사를 선택하세요"
+_workHint = "증류기   ·   연금공방 현황"
+
+[node name="Work" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(75,558, 149,488, 161,421, 213,372, 234,296, 268,257, 326,245, 366,261, 443,350, 525,393, 546,477, 573,482, 571,530, 602,564, 616,533, 660,535, 664,624, 697,649, 696,591, 730,594, 759,701, 764,653, 852,646, 885,595, 913,610, 894,650, 927,661, 908,763, 473,803, 116,792)
+
+[node name="Talk" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(1155,205, 1185,149, 1253,108, 1310,106, 1381,148, 1398,181, 1430,199, 1444,263, 1410,306, 1376,329, 1403,367, 1503,407, 1545,492, 1601,630, 1605,705, 1571,770, 1402,822, 1452,940, 1036,940, 1113,773, 1120,742, 1103,693, 1049,705, 986,637, 975,583, 1004,550, 1045,416, 1027,346, 1051,300, 1096,285, 1092,241, 1122,240, 1144,320, 1092,420, 1083,535, 1154,471, 1184,412, 1280,384, 1271,343, 1213,325, 1169,282)

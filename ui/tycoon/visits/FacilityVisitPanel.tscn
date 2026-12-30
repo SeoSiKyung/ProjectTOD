@@ -36,6 +36,10 @@
 [ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/TradingPost.png" id="38_trading_post"]
 [ext_resource type="PackedScene" path="res://ui/tycoon/visits/BlacksmithInterior.tscn" id="39_blacksmith"]
 [ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/Blacksmith.png" id="40_blacksmith"]
+[ext_resource type="PackedScene" path="res://ui/tycoon/visits/MercenaryTrainingGroundInterior.tscn" id="41_mercenary_training_ground"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/MercenaryTrainingGround.png" id="42_mercenary_training_ground"]
+[ext_resource type="PackedScene" path="res://ui/tycoon/visits/AlchemyWorkshopInterior.tscn" id="43_alchemy_workshop"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/AlchemyWorkshop.png" id="44_alchemy_workshop"]
 [ext_resource type="Script" path="res://ui/tycoon/visits/VisitOverlay.gd" id="8"]
 
 [ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/Visits.png" id="9_cards"]
@@ -78,6 +82,14 @@ region = Rect2(0, 0, 940, 940)
 
 [sub_resource type="AtlasTexture" id="BlacksmithCard"]
 atlas = ExtResource("40_blacksmith")
+region = Rect2(0, 0, 940, 940)
+
+[sub_resource type="AtlasTexture" id="MercenaryTrainingGroundCard"]
+atlas = ExtResource("42_mercenary_training_ground")
+region = Rect2(0, 0, 940, 940)
+
+[sub_resource type="AtlasTexture" id="AlchemyWorkshopCard"]
+atlas = ExtResource("44_alchemy_workshop")
 region = Rect2(0, 0, 940, 940)
 
 [sub_resource type="AtlasTexture" id="QuarryCard"]
@@ -144,6 +156,8 @@ _artwork = Dictionary[StringName, AtlasTexture]({
 &"watchtower": SubResource("WatchtowerCard"),
 &"trading_post": SubResource("TradingPostCard"),
 &"blacksmith": SubResource("BlacksmithCard"),
+&"mercenary_training_ground": SubResource("MercenaryTrainingGroundCard"),
+&"alchemy_workshop": SubResource("AlchemyWorkshopCard"),
 &"quarry": SubResource("QuarryCard"),
 &"iron_mine": SubResource("IronMineCard"),
 &"magic_stone_mine": SubResource("MagicStoneMineCard")
@@ -284,6 +298,14 @@ visible = false
 layout_mode = 1
 
 [node name="Blacksmith" parent="Interiors" instance=ExtResource("39_blacksmith")]
+visible = false
+layout_mode = 1
+
+[node name="MercenaryTrainingGround" parent="Interiors" instance=ExtResource("41_mercenary_training_ground")]
+visible = false
+layout_mode = 1
+
+[node name="AlchemyWorkshop" parent="Interiors" instance=ExtResource("43_alchemy_workshop")]
 visible = false
 layout_mode = 1
 

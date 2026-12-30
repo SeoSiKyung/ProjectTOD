@@ -39,3 +39,7 @@ seal_wire,inspect,봉인쇠를 좀 더 살펴본다.,경첩에서 떨어진 조�
 hidden_rivet,reverse,안쪽 자국을 더 살펴봐 주게.,제비 모양입니다. 이 작은 날개 끝까지 새기려면 상자를 닫기 전부터 준비했겠군요.,saw_inner_stamp,inner_swallow
 river_map,cargo,돌아올 때는 무얼 싣나?,소금이요. 다들 비단부터 찾지만 한겨울에 제일 먼저 동나는 건 소금이에요.,,
 anvil_ring,quiet,그래도 꽤 시끄럽겠는데.,이젠 망치 소리가 멎으면 깹니다. 그래서 가끔은 빈 모루만 두드려요.,,
+dummy_cut,thread,풀린 실을 살펴본다.,손끝에 묻은 이 가루 보이십니까? 연금공방에 가실 때 실 한 가닥만 전해 주시죠.,examined_thread,loose_thread
+blue_thread,trace,어디서 묻은 가루지?,옛 나루에서 뱃사람들이 밧줄에 바르던 가루예요. 물을 먹으면 굳어서 매듭 자국이 그대로 남아요.,identified_powder,ferry_powder
+dummy_name,record,전적은 어느 정도지?,아직 한 번도 쓰러진 적 없습니다. 제가 매일 아침 다리 밑에 쐐기를 박아 주니까요.,,
+bottle,last,한 방울도 아까운 재료인가?,아뇨. 어디까지 느려질 수 있나 궁금해서요. 어제부터 보고 있거든요.,,

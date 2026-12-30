@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/tycoon/visits/MercenaryTrainingGroundInterior.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/MercenaryTrainingGround.png" id="2"]
+[ext_resource type="Script" path="res://ui/tycoon/VisitHotspot.gd" id="4_area"]
+
+[sub_resource type="StyleBoxEmpty" id="Clear"]
+
+[node name="MercenaryTrainingGroundInterior" type="TextureRect"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 6
+script = ExtResource("1")
+_facilityId = &"mercenary_training_ground"
+_instruction = "훈련 인형이나 훈련관을 선택하세요"
+_workHint = "훈련 인형   ·   용병 명부"
+
+[node name="Work" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(145,371, 155,343, 281,328, 346,311, 322,264, 321,201, 380,172, 429,181, 458,210, 448,294, 432,312, 542,355, 621,370, 626,420, 577,421, 596,475, 598,564, 574,611, 531,622, 504,594, 506,662, 439,671, 440,737, 563,811, 577,848, 283,877, 214,845, 162,871, 226,574, 212,556, 245,547, 268,466, 291,463, 251,419, 154,401)
+
+[node name="Talk" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(1170,172, 1184,126, 1241,93, 1293,95, 1331,118, 1357,199, 1345,247, 1354,282, 1384,280, 1397,314, 1478,349, 1524,393, 1549,478, 1523,512, 1531,615, 1485,722, 1440,746, 1447,784, 1486,798, 1510,940, 1036,940, 1075,822, 1095,807, 1091,733, 1059,744, 1013,718, 997,677, 1011,599, 1061,524, 1094,441, 1133,394, 1199,358, 1182,334, 1229,311, 1191,283)
