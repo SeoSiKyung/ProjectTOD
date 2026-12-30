@@ -48,6 +48,10 @@
 [ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/MonsterLab.png" id="50_monster_lab"]
 [ext_resource type="PackedScene" path="res://ui/tycoon/visits/AuctionHouseInterior.tscn" id="51_auction_house"]
 [ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/AuctionHouse.png" id="52_auction_house"]
+[ext_resource type="PackedScene" path="res://ui/tycoon/visits/ArdenStatueInterior.tscn" id="53_arden_statue"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/ArdenStatue.png" id="54_arden_statue"]
+[ext_resource type="PackedScene" path="res://ui/tycoon/visits/PotatoFieldInterior.tscn" id="55_potato_field"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/PotatoField.png" id="56_potato_field"]
 [ext_resource type="Script" path="res://ui/tycoon/visits/VisitOverlay.gd" id="8"]
 
 [ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/Visits.png" id="9_cards"]
@@ -114,6 +118,14 @@ region = Rect2(0, 0, 940, 940)
 
 [sub_resource type="AtlasTexture" id="AuctionHouseCard"]
 atlas = ExtResource("52_auction_house")
+region = Rect2(0, 0, 940, 940)
+
+[sub_resource type="AtlasTexture" id="ArdenStatueCard"]
+atlas = ExtResource("54_arden_statue")
+region = Rect2(0, 0, 940, 940)
+
+[sub_resource type="AtlasTexture" id="PotatoFieldCard"]
+atlas = ExtResource("56_potato_field")
 region = Rect2(0, 0, 940, 940)
 
 [sub_resource type="AtlasTexture" id="QuarryCard"]
@@ -186,6 +198,8 @@ _artwork = Dictionary[StringName, AtlasTexture]({
 &"siege_workshop": SubResource("SiegeWorkshopCard"),
 &"monster_lab": SubResource("MonsterLabCard"),
 &"auction_house": SubResource("AuctionHouseCard"),
+&"arden_statue": SubResource("ArdenStatueCard"),
+&"potato_field": SubResource("PotatoFieldCard"),
 &"quarry": SubResource("QuarryCard"),
 &"iron_mine": SubResource("IronMineCard"),
 &"magic_stone_mine": SubResource("MagicStoneMineCard")
@@ -350,6 +364,14 @@ visible = false
 layout_mode = 1
 
 [node name="AuctionHouse" parent="Interiors" instance=ExtResource("51_auction_house")]
+visible = false
+layout_mode = 1
+
+[node name="ArdenStatue" parent="Interiors" instance=ExtResource("53_arden_statue")]
+visible = false
+layout_mode = 1
+
+[node name="PotatoField" parent="Interiors" instance=ExtResource("55_potato_field")]
 visible = false
 layout_mode = 1
 

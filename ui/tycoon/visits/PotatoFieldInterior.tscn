@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/tycoon/visits/PotatoFieldInterior.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/PotatoField.png" id="2"]
+[ext_resource type="Script" path="res://ui/tycoon/VisitHotspot.gd" id="4_area"]
+
+[sub_resource type="StyleBoxEmpty" id="Clear"]
+
+[node name="PotatoFieldInterior" type="TextureRect"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 6
+script = ExtResource("1")
+_facilityId = &"potato_field"
+_instruction = "감자 바구니나 농민을 선택하세요"
+_workHint = "감자 바구니   ·   수확 현황"
+
+[node name="Work" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(80,392, 126,315, 179,303, 220,218, 307,148, 391,137, 466,166, 516,233, 542,303, 673,374, 650,464, 577,634, 368,677, 150,569, 115,520)
+
+[node name="Talk" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(885,635, 953,477, 930,412, 940,362, 1002,310, 1057,340, 1031,483, 1093,413, 1178,371, 1183,332, 1061,292, 1011,228, 1032,154, 1147,76, 1211,52, 1372,88, 1463,175, 1449,246, 1396,272, 1424,361, 1490,408, 1573,589, 1565,710, 1462,746, 1547,940, 911,940, 1010,725, 934,721)

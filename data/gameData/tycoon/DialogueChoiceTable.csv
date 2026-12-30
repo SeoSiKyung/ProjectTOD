@@ -51,3 +51,7 @@ fang_shard,examine,흙을 좀 털어 보게.,작은 제비 날개가 새겨져 �
 bell_lot,fit,이 조각을 맞춰 보게.,빈자리에 꼭 맞는군요! 안쪽에 글자가 이어집니다. “두 번 울리면 수문을 닫을 것.”,matched_bell,double_signal
 horn_age,count,이 녀석은 겨울을 몇 번 났지?,열아홉 번이요. 제 조수보다 한 살 많네요.,,
 quiet_bid,third,세 번째는?,제가 숨을 좀 쉬어야죠. 그때부턴 다음 물건이니까요.,,
+lost_verse,listen,끝까지 부르는 사람은 없나?,감자밭에서 한 번 들었어요. 여럿이 호미질에 맞춰 부르는데 제가 다가가니 뚝 그치더군요.,heard_verse,unfinished_verse
+field_song,hum,조금만 불러 주겠나?,"“제비 날아드는 돌 아래, 제 그림자를 묻었네.” 어릴 땐 그게 무서워서 동상 근처엔 얼씬도 못 했지요.",heard_shadow,buried_shadow
+lute_string,duet,한 번쯤 같이 불러도 좋겠는데.,지난번엔 그 녀석 앞에만 동전이 쌓이더군요.,,
+seed_spud,plant,한 알을 통째로 심나?,눈이 여러 개면 나눠 심어요. 자른 데가 좀 마를 때까지 기다렸다가요.,,

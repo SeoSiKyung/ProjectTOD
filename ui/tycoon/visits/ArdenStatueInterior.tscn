@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/tycoon/visits/ArdenStatueInterior.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/ArdenStatue.png" id="2"]
+[ext_resource type="Script" path="res://ui/tycoon/VisitHotspot.gd" id="4_area"]
+
+[sub_resource type="StyleBoxEmpty" id="Clear"]
+
+[node name="ArdenStatueInterior" type="TextureRect"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 6
+script = ExtResource("1")
+_facilityId = &"arden_statue"
+_instruction = "동상이나 음유시인을 선택하세요"
+_workHint = "동상   ·   마을 안정도"
+
+[node name="Work" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(34,764, 36,734, 107,706, 114,582, 131,575, 154,494, 174,466, 140,423, 206,342, 204,290, 258,217, 278,141, 315,105, 362,100, 345,72, 371,27, 409,23, 434,77, 418,103, 477,126, 516,209, 500,265, 517,529, 555,555, 601,579, 612,701, 696,733, 700,766)
+
+[node name="Talk" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(888,800, 907,730, 899,672, 954,570, 1030,499, 1101,395, 1217,338, 1110,243, 1114,160, 1190,103, 1269,100, 1351,182, 1365,244, 1331,320, 1414,299, 1505,379, 1604,326, 1647,357, 1630,408, 1531,426, 1624,613, 1671,940, 903,940)
