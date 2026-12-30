@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/tycoon/visits/TradingPostInterior.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/TradingPost.png" id="2"]
+[ext_resource type="Script" path="res://ui/tycoon/VisitHotspot.gd" id="4_area"]
+
+[sub_resource type="StyleBoxEmpty" id="Clear"]
+
+[node name="TradingPostInterior" type="TextureRect"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 6
+script = ExtResource("1")
+_facilityId = &"trading_post"
+_instruction = "화물 상자나 교역상을 선택하세요"
+_workHint = "화물 상자   ·   자원 교환"
+
+[node name="Work" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(0,526, 69,515, 30,330, 68,251, 578,297, 621,402, 651,426, 653,461, 711,468, 742,534, 852,628, 851,753, 296,833, 0,791)
+
+[node name="Talk" parent="." type="Button"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_styles/hover = SubResource("Clear")
+theme_override_styles/pressed = SubResource("Clear")
+theme_override_styles/focus = SubResource("Clear")
+theme_override_styles/hover_pressed = SubResource("Clear")
+script = ExtResource("4_area")
+_outline = PackedVector2Array(1152,185, 1195,122, 1237,83, 1320,73, 1371,110, 1443,209, 1405,259, 1460,283, 1507,390, 1588,484, 1566,539, 1624,729, 1580,789, 1620,941, 920,941, 941,859, 912,805, 916,726, 871,675, 890,631, 821,531, 1076,467, 1091,501, 1149,408, 1259,337, 1248,315, 1188,289)

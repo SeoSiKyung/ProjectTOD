@@ -32,6 +32,10 @@
 [ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/Watchtower.png" id="32_watchtower"]
 [ext_resource type="PackedScene" path="res://ui/tycoon/visits/ChurchInterior.tscn" id="33_church"]
 [ext_resource type="PackedScene" path="res://ui/tycoon/visits/ImperialLabInterior.tscn" id="35_imperial_lab"]
+[ext_resource type="PackedScene" path="res://ui/tycoon/visits/TradingPostInterior.tscn" id="37_trading_post"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/TradingPost.png" id="38_trading_post"]
+[ext_resource type="PackedScene" path="res://ui/tycoon/visits/BlacksmithInterior.tscn" id="39_blacksmith"]
+[ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/Blacksmith.png" id="40_blacksmith"]
 [ext_resource type="Script" path="res://ui/tycoon/visits/VisitOverlay.gd" id="8"]
 
 [ext_resource type="Texture2D" path="res://assets/picture/ui/tycoon/Visits.png" id="9_cards"]
@@ -66,6 +70,14 @@ region = Rect2(0, 0, 940, 940)
 
 [sub_resource type="AtlasTexture" id="WatchtowerCard"]
 atlas = ExtResource("32_watchtower")
+region = Rect2(0, 0, 940, 940)
+
+[sub_resource type="AtlasTexture" id="TradingPostCard"]
+atlas = ExtResource("38_trading_post")
+region = Rect2(0, 0, 940, 940)
+
+[sub_resource type="AtlasTexture" id="BlacksmithCard"]
+atlas = ExtResource("40_blacksmith")
 region = Rect2(0, 0, 940, 940)
 
 [sub_resource type="AtlasTexture" id="QuarryCard"]
@@ -130,6 +142,8 @@ _artwork = Dictionary[StringName, AtlasTexture]({
 &"defense_wall": SubResource("DefenseWallCard"),
 &"barracks": SubResource("BarracksCard"),
 &"watchtower": SubResource("WatchtowerCard"),
+&"trading_post": SubResource("TradingPostCard"),
+&"blacksmith": SubResource("BlacksmithCard"),
 &"quarry": SubResource("QuarryCard"),
 &"iron_mine": SubResource("IronMineCard"),
 &"magic_stone_mine": SubResource("MagicStoneMineCard")
@@ -262,6 +276,14 @@ visible = false
 layout_mode = 1
 
 [node name="ImperialLab" parent="Interiors" instance=ExtResource("35_imperial_lab")]
+visible = false
+layout_mode = 1
+
+[node name="TradingPost" parent="Interiors" instance=ExtResource("37_trading_post")]
+visible = false
+layout_mode = 1
+
+[node name="Blacksmith" parent="Interiors" instance=ExtResource("39_blacksmith")]
 visible = false
 layout_mode = 1
 
