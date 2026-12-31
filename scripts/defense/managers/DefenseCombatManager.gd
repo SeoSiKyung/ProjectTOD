@@ -1,6 +1,8 @@
 class_name DefenseCombatManager
 extends RefCounted
 
+const SUPPORT_HEAL_MULTIPLIER: int = 5
+
 var _battleContext: DefenseBattleFacade
 
 var _attackBuffer: AttackBuffer
@@ -170,6 +172,13 @@ func _UpdateAttackerCombat(attacker: Unit) -> void:
 
 	if not QueueAttack(attacker.unitId, target.unitId, damage):
 		return
+
+	if attacker is Enemy:
+		var support: SupportEnemyTargetPolicy = attacker.GetTargetPolicy() as SupportEnemyTargetPolicy
+		if support != null:
+			var ally: Enemy = support.FindHealTarget(attacker, _battleContext)
+			if ally != null:
+				ally.ReceiveHealing(attacker.GetStat(CharacterStats.Type.MAGIC_ATK) * SUPPORT_HEAL_MULTIPLIER)
 
 	if trap != null and trap.CommitActivation():
 		_pendingSelfDestructUnits.append(trap)

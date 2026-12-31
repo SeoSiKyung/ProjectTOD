@@ -23,12 +23,23 @@ func GetTargetPolicy() -> TargetPolicy:
 	return _targetPolicy
 
 
+func ReceiveHealing(amount: int) -> void:
+	if amount <= 0 or IsDead() or currentHp >= maxHp:
+		return
+	currentHp = mini(maxHp, currentHp + amount)
+	HealthChanged.emit(currentHp, maxHp)
+
+
 func _CreateTargetPolicy(targetPolicyId: CharacterData.TargetPolicyId) -> TargetPolicy:
 	match targetPolicyId:
 		CharacterData.TargetPolicyId.DEFAULT:
 			return DefaultEnemyTargetPolicy.new()
 		CharacterData.TargetPolicyId.CP_RUSH:
 			return CommandPostRushTargetPolicy.new()
+		CharacterData.TargetPolicyId.SIEGE:
+			return SiegeEnemyTargetPolicy.new()
+		CharacterData.TargetPolicyId.SUPPORT:
+			return SupportEnemyTargetPolicy.new()
 		_:
 			push_error("Enemy: TargetPolicy가 정의되지 않았습니다. key: " + str(characterKey))
 			return null

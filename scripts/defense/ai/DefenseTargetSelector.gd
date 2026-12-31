@@ -79,6 +79,8 @@ func FindDefaultEnemyTarget(enemy: Enemy) -> Unit:
 				bestDistanceSquared,
 				bestUnitId,
 			):
+				if policy is SiegeEnemyTargetPolicy and not _battleContext.CanReachAttackRange(enemy, candidate):
+					continue
 				bestTarget = candidate
 				bestPriority = priority
 				bestDistanceSquared = distanceSquared
@@ -137,6 +139,8 @@ func FindBestTargetInAcquisitionRange(attacker: Unit, policy: TargetPolicy = nul
 			bestDistanceSquared,
 			bestUnitId,
 		):
+			if policy is SiegeEnemyTargetPolicy and not _battleContext.CanReachAttackRange(attacker, candidate):
+				continue
 			bestTarget = candidate
 			bestPriority = priority
 			bestDistanceSquared = distanceSquared

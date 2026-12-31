@@ -584,6 +584,11 @@ func _ShouldAcquireTarget(
 			var policy: TargetPolicy = _targetSelector.GetEnemyTargetPolicy(character as Enemy)
 			if policy == null or currentTarget == null:
 				return false
+			# 배치된 공성 목표를 파괴할 때까지 주변 타워로 추격을 전환하지 않는다.
+			if policy is SiegeEnemyTargetPolicy and currentTarget.characterType in [
+				CharacterType.MACHINE, CharacterType.TRAP,
+			]:
+				return false
 
 			var priority: int = policy.GetPriority(
 				character,

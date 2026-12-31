@@ -29,6 +29,23 @@ func IsManagedUnit(unit: Unit) -> bool:
 	return _unitRuntime != null and _unitRuntime.IsManagedUnit(unit)
 
 
+func GetStageSnapshot() -> StageSnapshot:
+	return _unitRuntime.GetStageSnapshot()
+
+
+func CanReachAttackRange(attacker: Unit, target: Unit) -> bool:
+	# 분리된 지형에서는 이동 명령이 보정한 실제 도착점에서도 공격이 가능해야 한다.
+	var distance: int = attacker.GetStat(CharacterStats.Type.ATK_RANGE)
+	var limit: float = float(distance) * distance
+	var extent: Vector2 = Vector2.ONE * attacker.GetHalfSize()
+	var targetExtent: Vector2 = Vector2.ONE * target.GetHalfSize()
+	var point: Vector2 = target.global_position
+	if Math.AabbDistanceSquared(attacker.global_position, extent, point, targetExtent) <= limit:
+		return true
+	var destination: Vector2 = _unitRuntime.GetReachableDestination(attacker, point)
+	return destination.is_finite() and Math.AabbDistanceSquared(destination, extent, point, targetExtent) <= limit
+
+
 func GetUnit(unitId: int) -> Unit:
 	if _unitRuntime == null:
 		return null

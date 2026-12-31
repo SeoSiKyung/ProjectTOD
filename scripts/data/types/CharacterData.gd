@@ -4,6 +4,8 @@ extends RefCounted
 enum TargetPolicyId {
 	DEFAULT,
 	CP_RUSH,
+	SIEGE,
+	SUPPORT,
 }
 
 enum TriggerId {
