@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://ui/defense/DefenseCellLabel.tscn" id="1_cell"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tower"]
+bg_color = Color(0.12, 0.07, 0.03, 0.88)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="DefenseTowerLabel" instance=ExtResource("1_cell")]
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 23
+theme_override_styles/normal = SubResource("StyleBoxFlat_tower")
+text_overrun_behavior = 3

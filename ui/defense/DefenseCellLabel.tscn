@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[node name="DefenseCellLabel" type="Label"]
+z_index = 10
+offset_bottom = 30.0
+mouse_filter = 2
+theme_type_variation = &"WorldLabel"
+horizontal_alignment = 1

@@ -37,13 +37,10 @@ func SetRecruitRatioValue(percent: int) -> void:
 	_recruitRatioSlider.set_value_no_signal(percent)
 
 
-func SetRecruitRatioMax(maxPercent: int) -> void:
-	var clampedMax: int = maxi(maxPercent, 0)
-	_recruitRatioSpinBox.max_value = clampedMax
-	_recruitRatioSlider.max_value = clampedMax
-
-	if _recruitRatioSpinBox.value > clampedMax:
-		SetRecruitRatioValue(clampedMax)
+func SetRecruitRatioRange(minPercent: int, maxPercent: int) -> void:
+	for control: Range in [_recruitRatioSpinBox, _recruitRatioSlider]:
+		control.min_value = minPercent
+		control.max_value = maxPercent
 
 
 func SetRecruitPopulation(population: int) -> void:

@@ -1,6 +1,8 @@
 class_name DefenseDeploymentInfoView
 extends Node2D
 
+const CELL_LABEL_SCENE: PackedScene = preload("res://ui/defense/DefenseCellLabel.tscn")
+const TOWER_LABEL_SCENE: PackedScene = preload("res://ui/defense/hud/DefenseTowerLabel.tscn")
 const MERCENARY_BADGE_SCENE: PackedScene = preload(
 	"res://ui/defense/deployment/DefenseMercenaryAssignmentBadge.tscn"
 )
@@ -19,7 +21,7 @@ func Initialize(grid: DefenseDeploymentGrid) -> void:
 func SetRecruitRatio(cell: Vector2i, recruitRatio: int) -> void:
 	var label: Label = _ratioLabelByCell.get(cell)
 	if label == null:
-		label = _CreateRatioLabel(cell)
+		label = _CreateCellLabel(cell, CELL_LABEL_SCENE)
 		_ratioLabelByCell[cell] = label
 
 	label.text = "%d%%" % Math.RatioToPercent(recruitRatio)
@@ -75,22 +77,38 @@ func ClearMercenaryHighlights() -> void:
 		badge.SetHighlighted(false)
 
 
-func _CreateRatioLabel(cell: Vector2i) -> Label:
-	var label: Label = Label.new()
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.size = Vector2(_grid.cellSize, 30.0)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.z_index = 10
-	label.add_theme_font_size_override("font_size", 20)
-	label.add_theme_color_override("font_color", Color(0.96, 0.84, 0.56, 1.0))
-	label.add_theme_color_override("font_outline_color", Color(0.12, 0.07, 0.03, 0.95))
-	label.add_theme_constant_override("outline_size", 5)
+func GetUnitCell(unit: Unit) -> Vector2i:
+	return _grid.WorldToCell(unit.global_position)
 
+
+func ShowCommandPost(cp: CommandPost, mercenary: MercenaryData) -> void:
+	var label: Label = _CreateCellLabel(GetUnitCell(cp), TOWER_LABEL_SCENE, 2)
+	label.text = mercenary.name
+	cp.HealthChanged.connect(func(hp: int, _maxHp: int) -> void:
+		label.visible = hp > 0
+	)
+
+
+func ShowTower(tower: Tower, mercenary: MercenaryData) -> void:
+	var label: Label = _CreateCellLabel(GetUnitCell(tower), TOWER_LABEL_SCENE, 2)
+
+	var suffix: String = " " + mercenary.name if mercenary != null else ""
+	tower.tree_exiting.connect(label.queue_free)
+	var refresh: Callable = func() -> void:
+		if is_instance_valid(tower) and is_instance_valid(label):
+			label.text = "%d명%s" % [tower.GetSurvivingPopulation(), suffix]
+	tower.HealthChanged.connect(refresh.unbind(2), CONNECT_DEFERRED)
+	refresh.call()
+
+
+func _CreateCellLabel(cell: Vector2i, scene: PackedScene, margin: int = 0) -> Label:
+	var label: Label = scene.instantiate()
 	add_child(label)
+	label.size.x = _grid.cellSize - margin * 2
 
 	var cellCenter: Vector2 = _grid.CellToWorldCenter(cell)
 	var localCellCenter: Vector2 = to_local(cellCenter)
-	label.position = Vector2(localCellCenter.x - _grid.cellSize * 0.5, localCellCenter.y + 25.0)
+	label.position = Vector2(localCellCenter.x - label.size.x * 0.5, localCellCenter.y + 25.0)
 
 	return label
 

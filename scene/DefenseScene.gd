@@ -9,6 +9,7 @@ signal BattleFailed(message: String)
 @onready var _deploymentInfoView: DefenseDeploymentInfoView = $DeploymentInfoView
 @onready var _worldCamera: WorldCamera2D = $Camera2D
 @onready var _worldMap: Sprite2D = $WorldMap
+@onready var _friendlyUnits: Node2D = $FriendlyUnits
 
 @onready var _deploymentView: DefenseDeploymentView = %DeploymentView
 @onready var _battleHUDView: DefenseBattleHUDView = %BattleHUDView
@@ -19,6 +20,7 @@ signal BattleFailed(message: String)
 var _deploymentFlowController: DefenseDeploymentFlowController
 
 var _startData: DefenseStartData
+var _standalone: bool = false
 
 var _cp: CommandPost
 
@@ -32,6 +34,7 @@ func _ready() -> void:
 	_selectController.SetSelectionEnabled(false)
 
 	if _startData == null:
+		_standalone = true
 		_startData = DefenseStartData.CreateStandalone()
 	if not _defenseSceneManager.IsRuntimeReady():
 		return
@@ -157,6 +160,9 @@ func _FocusCommandPost() -> void:
 
 func _InitializeUI() -> void:
 	_battleHUDView.pause_pressed.connect(_OnPauseButtonPressed)
+	_battleHUDView.SpeedPressed.connect(_OnSpeedPressed)
+	_battleHUDView.CloseSelectionPressed.connect(_selectController.ClearSelection)
+	_selectController.selection_changed.connect(_OnSelectionChanged)
 
 	_minimapView.Initialize(_worldCamera, _worldMap.texture)
 
@@ -164,6 +170,7 @@ func _InitializeUI() -> void:
 	_OnMinimapDockSideChanged(_minimapView.dockSide)
 
 	_resultView.Confirmed.connect(_OnResultConfirmed)
+	_resultView.RetryRequested.connect(_OnRetryRequested)
 
 #endregion
 
@@ -173,8 +180,37 @@ func _InitializeUI() -> void:
 func _OnDeploymentFinished() -> void:
 	_selectController.SetSelectionEnabled(true)
 
-	_battleHUDView.ShowBattle()
+	_deploymentInfoView.show()
+	for child: Node in _friendlyUnits.get_children():
+		if child is Tower and not child.is_queued_for_deletion():
+			_deploymentInfoView.ShowTower(child, _GetMercenary(child))
+	var cpMercenary: MercenaryData = _GetMercenary(_cp)
+	_deploymentInfoView.ShowCommandPost(_cp, cpMercenary)
+	_battleHUDView.ShowBattle(cpMercenary)
+	_battleHUDView.SetSpeed(int(Engine.time_scale))
 	_UpdateBattleHUD()
+
+
+func _GetMercenary(unit: Unit) -> MercenaryData:
+	var key: int = -1
+	if unit == _cp:
+		key = _defenseSceneManager.GetCPMercenaryKey()
+	elif unit is Tower:
+		key = _defenseSceneManager.GetMercenaryKeyByUnitCell(_deploymentInfoView.GetUnitCell(unit))
+	return GameDataManager.GetMercenaryData(key) if key >= 0 else null
+
+
+func _OnSelectionChanged(units: Array[Unit]) -> void:
+	var unit: Unit = null if units.is_empty() else units.back()
+	_battleHUDView.ShowSelection(unit, _GetMercenary(unit), units.size())
+
+
+func _OnSpeedPressed() -> void:
+	if _defenseSceneManager.GetPhase() != DefenseSceneManager.DefensePhase.BATTLE:
+		return
+	var speed: int = 2 if Engine.time_scale == 1.0 else 1
+	_defenseSceneManager.SetBattleSpeed(speed)
+	_battleHUDView.SetSpeed(speed)
 
 
 func _OnPauseButtonPressed() -> void:
@@ -189,6 +225,9 @@ func _OnPauseButtonPressed() -> void:
 
 
 func _OnDefenseFinished(result: DefenseResult) -> void:
+	_worldCamera.cameraInputEnabled = false
+	_minimapView.hide()
+	_deploymentInfoView.hide()
 	_selectController.SetSelectionEnabled(false)
 	_selectController.ClearSelection()
 
@@ -196,7 +235,7 @@ func _OnDefenseFinished(result: DefenseResult) -> void:
 	_battleHUDView.SetPaused(false)
 	_battleHUDView.SetPauseDisabled(true)
 	_battleHUDView.HideBattle()
-	_resultView.ShowResult(result)
+	_resultView.ShowResult(result, _GetMercenary(_cp).isHero, _IsStandaloneScene())
 
 
 func _UpdateBattleHUD() -> void:
@@ -231,7 +270,23 @@ func _OnMinimapDockSideChanged(side: MinimapView.DockSide) -> void:
 
 #region Result Events
 
+func _IsStandaloneScene() -> bool:
+	return _standalone and get_tree().current_scene == self
+
+
+func _OnRetryRequested() -> void:
+	if not _IsStandaloneScene():
+		return
+
+	var error: Error = get_tree().reload_current_scene()
+	if error != OK:
+		push_error("DefenseScene: 재시작 실패 - " + error_string(error))
+		_resultView.ShowRetryError()
+
+
 func _OnResultConfirmed(result: DefenseResult) -> void:
+	if _IsStandaloneScene():
+		get_tree().quit()
 	DefenseFinished.emit(result)
 
 #endregion

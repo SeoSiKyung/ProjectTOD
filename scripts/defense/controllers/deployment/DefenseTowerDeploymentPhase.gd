@@ -2,6 +2,7 @@ class_name DefenseTowerDeploymentPhase
 extends DefenseDeploymentPhaseHandler
 
 var _selectedCharacterKey: int = -1
+var _minRecruitRatio: int = 0
 var _selectedRecruitRatio: int = 0
 
 
@@ -19,8 +20,18 @@ func Enter() -> bool:
 
 	_selectedCharacterKey = _deploymentView.SetCharacterButtons(unitDataList, _selectedCharacterKey)
 
+	# 징집 인원은 소수점 이하를 버리므로 한 명 이상이 되는 정수 퍼센트로 올린다.
+	var maxRatio: int = _defenseSceneManager.GetMaxRecruitRatio()
+	var minPercent: int = 0
+	if _defenseSceneManager.CalculateRecruitedPopulation(maxRatio) > 0:
+		minPercent = Math.CeilDivide(Math.PERCENT_SCALE, _startData.population)
+	else:
+		maxRatio = 0
+	_minRecruitRatio = Math.PercentToRatio(minPercent)
+	_selectedRecruitRatio = clampi(_selectedRecruitRatio, _minRecruitRatio, maxRatio)
 	_deploymentView.ConfigureUnitPhase(
-		Math.RatioToPercent(_defenseSceneManager.GetMaxRecruitRatio()),
+		minPercent,
+		Math.RatioToPercent(maxRatio),
 		Math.RatioToPercent(_selectedRecruitRatio),
 	)
 
@@ -38,7 +49,7 @@ func Place(cell: Vector2i) -> bool:
 		return false
 
 	if _selectedRecruitRatio <= 0:
-		_deploymentView.SetStatusText("배치 병력을 1% 이상 설정하세요.")
+		_deploymentView.SetStatusText("징집 가능한 인구가 부족합니다.")
 		return false
 
 	var maxRecruitRatio: int = _defenseSceneManager.GetMaxRecruitRatioForCell(cell)
@@ -137,7 +148,7 @@ func _ClampSelectedRecruitRatioToRemaining() -> void:
 	if _selectedRecruitRatio <= remainingRatio:
 		return
 
-	_selectedRecruitRatio = maxi(remainingRatio, 0)
+	_selectedRecruitRatio = maxi(remainingRatio, _minRecruitRatio)
 
 	_deploymentView.SetRecruitRatioValue(Math.RatioToPercent(_selectedRecruitRatio))
 

@@ -66,10 +66,10 @@ func _input(event: InputEvent) -> void:
 	StopDrag()
 
 
-func ConfigureUnitPhase(maxRecruitPercent: int, recruitPercent: int) -> void:
+func ConfigureUnitPhase(minRecruitPercent: int, maxRecruitPercent: int, recruitPercent: int) -> void:
 	_SetPhaseHeader("병력 배치", "1 / 3")
 	_ConfigureDock(true, false, "다음: 병기/함정", "병과 선택 → 병력 설정 → 셀 클릭/드래그\n우클릭: 회수")
-	_deploymentDock.SetRecruitRatioMax(maxRecruitPercent)
+	_deploymentDock.SetRecruitRatioRange(minRecruitPercent, maxRecruitPercent)
 	_deploymentDock.SetRecruitRatioValue(recruitPercent)
 
 

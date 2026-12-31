@@ -2,12 +2,21 @@ class_name DefenseBattleHUDView
 extends Control
 
 signal pause_pressed
+signal SpeedPressed
+signal CloseSelectionPressed
 
 @onready var _battleHUDContainer: VBoxContainer = $HUDPanel/BattleHUDContainer
 @onready var _elapsedTime: Label = _battleHUDContainer.get_node("BattleHeader/ElapsedTime")
 @onready var _pauseButton: BasicButton = _battleHUDContainer.get_node("BattleHeader/PauseButton")
+@onready var _speedButton: BasicButton = _battleHUDContainer.get_node("BattleHeader/SpeedButton")
+@onready var _selectionPanel: Container = $SelectionPanel
+@onready var _title: Label = $SelectionPanel/Details/Header/Title
+@onready var _close: BasicButton = $SelectionPanel/Details/Header/Close
+@onready var _vitals: Label = $SelectionPanel/Details/Vitals
+@onready var _stats: Label = $SelectionPanel/Details/Stats
 
 @onready var _cpHUD: VBoxContainer = _battleHUDContainer.get_node("CPHUD")
+@onready var _cpTitle: Label = _cpHUD.get_node("CPLabel")
 @onready var _cpHp: HBoxContainer = _cpHUD.get_node("Hp")
 @onready var _cpHpLabel: Label = _cpHp.get_node("HpLabel")
 @onready var _cpHpBar: ProgressBar = _cpHp.get_node("HpBar")
@@ -30,21 +39,75 @@ var _displayedCPMaxMp: int = -1
 var _displayedRecruitedPopulation: int = -1
 var _displayedSurvivingPopulation: int = -1
 var _displayedDeadPopulation: int = -1
+var _selected: Unit
 
 
 func _ready() -> void:
 	_pauseButton.pressed.connect(_OnPauseButtonPressed)
+	_speedButton.pressed.connect(SpeedPressed.emit)
+	_close.pressed.connect(CloseSelectionPressed.emit)
 
 
-func ShowBattle() -> void:
+func ShowBattle(cpMercenary: MercenaryData) -> void:
 	_ResetDisplayCache()
+	_cpTitle.text = "지휘소  ·  " + cpMercenary.name
 	SetPaused(false)
 	SetPauseDisabled(false)
 	visible = true
 
 
 func HideBattle() -> void:
+	ShowSelection(null, null, 0)
 	visible = false
+
+
+func SetSpeed(speed: int) -> void:
+	_speedButton.textKey = "%d배속" % speed
+
+
+func ShowSelection(unit: Unit, mercenary: MercenaryData, count: int) -> void:
+	if is_instance_valid(_selected):
+		_selected.HealthChanged.disconnect(_OnSelectedHealthChanged)
+	_selected = unit
+	_selectionPanel.visible = unit != null
+	if unit == null:
+		return
+
+	_title.text = GameDataManager.GetCharacterData(unit.characterKey).characterName
+	if mercenary != null:
+		_title.text += "  ·  " + mercenary.name
+	if count > 1:
+		_title.text += "  (%d개 선택)" % count
+	# Tower는 HealthChanged를 보낸 뒤 생존 인원을 계산한다.
+	unit.HealthChanged.connect(_OnSelectedHealthChanged, CONNECT_DEFERRED)
+	_UpdateSelection()
+
+
+func _OnSelectedHealthChanged(_hp: int, _maxHp: int) -> void:
+	if is_instance_valid(_selected):
+		_UpdateSelection()
+
+
+func _UpdateSelection() -> void:
+	if _selected.IsDead():
+		_selectionPanel.hide()
+		return
+	_vitals.text = "HP  %d / %d" % [_selected.currentHp, _selected.maxHp]
+	var tower: Tower = _selected as Tower
+	var multiplier: int = 1
+	if tower != null:
+		multiplier = tower.GetSurvivingPopulation()
+		_vitals.text += "     병력  %d / %d명" % [multiplier, tower.GetRecruitedPopulation()]
+
+	var attack: int = _selected.GetStat(CharacterStats.Type.ATK) * multiplier
+	var magic: int = _selected.GetStat(CharacterStats.Type.MAGIC_ATK) * multiplier
+	var defense: int = _selected.GetStat(CharacterStats.Type.DEF)
+	var magicDefense: int = _selected.GetStat(CharacterStats.Type.MAGIC_DEF)
+	var attackRange: int = _selected.GetStat(CharacterStats.Type.ATK_RANGE)
+	_stats.text = "방어력  %d     마법 방어력  %d" % [defense, magicDefense]
+	if not _selected is CommandPost:
+		_stats.text += "\n공격력  %d     마법 공격력  %d     사거리  %d" % [attack, magic, attackRange]
+	_selectionPanel.size.y = 0
 
 
 func SetPaused(isPaused: bool) -> void:
@@ -69,6 +132,8 @@ func UpdateBattleTime(elapsedTimeMs: int) -> void:
 
 func UpdateCP(currentHp: int, maxHp: int, currentMp: int, maxMp: int) -> void:
 	if currentHp != _displayedCPHp or maxHp != _displayedCPMaxHp:
+		if currentHp <= 0:
+			_cpTitle.text = "지휘소  ·  파괴됨"
 		_displayedCPHp = currentHp
 		_displayedCPMaxHp = maxHp
 

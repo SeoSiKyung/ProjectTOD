@@ -365,10 +365,9 @@ func _FinishDefense(isVictory: bool) -> DefenseResult:
 	if not _CleanupBattle():
 		push_error("DefenseSceneManager: 전투 종료 정리가 완전히 완료되지 않았습니다.")
 
-	DefenseFinished.emit(result)
-
 	get_tree().paused = false
 	SetBattleSpeed(1)
+	DefenseFinished.emit(result)
 
 	return result
 

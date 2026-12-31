@@ -26,6 +26,7 @@ mouse_filter = 2
 color = Color(0.035, 0.025, 0.018, 0.58)
 
 [node name="ResultPanel" type="Container" parent="."]
+z_index = 2
 layout_mode = 1
 anchor_left = 0.5
 anchor_top = 0.5
@@ -59,6 +60,11 @@ layout_mode = 2
 theme_type_variation = &"ParchmentTitleLabel"
 theme_override_font_sizes/font_size = 40
 text = "승리"
+horizontal_alignment = 1
+
+[node name="Reason" type="Label" parent="ResultPanel/ResultContainer"]
+layout_mode = 2
+theme_type_variation = &"ParchmentLabel"
 horizontal_alignment = 1
 
 [node name="HeaderDivider" type="ColorRect" parent="ResultPanel/ResultContainer"]
@@ -98,7 +104,7 @@ horizontal_alignment = 2
 [node name="RecruitedTitle" type="Label" parent="ResultPanel/ResultContainer/Stats"]
 layout_mode = 2
 theme_type_variation = &"ParchmentSmallLabel"
-text = "징집 인구"
+text = "동원 병력"
 
 [node name="RecruitedPopulation" type="Label" parent="ResultPanel/ResultContainer/Stats"]
 layout_mode = 2
@@ -109,7 +115,7 @@ horizontal_alignment = 2
 [node name="SurvivingTitle" type="Label" parent="ResultPanel/ResultContainer/Stats"]
 layout_mode = 2
 theme_type_variation = &"ParchmentSmallLabel"
-text = "생존 인구"
+text = "생존 병력"
 
 [node name="SurvivingPopulation" type="Label" parent="ResultPanel/ResultContainer/Stats"]
 layout_mode = 2
@@ -121,7 +127,7 @@ horizontal_alignment = 2
 [node name="DeadTitle" type="Label" parent="ResultPanel/ResultContainer/Stats"]
 layout_mode = 2
 theme_type_variation = &"ParchmentSmallLabel"
-text = "사망 인구"
+text = "전사자"
 
 [node name="DeadPopulation" type="Label" parent="ResultPanel/ResultContainer/Stats"]
 layout_mode = 2
@@ -136,8 +142,17 @@ layout_mode = 2
 mouse_filter = 2
 color = Color(0.32156864, 0.22745098, 0.13333334, 0.24)
 
-[node name="ConfirmCenter" type="CenterContainer" parent="ResultPanel/ResultContainer"]
+[node name="ConfirmCenter" type="HBoxContainer" parent="ResultPanel/ResultContainer"]
 layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="RetryButton" parent="ResultPanel/ResultContainer/ConfirmCenter" instance=ExtResource("3_button")]
+visible = false
+custom_minimum_size = Vector2(180, 60)
+layout_mode = 2
+textKey = "다시 배치"
+maxFontSize = 24
 
 [node name="ConfirmButton" parent="ResultPanel/ResultContainer/ConfirmCenter" instance=ExtResource("3_button")]
 custom_minimum_size = Vector2(180, 60)
