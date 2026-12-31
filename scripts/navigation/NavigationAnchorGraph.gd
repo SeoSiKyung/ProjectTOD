@@ -6,12 +6,14 @@ class ConnectionBounds:
 	const COST_ROUNDING_MARGIN: float = 0.01
 	const RELATIVE_COST_ROUNDING_MARGIN: float = 0.000001
 
+	var useKnownGraphUpperBound: bool = false
 	var _graph: NavigationAnchorTypes.GraphData
 	var _footprint: NavigationFootprintData
 	var _position: Vector2
 	var _knownOppositeCosts: Dictionary[Vector2i, float] = { }
 	var _deferredOppositeCosts: Dictionary[Vector2i, float] = { }
 	var _costsFromOpposite: Dictionary[Vector2i, float] = { }
+	var _confirmedGraphCosts: Dictionary[Vector2i, float] = { }
 
 	func _init(
 		graph: NavigationAnchorTypes.GraphData,
@@ -35,10 +37,25 @@ class ConnectionBounds:
 		nodes: Array,
 		knownConnections: Array[NavigationAnchorTypes.Connection],
 	) -> bool:
-		# 양쪽에서 같은 Anchor까지 실제 경로가 있으면 간선 없이 완성 가능한 경로가 있다.
+		if knownConnections.is_empty():
+			return false
+
+		var oppositeCosts: Dictionary[Vector2i, float] = _knownOppositeCosts
+		if useKnownGraphUpperBound:
+			if _deferredOppositeCosts.is_empty():
+				if _costsFromOpposite.is_empty():
+					_ComputeCostsFromOpposite()
+				oppositeCosts = _costsFromOpposite
+			else:
+				# 부분 캐시에서는 확인된 연결만 상한을 계산하는 데 사용한다.
+				if _confirmedGraphCosts.is_empty():
+					_confirmedGraphCosts.assign(_knownOppositeCosts)
+					_PropagateCosts(_confirmedGraphCosts)
+				oppositeCosts = _confirmedGraphCosts
+
 		var upperBound: float = INF
 		for connection: NavigationAnchorTypes.Connection in knownConnections:
-			var oppositeCost: float = _knownOppositeCosts.get(connection.nodeKey, INF)
+			var oppositeCost: float = oppositeCosts.get(connection.nodeKey, INF)
 			upperBound = minf(upperBound, oppositeCost + connection.cost)
 		if not is_finite(upperBound):
 			return false
@@ -64,20 +81,23 @@ class ConnectionBounds:
 		_costsFromOpposite.assign(_knownOppositeCosts)
 		for nodeKey: Vector2i in _deferredOppositeCosts:
 			_costsFromOpposite[nodeKey] = minf(_costsFromOpposite.get(nodeKey, INF), _deferredOppositeCosts[nodeKey])
+		_PropagateCosts(_costsFromOpposite)
+
+	func _PropagateCosts(costs: Dictionary[Vector2i, float]) -> void:
 		var open: Array[Vector2i] = []
-		open.assign(_costsFromOpposite.keys())
+		open.assign(costs.keys())
 		while not open.is_empty():
 			var bestIndex: int = 0
 			for index: int in range(1, open.size()):
-				if _costsFromOpposite[open[index]] < _costsFromOpposite[open[bestIndex]]:
+				if costs[open[index]] < costs[open[bestIndex]]:
 					bestIndex = index
 			var current: Vector2i = open.pop_at(bestIndex)
 			for edge: NavigationAnchorTypes.GraphEdge in _graph.edgesByNode.get(current, []):
 				var next: Vector2i = Vector2i(edge.toPortalId, edge.toAnchorIndex)
-				var cost: float = _costsFromOpposite[current] + edge.route.cost
-				if cost >= _costsFromOpposite.get(next, INF):
+				var cost: float = costs[current] + edge.route.cost
+				if cost >= costs.get(next, INF):
 					continue
-				_costsFromOpposite[next] = cost
+				costs[next] = cost
 				if not open.has(next):
 					open.append(next)
 

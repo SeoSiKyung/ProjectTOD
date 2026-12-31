@@ -84,19 +84,29 @@ var _yieldPlans: Array[YieldPlan] = []
 var _retryAt: Dictionary[Vector2i, int] = {}
 var _tickNumber: int = 0
 var _queueWaitEnabled: bool
+var _dynamicRepathEnabled: bool
 var _queueWaits: Dictionary[int, QueueWait] = {}
 var _blockedPairWaits: Dictionary[int, BlockedPairWait] = {}
 var _primaryDirections: Dictionary[int, Vector2] = {}
 
 
-func _init(navigationService: NavigationService, queueWaitEnabled: bool = false) -> void:
+func _init(
+	navigationService: NavigationService,
+	queueWaitEnabled: bool = false,
+	dynamicRepathEnabled: bool = false,
+) -> void:
 	_query = MovementCollisionQuery.new(navigationService)
 	_avoidance = MovementAvoidancePlanner.new(navigationService)
 	_queueWaitEnabled = queueWaitEnabled
+	_dynamicRepathEnabled = dynamicRepathEnabled
 
 
 func SetProfileMetrics(metrics: MovementProfileMetrics) -> void:
 	_profileMetrics = metrics
+
+
+func SetRepath(agent: MovementAgent, path: PackedVector2Array) -> void:
+	_avoidance.SetRepath(agent, path)
 
 
 func ForgetQueueWait(unitId: int) -> void:
@@ -178,12 +188,31 @@ func _ResolveStack() -> void:
 				frame.data.agent.OnAxisAvoidanceReserved()
 			_stack.pop_back()
 		else:
+			if _dynamicRepathEnabled and frame.data.blockingUnitId == INVALID_UNIT_ID:
+				frame.data.blockingUnitId = _FindContactBlocker(frame.data, candidate, travel)
 			_RecordBlockedPair(frame, candidate.direction, travel)
 			if _TryUpdateDetour(frame, candidate, travel.blockerIds):
 				continue
 			if _queueWaitEnabled and frame.candidateIndex == 0:
 				frame.queueWait = _FindQueueWait(frame.data, candidate, travel)
 			frame.candidateIndex += 1
+
+
+func _FindContactBlocker(
+	data: CollisionGroup.AgentData, candidate: MoveCandidate, travel: MovementCollisionQuery.TravelQuery,
+) -> int:
+	if travel.distance + EPSILON >= candidate.staticDistance:
+		return INVALID_UNIT_ID
+	for unitId: int in travel.blockerIds:
+		var blocker: CollisionGroup.AgentData = _group.GetAgent(unitId)
+		if blocker == null:
+			continue
+		var distance: float = MovementCollisionQuery.FirstContactDistance(
+			data.startPosition, candidate.direction, blocker.nextPosition, float(data.halfSize + blocker.halfSize),
+		)
+		if distance <= travel.distance + EPSILON:
+			return unitId
+	return INVALID_UNIT_ID
 
 
 func _FindQueueWait(
@@ -234,6 +263,7 @@ func _TryWaitInQueue(data: CollisionGroup.AgentData) -> bool:
 			_queueWaits.erase(data.unitId)
 			return false
 	_primaryDirections[data.unitId] = wait.direction
+	data.blockingUnitId = blocker.unitId
 	if _profileMetrics != null:
 		_profileMetrics.stalledAgentTicks += 1
 	_ReservePosition(data, data.startPosition)
@@ -300,6 +330,8 @@ func _PlanYields() -> void:
 		_ClearBlockedPairWait(second.unitId)
 		assigned[first.unitId] = true
 		assigned[second.unitId] = true
+		first.hasYieldPlan = true
+		second.hasYieldPlan = true
 		_yieldPlans.append(plan)
 
 
@@ -355,6 +387,7 @@ func _TryWaitForBlockedPair(data: CollisionGroup.AgentData) -> bool:
 	if not _stack.is_empty() and _stack.back().data.unitId != ownWait.blocker.unitId:
 		return false
 	_primaryDirections[data.unitId] = ownWait.direction
+	data.blockingUnitId = ownWait.blocker.unitId
 	if _profileMetrics != null:
 		_profileMetrics.stalledAgentTicks += 1
 	_ReservePosition(data, data.startPosition)
@@ -441,6 +474,8 @@ func _ApplyYieldPlans() -> void:
 			):
 				_yieldPlans.remove_at(index)
 			else:
+				passing.hasYieldPlan = true
+				yielding.hasYieldPlan = true
 				_ReservePosition(yielding, yielding.startPosition)
 			continue
 		var distance: float = minf(delta.length(), yielding.maxStepDistance)
@@ -448,8 +483,12 @@ func _ApplyYieldPlans() -> void:
 		if not _IsYieldStepClear(yielding, direction, distance):
 			_yieldPlans.remove_at(index)
 			continue
+		passing.hasYieldPlan = true
+		yielding.hasYieldPlan = true
 		_ReservePosition(passing, passing.startPosition)
 		_ReservePosition(yielding, yielding.startPosition.move_toward(plan.target, distance))
+		# 양보로 위치가 바뀐 뒤 원래 경로에서 다시 따라갈 지점을 고른다.
+		_avoidance.OnYieldStepReserved(yielding.agent)
 
 
 func _CanContinueYield(data: CollisionGroup.AgentData, agent: MovementAgent, revision: int) -> bool:

@@ -66,6 +66,10 @@ func SegmentClear(start: Vector2, end: Vector2, halfSize: int) -> bool:
 	return _localPathfinder.SegmentClear(start, end, halfSize, _benchmarkMetrics)
 
 
+func IsSweepBoundsEmpty(start: Vector2, end: Vector2, halfSize: int) -> bool:
+	return _staticQuery != null and _staticQuery.IsSweepBoundsEmpty(start, end, halfSize)
+
+
 func GetStaticCollisionRevision() -> int:
 	# Static queries also read the loaded resource's contact slop at runtime.
 	if _staticQueryData != null and _staticContactSlop != _staticQueryData.staticContactSlop:
@@ -109,8 +113,34 @@ func FindPath(start: Vector2, target: Vector2, halfSize: int) -> PackedVector2Ar
 	return _FindPath(start, target, halfSize, false)
 
 
-func RebuildPath(start: Vector2, target: Vector2, halfSize: int) -> PackedVector2Array:
-	return _FindPath(start, target, halfSize, true)
+func RebuildPath(
+	start: Vector2, target: Vector2, halfSize: int, useRecoveryGraphBounds: bool = false,
+) -> PackedVector2Array:
+	return _FindPath(start, target, halfSize, true, useRecoveryGraphBounds)
+
+
+func FindPathAroundUnits(
+	start: Vector2, target: Vector2, halfSize: int, searchMargin: float, segmentAllowed: Callable,
+	probeFromGoal: bool = false,
+	limitForwardSearch: bool = false,
+	maxForwardExpanded: int = 0,
+	maxReverseExpanded: int = 0,
+) -> PackedVector2Array:
+	if not _navigationReady:
+		return PackedVector2Array()
+	return _localPathfinder.FindPathAroundUnits(
+		start, target, halfSize, searchMargin, segmentAllowed, _benchmarkMetrics, probeFromGoal, limitForwardSearch,
+		maxForwardExpanded, maxReverseExpanded,
+	)
+
+
+func DidDynamicPathStartFail() -> bool:
+	return _navigationReady and _localPathfinder.DidDynamicPathStartFail()
+
+
+func GetDynamicPathStartSearchExtent() -> float:
+	# 최근접 격자로 반올림한 뒤 탐색하므로 첫 셀의 오차도 조회 범위에 포함한다.
+	return float(NavigationLocalPathfinder.DYNAMIC_REPATH_SNAP_RADIUS_CELLS + 1) * _navCellSize
 
 
 func _FindPath(
@@ -118,6 +148,7 @@ func _FindPath(
 	target: Vector2,
 	halfSize: int,
 	allowConnectionDeferral: bool,
+	useRecoveryGraphBounds: bool = false,
 ) -> PackedVector2Array:
 	if not _navigationReady:
 		return PackedVector2Array()
@@ -224,6 +255,7 @@ func _FindPath(
 				knownTarget.deferredNodes,
 				target,
 			)
+			sourceBounds.useKnownGraphUpperBound = useRecoveryGraphBounds
 	var startConnections: Array[NavigationAnchorTypes.Connection] = _anchorConnector.BuildConnectionsForRegions(
 		start,
 		halfSize,
@@ -242,6 +274,8 @@ func _FindPath(
 	var targetBounds: NavigationAnchorGraph.ConnectionBounds
 	if canDeferConnections and not startConnections.is_empty():
 		targetBounds = NavigationAnchorGraph.ConnectionBounds.new(graph, footprintData, startConnections, target)
+		# 이미 찾은 출발 연결과 포털 그래프로 완성할 수 있는 경로의 비용을 상한으로 사용한다.
+		targetBounds.useKnownGraphUpperBound = useRecoveryGraphBounds
 	var targetConnections: Array[NavigationAnchorTypes.Connection] = _anchorConnector.BuildConnectionsForRegions(
 		target,
 		halfSize,

@@ -16,6 +16,8 @@ var arrivalResolveUsec: int = 0
 var pathRebuildUsec: int = 0
 var pathRebuildRequests: int = 0
 var pathRebuildFailures: int = 0
+var dynamicRepathRequests: int = 0
+var dynamicRepathSuccesses: int = 0
 
 var collisionCandidateQueries: int = 0
 var dynamicBlockedCandidates: int = 0
@@ -31,6 +33,8 @@ func ToDictionary() -> Dictionary:
 		"path_rebuild_usec": pathRebuildUsec,
 		"path_rebuild_requests": pathRebuildRequests,
 		"path_rebuild_failures": pathRebuildFailures,
+		"dynamic_repath_requests": dynamicRepathRequests,
+		"dynamic_repath_successes": dynamicRepathSuccesses,
 		"capture_tick_usec": captureTickUsec,
 		"collision_resolve_usec": collisionResolveUsec,
 		"commit_tick_usec": commitTickUsec,

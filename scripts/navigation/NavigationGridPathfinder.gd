@@ -26,6 +26,7 @@ var _targetStamp: PackedInt32Array = PackedInt32Array()
 var _targetGeneration: int = 0
 
 var _heap: NavigationPathHeap
+var _pathSearchExhausted: bool = false
 
 
 func _init(gridWidth: int, gridHeight: int, navCellSize: float, worldRect: Rect2) -> void:
@@ -51,7 +52,11 @@ func FindPath(
 	regionId: int,
 	searchMarginCells: int,
 	metrics: NavigationProfileMetrics = null,
+	segmentAllowed: Callable = Callable(),
+	maxExpanded: int = 0,
+	requireComplete: bool = false,
 ) -> PackedVector2Array:
+	_pathSearchExhausted = false
 	var startIndex: int = Grid.CellToIndex(startCell, _gridWidth)
 	var targetIndex: int = Grid.CellToIndex(targetCell, _gridWidth)
 
@@ -82,6 +87,8 @@ func FindPath(
 	var bestTargetDistance: float = _PathCellToWorld(startCell, pathOffset).distance_squared_to(
 		target
 	)
+	var expanded: int = 0
+	var hasSegmentFilter: bool = segmentAllowed.is_valid()
 
 	while not _heap.IsEmpty():
 		var currentIndex: int = _heap.Pop()
@@ -95,16 +102,22 @@ func FindPath(
 		var curCell: Vector2i = Grid.IndexToCell(currentIndex, _gridWidth)
 		var curWorld: Vector2 = _PathCellToWorld(curCell, pathOffset)
 
-		var targetDistance: float = curWorld.distance_squared_to(target)
-		if Math.IsLess(targetDistance, bestTargetDistance):
-			bestTargetDistance = targetDistance
-			bestIndex = currentIndex
-		elif Math.IsNearlyEqual(targetDistance, bestTargetDistance) and currentIndex < bestIndex:
-			bestIndex = currentIndex
+		if not requireComplete:
+			var targetDistance: float = curWorld.distance_squared_to(target)
+			if Math.IsLess(targetDistance, bestTargetDistance):
+				bestTargetDistance = targetDistance
+				bestIndex = currentIndex
+			elif Math.IsNearlyEqual(targetDistance, bestTargetDistance) and currentIndex < bestIndex:
+				bestIndex = currentIndex
 
 		if currentIndex == targetIndex:
-			bestIndex = currentIndex
-			break
+			return _ReconstructPath(_state.parent, startIndex, currentIndex, pathOffset)
+		if maxExpanded > 0:
+			expanded += 1
+			if expanded >= maxExpanded:
+				if requireComplete:
+					return PackedVector2Array()
+				return _ReconstructPath(_state.parent, startIndex, bestIndex, pathOffset)
 
 		# 8방향에 대해 A* 알고리즘을 수행
 		var previousDirection: int = _state.incomingDirection[currentIndex]
@@ -190,6 +203,8 @@ func FindPath(
 
 			if not better:
 				continue
+			if hasSegmentFilter and not segmentAllowed.call(curWorld, _PathCellToWorld(nextCell, pathOffset)):
+				continue
 
 			if metrics != null:
 				metrics.gridRelaxed += 1
@@ -206,7 +221,14 @@ func FindPath(
 
 			_heap.PushOrUpdate(nextIndex)
 
+	_pathSearchExhausted = true
+	if requireComplete:
+		return PackedVector2Array()
 	return _ReconstructPath(_state.parent, startIndex, bestIndex, pathOffset)
+
+
+func DidExhaustPathSearch() -> bool:
+	return _pathSearchExhausted
 
 
 func FillPathsToTargets(

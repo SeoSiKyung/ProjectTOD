@@ -34,6 +34,9 @@ func Initialize(
 	initialCapacity: int,
 	drivesCombat: bool = false,
 	queueWaitEnabled: bool = false,
+	blockedTravelCacheEnabled: bool = false,
+	dynamicRepathEnabled: bool = false,
+	offenseCollisionEnabled: bool = false,
 ) -> bool:
 	if navigationService == null or not navigationService.IsReady():
 		push_error("UnitRuntime: NavigationService가 준비되지 않았습니다.")
@@ -47,7 +50,9 @@ func Initialize(
 	_unitManager = UnitManager.new()
 	_drivesCombat = drivesCombat
 	_stageSnapshot = StageSnapshot.new(initialCapacity)
-	_movementSimulator = MovementSimulator.new(navigationService, queueWaitEnabled)
+	_movementSimulator = MovementSimulator.new(
+		navigationService, queueWaitEnabled, blockedTravelCacheEnabled, dynamicRepathEnabled, offenseCollisionEnabled,
+	)
 	_moveCommandProcessor = MoveCommandProcessor.new(navigationService, _movementSimulator)
 	return true
 

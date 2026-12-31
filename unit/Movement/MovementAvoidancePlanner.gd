@@ -18,6 +18,7 @@ class Detour:
 	var targetPosition: Vector2
 	var waypoints: PackedVector2Array = []
 	var waypointIndex: int = 0
+	var isRepath: bool = false
 
 var _navigationService: NavigationService
 var _detours: Dictionary[int, Detour] = {}
@@ -39,12 +40,32 @@ func GetDetour(data: CollisionGroup.AgentData) -> Detour:
 	var detour: Detour = _detours.get(data.unitId)
 	if detour == null:
 		return null
-	if _CanResumePath(data, detour):
+	if not detour.isRepath and _CanResumePath(data, detour):
 		_detours.erase(data.unitId)
 		data.agent.OnAvoidanceEnded()
 		return null
 	_AdvanceWaypoint(data.startPosition, detour)
+	if detour.waypointIndex >= detour.waypoints.size():
+		_detours.erase(data.unitId)
+		data.agent.OnAvoidanceEnded()
+		return null
 	return detour
+
+
+func SetRepath(agent: MovementAgent, path: PackedVector2Array) -> void:
+	var detour: Detour = Detour.new()
+	detour.agent = agent
+	detour.movementRevision = agent.movementRevision
+	detour.halfSize = agent.halfSize
+	detour.waypoints = path
+	detour.isRepath = true
+	_detours[agent.unitId] = detour
+	agent.OnAvoidanceStarted()
+
+
+func OnYieldStepReserved(agent: MovementAgent) -> void:
+	if _detours.erase(agent.unitId):
+		agent.OnAxisAvoidanceReserved()
 
 
 func BeginDetour(data: CollisionGroup.AgentData, blocker: CollisionGroup.AgentData) -> Detour:
@@ -61,6 +82,8 @@ func BeginDetour(data: CollisionGroup.AgentData, blocker: CollisionGroup.AgentDa
 	detour.waypoints = _FindRoute(
 		data.startPosition, detour.targetPosition, detour,
 	)
+	if detour.waypoints.is_empty():
+		return null
 	_detours[data.unitId] = detour
 	data.agent.OnAvoidanceStarted()
 	return detour
@@ -68,7 +91,7 @@ func BeginDetour(data: CollisionGroup.AgentData, blocker: CollisionGroup.AgentDa
 
 func ExtendDetour(data: CollisionGroup.AgentData, blocker: CollisionGroup.AgentData) -> Detour:
 	var detour: Detour = _detours.get(data.unitId)
-	if detour == null or detour.obstacles.size() >= MAX_BLOCKERS:
+	if detour == null or detour.isRepath or detour.obstacles.size() >= MAX_BLOCKERS:
 		return null
 	if _SharesArrival(data.agent, blocker.agent):
 		return null
@@ -76,7 +99,11 @@ func ExtendDetour(data: CollisionGroup.AgentData, blocker: CollisionGroup.AgentD
 		if obstacle.agent == blocker.agent:
 			return null
 	_AddObstacle(detour, blocker)
-	detour.waypoints = _FindRoute(data.startPosition, detour.targetPosition, detour)
+	var path: PackedVector2Array = _FindRoute(data.startPosition, detour.targetPosition, detour)
+	if path.is_empty():
+		detour.obstacles.pop_back()
+		return null
+	detour.waypoints = path
 	detour.waypointIndex = 0
 	return detour
 

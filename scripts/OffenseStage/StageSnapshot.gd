@@ -16,21 +16,32 @@ var _spatialCellSize: int = SPATIAL_CELL_SIZE
 var _indexByCenter: bool
 var _halfSizeCounts: Dictionary[int, int] = {}
 var _maxIndexedHalfSize: int = 0
+var _membershipRevision: int = 0
+var _collisionTopologyRevision: int = -1
+var _collisionRegionRevision: int = 0
+var _collisionRegionRevisions: Dictionary[Vector2i, int] = {}
 
 
 func _init(
 	initialCapacity: int = DEFAULT_SLOT_CAPACITY,
 	spatialCellSize: int = SPATIAL_CELL_SIZE,
 	indexByCenter: bool = false,
+	trackCollisionRegions: bool = false,
 ) -> void:
 	_slots = UnitSlotStorage.new(initialCapacity)
 	_indexByCenter = indexByCenter
+	if _indexByCenter and trackCollisionRegions:
+		_collisionTopologyRevision = 0
 	if is_finite(spatialCellSize) and spatialCellSize > 0.0:
 		_spatialCellSize = spatialCellSize
 
 
 func GetUnitCount() -> int:
 	return _slots.GetUnitCount()
+
+
+func GetMembershipRevision() -> int:
+	return _membershipRevision
 
 
 func GetSlotCapacity() -> int:
@@ -78,6 +89,9 @@ func RegisterUnit(unitId: int, position: Vector2, halfSize: int) -> void:
 
 	_slots.SetCellBounds(slot, minCell, maxCell)
 	_addSlotToCells(slot, minCell, maxCell)
+	_membershipRevision += 1
+	if _collisionTopologyRevision >= 0:
+		_collisionTopologyRevision += 1
 
 
 func UnregisterUnit(unitId: int) -> void:
@@ -102,6 +116,9 @@ func UnregisterUnit(unitId: int) -> void:
 				for size: int in _halfSizeCounts:
 					_maxIndexedHalfSize = maxi(_maxIndexedHalfSize, size)
 	_slots.ReleaseSlot(slot)
+	_membershipRevision += 1
+	if _collisionTopologyRevision >= 0:
+		_collisionTopologyRevision += 1
 
 
 func UpdatePosition(unitId: int, position: Vector2) -> void:
@@ -114,6 +131,10 @@ func UpdatePosition(unitId: int, position: Vector2) -> void:
 
 
 func Clear() -> void:
+	_membershipRevision += 1
+	if _collisionTopologyRevision >= 0:
+		_collisionTopologyRevision += 1
+		_collisionRegionRevisions.clear()
 	_slotsByCell.clear()
 	_slots.Clear()
 	_halfSizeCounts.clear()
@@ -158,6 +179,51 @@ func FindUnitIdsInRect(center: Vector2, halfExtent: Vector2, resultBuffer: Packe
 
 func FindCollisionBodiesInRect(center: Vector2, halfExtent: Vector2, bodies: CollisionBodies) -> int:
 	return _FindUnitsInRect(center, halfExtent, bodies.unitIds, bodies)
+
+
+func FindOverlappingUnitId(center: Vector2, halfSize: int, excludedUnitId: int) -> int:
+	var extent: Vector2 = Vector2.ONE * float(halfSize)
+	var first: Vector2i = _getQueryCell(center, extent, -1.0)
+	var last: Vector2i = _getQueryCell(center, extent, 1.0)
+	var unitIds: PackedInt32Array = _slots.GetUnitIdsForQuery()
+	var positions: PackedVector2Array = _slots.GetPositionsForQuery()
+	var halfSizes: PackedInt32Array = _slots.GetHalfSizesForQuery()
+	for x: int in range(first.x, last.x + 1):
+		for y: int in range(first.y, last.y + 1):
+			var cell: Vector2i = Vector2i(x, y)
+			if not _slotsByCell.has(cell):
+				continue
+			for slot: int in _slotsByCell[cell]:
+				if unitIds[slot] == excludedUnitId:
+					continue
+				var reach: float = float(halfSize + halfSizes[slot])
+				var position: Vector2 = positions[slot]
+				if absf(position.x - center.x) < reach and absf(position.y - center.y) < reach:
+					return unitIds[slot]
+	return -1
+
+
+func GetCollisionTopologyRevision() -> int:
+	return _collisionTopologyRevision
+
+
+func GetCollisionRegionRevision() -> int:
+	return _collisionRegionRevision
+
+
+func GetCollisionQueryRegions(center: Vector2, halfExtent: Vector2) -> Rect2i:
+	var extent: Vector2 = halfExtent.abs()
+	var first: Vector2i = _GetCollisionRegion(_getQueryCell(center, extent, -1.0))
+	var last: Vector2i = _GetCollisionRegion(_getQueryCell(center, extent, 1.0))
+	return Rect2i(first, last - first + Vector2i.ONE)
+
+
+func AreCollisionRegionsUnchanged(bounds: Rect2i, revision: int) -> bool:
+	for x: int in range(bounds.position.x, bounds.end.x):
+		for y: int in range(bounds.position.y, bounds.end.y):
+			if _collisionRegionRevisions.get(Vector2i(x, y), 0) > revision:
+				return false
+	return true
 
 
 func _FindUnitsInRect(
@@ -249,6 +315,15 @@ func _updateSlot(slot: int, position: Vector2) -> void:
 	if not _slots.UpdateState(slot, position):
 		return
 
+	if _collisionTopologyRevision >= 0:
+		# 같은 셀 안에서 움직여도 최초 접촉 거리가 달라질 수 있다.
+		_collisionRegionRevision += 1
+		var oldRegion: Vector2i = _GetCollisionRegion(oldMinCell)
+		var newRegion: Vector2i = _GetCollisionRegion(newMinCell)
+		_collisionRegionRevisions[oldRegion] = _collisionRegionRevision
+		if newRegion != oldRegion:
+			_collisionRegionRevisions[newRegion] = _collisionRegionRevision
+
 	if oldMinCell == newMinCell and oldMaxCell == newMaxCell:
 		return
 
@@ -312,6 +387,11 @@ func _removeSlotFromCells(slot: int, minCell: Vector2i, maxCell: Vector2i) -> vo
 
 func _getCell(position: Vector2) -> Vector2i:
 	return Vector2i(floori(position.x / _spatialCellSize), floori(position.y / _spatialCellSize))
+
+
+func _GetCollisionRegion(cell: Vector2i) -> Vector2i:
+	# 인접한 2×2 셀을 묶어 조회당 확인할 버전 수를 줄인다.
+	return Vector2i(cell.x >> 1, cell.y >> 1)
 
 
 func _getQueryCell(center: Vector2, extent: Vector2, side: float) -> Vector2i:

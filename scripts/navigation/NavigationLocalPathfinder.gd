@@ -1,6 +1,14 @@
 class_name NavigationLocalPathfinder
 extends RefCounted
 
+const DYNAMIC_REPATH_MAX_EXPANDED: int = 2048
+const DYNAMIC_REPATH_SNAP_RADIUS_CELLS: int = 3
+const DYNAMIC_REPATH_GOAL_PROBE_EXPANDED: int = 128
+const DYNAMIC_REPATH_CONNECTOR_EXPANDED: int = 128
+const DYNAMIC_REPATH_WIDE_JOIN_EXPANDED: int = 160
+
+var _dynamicPathStartBlocked: bool = false
+
 var _gridPathfinder: NavigationGridPathfinder
 var _staticQuery: NavigationStaticQuery
 var _regionQuery: NavigationRegionQuery
@@ -187,6 +195,38 @@ func FindCompleteGridPath(
 	return path
 
 
+func FindPathAroundUnits(
+	start: Vector2,
+	target: Vector2,
+	halfSize: int,
+	searchMargin: float,
+	segmentAllowed: Callable,
+	metrics: NavigationProfileMetrics,
+	probeFromGoal: bool = false,
+	limitForwardSearch: bool = false,
+	maxForwardExpanded: int = 0,
+	maxReverseExpanded: int = 0,
+) -> PackedVector2Array:
+	_dynamicPathStartBlocked = false
+	if Math.IsSamePoint(start, target) or not _staticQuery.CanPlace(target, halfSize):
+		return PackedVector2Array()
+	if SegmentClear(start, target, halfSize, metrics) and segmentAllowed.call(start, target):
+		return PackedVector2Array([target])
+	var marginCells: int = ceili(searchMargin / _navCellSize)
+	var expansionLimit: int = DYNAMIC_REPATH_WIDE_JOIN_EXPANDED if limitForwardSearch else DYNAMIC_REPATH_MAX_EXPANDED
+	if maxForwardExpanded > 0:
+		expansionLimit = mini(expansionLimit, maxForwardExpanded)
+	var path: PackedVector2Array = _FindGridPathInternal(
+		start, target, halfSize, -1, marginCells, metrics, segmentAllowed, probeFromGoal,
+		expansionLimit, maxReverseExpanded,
+	)
+	return path if _PathEndsAtPoint(path, target) else PackedVector2Array()
+
+
+func DidDynamicPathStartFail() -> bool:
+	return _dynamicPathStartBlocked
+
+
 func FindPathInsideRegion(
 	start: Vector2,
 	target: Vector2,
@@ -257,6 +297,10 @@ func _FindGridPathInternal(
 	regionId: int,
 	searchMarginCells: int = -1,
 	metrics: NavigationProfileMetrics = null,
+	segmentAllowed: Callable = Callable(),
+	probeFromGoal: bool = false,
+	maxExpanded: int = 0,
+	maxReverseExpanded: int = 0,
 ) -> PackedVector2Array:
 	if metrics != null:
 		metrics.gridSearchCalls += 1
@@ -264,31 +308,63 @@ func _FindGridPathInternal(
 	var navigationMap: NavigationFootprintMapData = GetFootprintMap(halfSize)
 	var pathOffset: Vector2 = GetPathLatticeOffset(halfSize)
 
-	var startCell: Vector2i = GetNearestPathCell(start, halfSize, pathOffset, metrics)
-	var targetCell: Vector2i = GetNearestPathCell(target, halfSize, pathOffset, metrics)
-
-	if startCell.x < 0 or targetCell.x < 0:
+	var startCell: Vector2i = GetNearestPathCell(start, halfSize, pathOffset, metrics, segmentAllowed)
+	if startCell.x < 0:
+		if segmentAllowed.is_valid():
+			_dynamicPathStartBlocked = true
+		return PackedVector2Array()
+	var targetCell: Vector2i = GetNearestPathCell(target, halfSize, pathOffset, metrics, segmentAllowed)
+	if targetCell.x < 0:
 		return PackedVector2Array()
 
-	var path: PackedVector2Array = _gridPathfinder.FindPath(
-		startCell,
-		targetCell,
-		target,
-		pathOffset,
-		navigationMap,
-		regionId,
-		searchMarginCells,
-		metrics,
-	)
+	var path: PackedVector2Array
+	if probeFromGoal:
+		var reverseLimit: int = DYNAMIC_REPATH_GOAL_PROBE_EXPANDED
+		if maxReverseExpanded > 0:
+			reverseLimit = mini(reverseLimit, maxReverseExpanded)
+		path = _gridPathfinder.FindPath(
+			targetCell, startCell, start, pathOffset, navigationMap, regionId, searchMarginCells,
+			metrics, _IsReverseSegmentAllowed.bind(segmentAllowed), reverseLimit,
+			true,
+		)
+		if not path.is_empty():
+			path.reverse()
+		elif _gridPathfinder.DidExhaustPathSearch():
+			# 격자 경로가 끊겼으므로 실제 목표까지의 마지막 직선 연결만 제한 범위에서 시도한다.
+			maxExpanded = mini(maxExpanded, DYNAMIC_REPATH_CONNECTOR_EXPANDED)
+
+	if path.is_empty():
+		path = _gridPathfinder.FindPath(
+			startCell,
+			targetCell,
+			target,
+			pathOffset,
+			navigationMap,
+			regionId,
+			searchMarginCells,
+			metrics,
+			segmentAllowed,
+			maxExpanded,
+		)
 	if path.is_empty():
 		return path
 
 	var last: Vector2 = path[path.size() - 1]
+	if segmentAllowed.is_valid():
+		if not Math.IsSamePoint(last, target):
+			if not SegmentClear(last, target, halfSize, metrics) or not segmentAllowed.call(last, target):
+				return PackedVector2Array()
+			path.append(target)
+		return path
 	var finalPoint: Vector2 = _staticQuery.FurthestClearPoint(last, target, halfSize, metrics)
 	if not Math.IsSamePoint(last, finalPoint):
 		path.append(finalPoint)
 
 	return path
+
+
+func _IsReverseSegmentAllowed(from: Vector2, to: Vector2, segmentAllowed: Callable) -> bool:
+	return segmentAllowed.call(to, from)
 
 
 func _CompleteLocalPathIfPossible(
@@ -323,6 +399,7 @@ func GetNearestPathCell(
 	halfSize: int,
 	pathOffset: Vector2,
 	metrics: NavigationProfileMetrics = null,
+	segmentAllowed: Callable = Callable(),
 ) -> Vector2i:
 	var navigationMap: NavigationFootprintMapData = GetFootprintMap(halfSize)
 
@@ -333,6 +410,8 @@ func GetNearestPathCell(
 	var best: Vector2i = Vector2i(-1, -1)
 	var bestDistance: float = Math.BIG_NUMBER
 	var maxRadius: int = maxi(_gridWidth, _gridHeight)
+	if segmentAllowed.is_valid():
+		maxRadius = mini(maxRadius, DYNAMIC_REPATH_SNAP_RADIUS_CELLS)
 	for radius: int in range(maxRadius + 1):
 		var perimeterCount: int = _GetPerimeterCellCount(radius)
 		for perimeterIndex: int in range(perimeterCount):
@@ -346,6 +425,8 @@ func GetNearestPathCell(
 
 			var center: Vector2 = _PathCellToWorld(cell, pathOffset)
 			if not _staticQuery.SegmentClear(position, center, halfSize, metrics):
+				continue
+			if segmentAllowed.is_valid() and not segmentAllowed.call(position, center):
 				continue
 
 			var distance: float = center.distance_squared_to(position)

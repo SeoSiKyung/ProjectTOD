@@ -31,6 +31,19 @@ func CanPlace(center: Vector2, halfSize: int) -> bool:
 	return _CanPlaceStaticWithHalf(center, _StaticHalfSize(halfSize))
 
 
+func IsSweepBoundsEmpty(start: Vector2, end: Vector2, halfSize: int) -> bool:
+	# 장애물이 없는 구간만 빠르게 확정한다. 경계나 장애물이 있으면 정밀 쿼리가 필요하다.
+	var extent: Vector2 = Vector2.ONE * float(halfSize)
+	var first: Vector2 = start.min(end) - extent - _worldRect.position
+	var last: Vector2 = start.max(end) + extent - _worldRect.position
+	if first.x < 0.0 or first.y < 0.0 or last.x >= _worldRect.size.x or last.y >= _worldRect.size.y:
+		return false
+	return _PrefixRectCount(
+		floori(first.x / _navCellSize), floori(first.y / _navCellSize),
+		floori(last.x / _navCellSize) + 1, floori(last.y / _navCellSize) + 1,
+	) == 0
+
+
 func SegmentClear(
 	start: Vector2,
 	end: Vector2,

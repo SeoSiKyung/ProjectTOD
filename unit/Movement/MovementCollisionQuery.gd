@@ -5,6 +5,7 @@ const SEARCH_ITERATIONS: int = 24
 const SWEEP_ROUNDING_RATIO: float = 1.00000012
 const YIELD_STATIC_CACHE_TICKS: int = 13
 const YIELD_STATIC_CACHE_BUCKET_COUNT: int = YIELD_STATIC_CACHE_TICKS + 1
+const BLOCKED_TRAVEL_CACHE_PER_UNIT: int = 6
 
 class TravelQuery:
 	var distance: float
@@ -18,6 +19,89 @@ class YieldStaticDistance:
 	var distance: float
 	var lastUsedTick: int = -1
 
+class BlockedTravel:
+	var direction: Vector2
+	var requestedDistance: float
+	var regions: Rect2i
+	var regionRevision: int
+	var blockerIds: Array[int]
+	var nearbyUnitCount: int
+
+class BlockedTravelForUnit:
+	var position: Vector2
+	var halfSize: int
+	var entries: Array[BlockedTravel] = []
+
+class RepathObstacles:
+	const CELL_SIZE: float = 32.0
+
+	var _bodies: StageSnapshot.CollisionBodies
+	var _cells: Dictionary[Vector2i, Array] = {}
+	var _halfSize: int
+	var _visited: PackedInt32Array
+	var _queryId: int = 0
+
+	func _init(bodies: StageSnapshot.CollisionBodies, count: int, unitId: int, halfSize: int) -> void:
+		_bodies = bodies
+		_halfSize = halfSize
+		_visited.resize(count)
+		for index: int in count:
+			if bodies.unitIds[index] == unitId:
+				continue
+			# 이동 유닛의 반폭만큼 펼쳐 중심 좌표의 이동 구간으로 후보를 고른다.
+			var extent: Vector2 = Vector2.ONE * float(halfSize + bodies.halfSizes[index])
+			var center: Vector2 = bodies.positions[index]
+			var first: Vector2i = _GetCell(center - extent)
+			var last: Vector2i = _GetCell(center + extent)
+			for y: int in range(first.y, last.y + 1):
+				for x: int in range(first.x, last.x + 1):
+					var cell: Vector2i = Vector2i(x, y)
+					if not _cells.has(cell):
+						_cells[cell] = []
+					_cells[cell].append(index)
+
+	func IsSegmentClear(start: Vector2, end: Vector2) -> bool:
+		var sweepMin: Vector2 = start.min(end)
+		var sweepMax: Vector2 = start.max(end)
+		var first: Vector2i = _GetCell(sweepMin)
+		var last: Vector2i = _GetCell(sweepMax)
+		if first == last and not _cells.has(first):
+			return true
+		var isAxisAligned: bool = start.x == end.x or start.y == end.y
+		var distance: float = -1.0
+		var direction: Vector2
+		_queryId += 1
+		for y: int in range(first.y, last.y + 1):
+			for x: int in range(first.x, last.x + 1):
+				var cell: Vector2i = Vector2i(x, y)
+				if not _cells.has(cell):
+					continue
+				for index: int in _cells[cell]:
+					if _visited[index] == _queryId:
+						continue
+					_visited[index] = _queryId
+					var center: Vector2 = _bodies.positions[index]
+					var halfSize: int = _bodies.halfSizes[index]
+					var reach: float = float(_halfSize + halfSize)
+					if isAxisAligned:
+						if (
+							center.x > sweepMin.x - reach and center.x < sweepMax.x + reach
+							and center.y > sweepMin.y - reach and center.y < sweepMax.y + reach
+						):
+							return false
+						continue
+					if absf(end.x - center.x) < reach and absf(end.y - center.y) < reach:
+						return false
+					if distance < 0.0:
+						distance = start.distance_to(end)
+						direction = start.direction_to(end)
+					if MovementCollisionQuery.FirstContactDistance(start, direction, center, reach) < distance:
+						return false
+		return true
+
+	func _GetCell(position: Vector2) -> Vector2i:
+		return Vector2i((position / CELL_SIZE).floor())
+
 var _navigationService: NavigationService
 var _nearbyBodies := StageSnapshot.CollisionBodies.new()
 var _travelBodies := StageSnapshot.CollisionBodies.new()
@@ -29,6 +113,9 @@ var _staticDistances: Dictionary[Array, float] = {}
 var _staticTravelTick: int = 0
 var _yieldStaticDistances: Dictionary[Array, YieldStaticDistance] = {}
 var _yieldStaticKeysByTick: Array[Array] = []
+var _blockedTravelOccupancy: StageSnapshot
+var _blockedTravelTopologyRevision: int = -1
+var _blockedTravelByUnit: Dictionary[int, BlockedTravelForUnit] = {}
 
 
 func _init(navigationService: NavigationService) -> void:
@@ -62,11 +149,49 @@ func QueryTravel(
 	occupancy: StageSnapshot,
 	reservationRevision: int,
 ) -> TravelQuery:
+	var topologyRevision: int = occupancy.GetCollisionTopologyRevision()
+	var unitCache: BlockedTravelForUnit
+	var entry: BlockedTravel
+	if topologyRevision >= 0:
+		# 등록·제거로 최대 반폭이나 조회 대상이 바뀔 수 있다.
+		if occupancy != _blockedTravelOccupancy or topologyRevision != _blockedTravelTopologyRevision:
+			_blockedTravelByUnit.clear()
+			_blockedTravelOccupancy = occupancy
+			_blockedTravelTopologyRevision = topologyRevision
+		unitCache = _blockedTravelByUnit.get(data.unitId)
+		if unitCache != null and (unitCache.position != data.startPosition or unitCache.halfSize != data.halfSize):
+			unitCache = null
+		if unitCache != null:
+			for candidate: BlockedTravel in unitCache.entries:
+				if candidate.direction == direction and candidate.requestedDistance == distance:
+					entry = candidate
+					break
+		if entry != null and occupancy.AreCollisionRegionsUnchanged(entry.regions, entry.regionRevision):
+			var cached: TravelQuery = TravelQuery.new()
+			cached.distance = 0.0
+			cached.requestedDistance = distance
+			cached.reservationRevision = reservationRevision
+			cached.blockerIds = entry.blockerIds
+			cached.nearbyUnitCount = entry.nearbyUnitCount
+			_latestTravel = cached
+			return cached
+
 	var result: TravelQuery = TravelQuery.new()
 	result.distance = distance
 	result.requestedDistance = distance
 	result.reservationRevision = reservationRevision
-	result.nearbyUnitCount = _FindNearbyUnitCount(data, direction, distance, occupancy)
+	var movement: Vector2 = direction * distance
+	var center: Vector2 = data.startPosition + movement * 0.5
+	var extent: Vector2 = movement.abs() * 0.5 + Vector2.ONE * float(data.halfSize)
+	# 반올림된 끝점도 주변 몸체의 조회 범위에 포함한다.
+	var endpoint: Vector2 = data.startPosition + movement
+	var extentX: float = maxf(absf(data.startPosition.x - center.x), absf(endpoint.x - center.x)) + data.halfSize
+	var extentY: float = maxf(absf(data.startPosition.y - center.y), absf(endpoint.y - center.y)) + data.halfSize
+	if extentX > extent.x:
+		extent.x = extentX * SWEEP_ROUNDING_RATIO
+	if extentY > extent.y:
+		extent.y = extentY * SWEEP_ROUNDING_RATIO
+	result.nearbyUnitCount = occupancy.FindCollisionBodiesInRect(center, extent, _travelBodies)
 	_latestTravel = result
 	var unitIds: PackedInt32Array = _travelBodies.unitIds
 	var positions: PackedVector2Array = _travelBodies.positions
@@ -82,6 +207,25 @@ func QueryTravel(
 			result.blockerIds.append(otherId)
 			result.distance = minf(result.distance, contactDistance)
 	result.blockerIds.sort()
+	# 양의 이동 거리는 끝점 검사에 실제 주변 몸체 목록이 필요하다.
+	if topologyRevision >= 0 and result.distance == 0.0 and not result.blockerIds.is_empty():
+		if unitCache == null:
+			unitCache = BlockedTravelForUnit.new()
+			unitCache.position = data.startPosition
+			unitCache.halfSize = data.halfSize
+			_blockedTravelByUnit[data.unitId] = unitCache
+		# 인덱스 구성과 후보가 같으면 조회 영역도 같다.
+		if entry == null:
+			entry = BlockedTravel.new()
+			entry.direction = direction
+			entry.requestedDistance = distance
+			if unitCache.entries.size() >= BLOCKED_TRAVEL_CACHE_PER_UNIT:
+				unitCache.entries.pop_front()
+			entry.regions = occupancy.GetCollisionQueryRegions(center, extent)
+			unitCache.entries.append(entry)
+		entry.regionRevision = occupancy.GetCollisionRegionRevision()
+		entry.blockerIds = result.blockerIds
+		entry.nearbyUnitCount = result.nearbyUnitCount
 	return result
 
 
@@ -285,26 +429,6 @@ static func FirstContactDistance(
 	if enterDistance >= exitDistance or exitDistance <= 0.0:
 		return INF
 	return maxf(0.0, enterDistance)
-
-
-func _FindNearbyUnitCount(
-	data: CollisionGroup.AgentData,
-	direction: Vector2,
-	distance: float,
-	occupancy: StageSnapshot,
-) -> int:
-	var movement: Vector2 = direction * distance
-	var center: Vector2 = data.startPosition + movement * 0.5
-	var extent: Vector2 = movement.abs() * 0.5 + Vector2.ONE * float(data.halfSize)
-	# The separately rounded endpoint must still fit inside the shared broad-phase bounds.
-	var endpoint: Vector2 = data.startPosition + movement
-	var extentX: float = maxf(absf(data.startPosition.x - center.x), absf(endpoint.x - center.x)) + data.halfSize
-	var extentY: float = maxf(absf(data.startPosition.y - center.y), absf(endpoint.y - center.y)) + data.halfSize
-	if extentX > extent.x:
-		extent.x = extentX * SWEEP_ROUNDING_RATIO
-	if extentY > extent.y:
-		extent.y = extentY * SWEEP_ROUNDING_RATIO
-	return occupancy.FindCollisionBodiesInRect(center, extent, _travelBodies)
 
 
 func _StaticSegmentClear(data: CollisionGroup.AgentData, endpoint: Vector2) -> bool:
