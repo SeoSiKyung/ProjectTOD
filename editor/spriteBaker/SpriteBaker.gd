@@ -1,5 +1,6 @@
 extends VBoxContainer
 
+const Project = preload("res://editor/spriteBaker/SpriteBakerProject.gd")
 const AnchorOverlay = preload("res://editor/spriteBaker/SpriteAnchorOverlay.gd")
 const ExportController = preload("res://editor/spriteBaker/SpriteExportController.gd")
 const AnimationData = preload("res://scripts/data/types/SpriteAnimationData.gd")
@@ -42,12 +43,24 @@ var _equipmentFields: VBoxContainer = VBoxContainer.new()
 var _characterFields: VBoxContainer = VBoxContainer.new()
 var _width: SpinBox
 var _height: SpinBox
+var _characterPath: String
+var _equipmentPaths: Dictionary[StringName, String] = {}
+var _links: Dictionary = {}
+var _cameraSetters: Dictionary[String, Callable] = {}
+var _cameraFields: Dictionary[String, SpinBox] = {}
+var _guideToggle: CheckButton
+var _anchorToggle: CheckButton
 var _paths: Dictionary[StringName, String] = {}
 
 var _controller: SpriteBakeController = SpriteBakeController.new()
 var _settings: Dictionary[StringName, SpriteBakeController.Clip] = {}
 var _currentClip: SpriteBakeController.Clip
 var _clipLength: float
+var _unlinked: OptionButton
+var _relinkRow: HBoxContainer
+var _pendingPreview: Dictionary = {}
+var _confirmOverwrite: bool
+var _cancelCompare: bool
 var _directions: OptionButton = OptionButton.new()
 var _angle: SpinBox
 var _clockwise: CheckButton = CheckButton.new()
@@ -117,6 +130,7 @@ func _ready() -> void:
 	_guides.resized.connect(_UpdateGuides)
 	%Image.visibility_changed.connect(_UpdateRendering)
 	_UpdateRendering()
+	$ProjectBar.Initialize(self)
 
 
 func _process(_delta: float) -> void:
@@ -185,7 +199,7 @@ func _Import(path: String) -> void:
 func ImportCharacter(path: String) -> bool:
 	if _controller.busy or _export.busy or _comparing:
 		return false
-	var model: Node3D = _loader.LoadModel(path)
+	var model: Node3D = _loader.LoadModel(path, true, _links.get(path, {}))
 	if model == null:
 		return _Fail(_loader.errorMessage)
 	var rigs: Array[Skeleton3D] = _loader.FindSkeletons(model)
@@ -193,6 +207,10 @@ func ImportCharacter(path: String) -> bool:
 		model.free()
 		return _Fail("여러 Skeleton을 가진 캐릭터는 아직 지원하지 않습니다.")
 	var rig: Skeleton3D = rigs.front() if not rigs.is_empty() else null
+	ClearResults()
+	_pendingPreview.clear()
+	_characterPath = path
+	_equipmentPaths.clear()
 	_animation.SetSkeleton(rig)
 	_paths.clear()
 	_export.entries.clear()
@@ -221,13 +239,17 @@ func ImportCharacter(path: String) -> bool:
 	return true
 
 
-func ImportAnimation(path: String) -> bool:
+func ImportAnimation(path: String, libraryId: String = "") -> bool:
 	if _controller.busy or _export.busy or _comparing:
 		return false
-	var source: Node3D = _loader.LoadModel(path, false)
+	var source: Node3D = _loader.LoadModel(path, false, _links.get(path, {}))
 	if source == null:
 		return _Fail(_loader.errorMessage)
 	var base: String = path.get_file().get_basename().validate_node_name().replace(",", "_")
+	if not libraryId.is_empty():
+		base = libraryId
+	elif _paths.values().has(path):
+		base = _paths.find_key(path)
 	if base.is_empty():
 		source.free()
 		return _Fail("라이브러리 이름으로 사용할 파일명이 필요합니다.")
@@ -236,12 +258,20 @@ func ImportAnimation(path: String) -> bool:
 	while _paths.has(key) and _paths[key] != path:
 		key = "%s_%d" % [base, suffix]
 		suffix += 1
+	var previous: StringName = &""
+	if _clips.selected >= 0:
+		previous = _clips.get_item_text(_clips.selected)
+	var seconds: float = _preview.player.current_animation_position if not previous.is_empty() else 0.0
+	var playing: bool = _preview.player.is_playing()
 	var success: bool = _animation.ImportAnimations(source, key)
 	source.free()
 	if not success:
 		return _Fail("%s · %s" % [path.get_file(), _animation.errorMessage])
+	if _pendingPreview.is_empty() and previous.begins_with(String(key) + "/"):
+		_pendingPreview = {"selected": String(previous), "seconds": seconds, "playing": playing}
 	_paths[key] = path
 	_RefreshClips(key)
+	_ResumePending()
 	_status.text = "%s 등록 완료   ·   라이브러리 %d개   ·   클립 %d개" % [key, _paths.size(), _clips.item_count]
 	return true
 
@@ -249,7 +279,7 @@ func ImportAnimation(path: String) -> bool:
 func ImportEquipment(path: String, bone: StringName) -> bool:
 	if _controller.busy or _export.busy or _comparing:
 		return false
-	var model: Node3D = _loader.LoadModel(path)
+	var model: Node3D = _loader.LoadModel(path, true, _links.get(path, {}))
 	if model == null:
 		return _Fail(_loader.errorMessage)
 	_style.RestoreMaterials()
@@ -259,6 +289,7 @@ func ImportEquipment(path: String, bone: StringName) -> bool:
 	if not attached:
 		model.free()
 		return _Fail("존재하지 않는 뼈입니다. %s" % bone)
+	_equipmentPaths[bone] = path
 	_bones.select(_preview.GetBoneNames().find(bone))
 	_RefreshEquipment()
 	_status.text = "%s → %s" % [path.get_file(), bone]
@@ -285,6 +316,7 @@ func _RefreshEquipment(_index: int = -1) -> void:
 
 func _Detach() -> void:
 	_style.RestoreMaterials()
+	_equipmentPaths.erase(_Bone())
 	_preview.DetachEquipment(_Bone())
 	_style.ApplyModel()
 	_styleInfo.text = _style.Describe()
@@ -294,9 +326,7 @@ func _Detach() -> void:
 func _RemoveLibrary() -> void:
 	var key: StringName = _clips.get_item_text(_clips.selected).get_slice("/", 0)
 	_animation.RemoveLibrary(key)
-	for name: StringName in _settings.keys():
-		if name.begins_with(String(key) + "/"):
-			_settings.erase(name)
+	# 제거한 라이브러리의 촬영 설정과 Export 행은 원본 이름으로 보존한다.
 	_paths.erase(key)
 	_RefreshClips()
 	_status.text = "%s 제거 완료" % key
@@ -315,6 +345,9 @@ func _RefreshClips(preferred: StringName = &"") -> void:
 		_source.set_item_tooltip(_source.item_count - 1, key)
 	var empty: bool = _clips.item_count == 0
 	%Register.disabled = empty
+	_RefreshUnlinked()
+	for row: int in _export.entries.size():
+		_EntryLabel(row)
 	_EditEntry(_editing)
 	_clips.disabled = empty
 	$Clips/Remove.disabled = empty
@@ -330,12 +363,16 @@ func _RefreshClips(preferred: StringName = &"") -> void:
 	else:
 		index = maxi(index, 0)
 		_clips.select(index)
-		_Select(index)
+		_Select(index, false)
 
 
-func _Select(index: int) -> void:
+func _Select(index: int, explicit: bool = true) -> void:
+	if explicit:
+		_pendingPreview.clear()
 	_animation.Select(_clips.get_item_text(index))
+	_time.set_block_signals(true)
 	_time.max_value = _preview.player.current_animation_length
+	_time.set_block_signals(false)
 	_LoadClip(_clips.get_item_text(index))
 	_time.set_value_no_signal(0)
 
@@ -343,24 +380,25 @@ func _Select(index: int) -> void:
 func _BuildCamera() -> void:
 	var panel: VBoxContainer = %Camera
 	var row: HBoxContainer = _Row(panel, "출력 너비 × 높이")
-	_width = _Number(row, 128, 1, 4096, 1)
-	_height = _Number(row, 128, 1, 4096, 1)
+	_width = _Number(row, 128, 1, AnimationFile.MAX_SIDE, 1)
+	_height = _Number(row, 128, 1, AnimationFile.MAX_SIDE, 1)
 	_width.value_changed.connect(_Resize)
 	_height.value_changed.connect(_Resize)
 	var toggle: CheckButton = CheckButton.new()
+	_guideToggle = toggle
 	toggle.text = "촬영 경계 · 중심(청록) · 발 기준(노랑)"
 	toggle.button_pressed = true
 	toggle.toggled.connect(_guides.set_visible)
 	panel.add_child(toggle)
-	_Setting(panel, "방향 회전 (°)", 0, -360, 360, _preview.SetModelRotation)
-	_Setting(panel, "카메라 상하 (°)", 15, -90, 90, _preview.SetCameraPitch)
-	_Setting(panel, "카메라 좌우 (°)", 0, -360, 360, _preview.SetCameraYaw)
-	_Setting(panel, "촬영 중심 높이", 1.25, -100, 100, _preview.SetCameraHeight)
-	_Setting(panel, "직교 카메라 크기", 3.4, 0.01, 100, _preview.SetCameraSize)
+	_Setting(panel, "rotation", "방향 회전 (°)", 0, -360, 360, _preview.SetModelRotation)
+	_Setting(panel, "pitch", "카메라 상하 (°)", 15, -90, 90, _preview.SetCameraPitch)
+	_Setting(panel, "yaw", "카메라 좌우 (°)", 0, -360, 360, _preview.SetCameraYaw)
+	_Setting(panel, "height", "촬영 중심 높이", 1.25, -100, 100, _preview.SetCameraHeight)
+	_Setting(panel, "size", "직교 카메라 크기", 3.4, 0.01, 100, _preview.SetCameraSize)
 	panel.add_child(HSeparator.new())
-	_Setting(panel, "주광", 1.0, 0, 16, _preview.SetKeyLightEnergy)
-	_Setting(panel, "보조광", 0.4, 0, 16, _preview.SetFillLightEnergy)
-	_Setting(panel, "환경광", 0.6, 0, 16, _preview.SetAmbientLightEnergy)
+	_Setting(panel, "key", "주광", 1.0, 0, 16, _preview.SetKeyLightEnergy)
+	_Setting(panel, "fill", "보조광", 0.4, 0, 16, _preview.SetFillLightEnergy)
+	_Setting(panel, "ambient", "환경광", 0.6, 0, 16, _preview.SetAmbientLightEnergy)
 	_UpdateGuides.call_deferred()
 
 
@@ -382,8 +420,10 @@ func _UpdateGuides() -> void:
 	material.set_shader_parameter("foot", _preview.GetFootPoint() / Vector2(_viewport.size))
 
 
-func _Setting(panel: Control, title: String, initial: float, low: float, high: float, apply: Callable) -> void:
+func _Setting(panel: Control, key: String, title: String, initial: float, low: float, high: float, apply: Callable) -> void:
 	var spin: SpinBox = _Number(_Row(panel, title), initial, low, high, 0.01)
+	_cameraFields[key] = spin
+	_cameraSetters[key] = apply
 	spin.value_changed.connect(apply)
 	spin.value_changed.connect(func(_value: float) -> void: _UpdateGuides())
 	apply.call(initial)
@@ -450,6 +490,9 @@ func _Button(panel: Control, title: String, action: Callable) -> void:
 
 func _BuildBake() -> void:
 	var panel: VBoxContainer = %BakeSettings
+	_relinkRow = _Row(panel, "미연결 설정")
+	_unlinked = _Menu(_relinkRow, [])
+	_Button(_relinkRow, "현재 클립에 연결", _RelinkClip)
 	_Row(panel, "촬영 방향 수").add_child(_directions)
 	for count: int in SpriteBakeController.DIRECTIONS:
 		_directions.add_item("%d방향" % count, count)
@@ -462,7 +505,7 @@ func _BuildBake() -> void:
 	var title: Label = Label.new()
 	title.text = "선택한 애니메이션"
 	panel.add_child(title)
-	_count = _Number(_Row(panel, "방향별 프레임 수"), 12, 1, 4096, 1)
+	_count = _Number(_Row(panel, "방향별 프레임 수"), 12, 1, AnimationFile.MAX_CLIP_FRAMES, 1)
 	_start = _Number(_Row(panel, "시작 시간 (초)"), 0, 0, 1, 0.000001)
 	_end = _Number(_Row(panel, "종료 시간 (초)"), 1, 0, 1, 0.000001)
 	_loop.text = "반복 재생 · 종료 시점 제외"
@@ -475,6 +518,9 @@ func _BuildBake() -> void:
 	_bakeButton.pressed.connect(_Bake)
 	_directions.item_selected.connect(_Estimate.unbind(1))
 	_count.value_changed.connect(_Estimate.unbind(1))
+	for spin: SpinBox in [_count, _start, _end]:
+		spin.value_changed.connect(_SaveClip.bind(spin).unbind(1))
+	_loop.toggled.connect(_SaveClip.unbind(1))
 	_controller.Progress.connect(_Progress)
 	$Workspace/Busy/Cancel.pressed.connect(_controller.Cancel)
 	$Workspace/Busy/Cancel.pressed.connect(_export.Cancel)
@@ -492,29 +538,86 @@ func _Estimate() -> void:
 	_bakeButton.disabled = _clips.item_count == 0 or bytes > SpriteBakeController.MAX_BYTES
 
 
-func _SaveClip() -> void:
-	if _currentClip == null:
+func _RefreshUnlinked() -> void:
+	_unlinked.clear()
+	for key: StringName in _settings:
+		if not _preview.player.has_animation(key):
+			_unlinked.add_item(key)
+	_relinkRow.visible = _unlinked.item_count > 0
+	_unlinked.tooltip_text = "해당 클립을 사용하는 모든 Export 행도 연결됩니다. 기존 촬영 설정은 교환됩니다."
+
+
+func _RelinkClip() -> void:
+	if _unlinked.selected < 0 or _clips.selected < 0:
+		_Fail("연결할 애니메이션을 먼저 선택하세요.")
 		return
+	var old: StringName = _unlinked.get_item_text(_unlinked.selected)
+	var key: StringName = _clips.get_item_text(_clips.selected)
+	# 기존 설정이 있는 클립은 교환해 두 설정 모두 보존한다.
+	var previous: SpriteBakeController.Clip = _settings.get(key)
+	_settings[key] = _settings[old]
+	_settings.erase(old)
+	if previous != null:
+		_settings[old] = previous
+	for item: ExportController.Entry in _export.entries:
+		if item.source == old:
+			item.source = key
+	_pendingPreview.clear()
+	_LoadClip(key)
+	_RefreshUnlinked()
+	for row: int in _export.entries.size():
+		_EntryLabel(row)
+	_EditEntry(_editing)
+	_status.text = "연결 완료 · %s → %s" % [old, key]
+	if previous != null:
+		_status.text += " · 기존 촬영 설정은 미연결 항목으로 보존했습니다."
+
+
+func _ResumePending() -> void:
+	if _pendingPreview.is_empty():
+		return
+	var index: int = _animation.GetAnimationNames().find(_pendingPreview.selected)
+	if index < 0:
+		return
+	_clips.select(index)
+	_Select(index, false)
+	_animation.Seek(minf(_pendingPreview.seconds, _clipLength))
+	if _pendingPreview.playing:
+		_animation.Play()
+	_pendingPreview.clear()
+
+
+func _SaveClip(field: SpinBox = null) -> void:
+	if _currentClip == null or _clips.selected < 0:
+		return
+	_pendingPreview.clear()
+	_settings[_clips.get_item_text(_clips.selected)] = _currentClip
 	_currentClip.count = int(_count.value)
-	_currentClip.start = minf(_start.value, _clipLength)
-	_currentClip.end = _clipLength if absf(_end.value - _clipLength) < _end.step else _end.value
+	if field == _start:
+		_currentClip.start = _start.value
+	if field == _end:
+		_currentClip.end = _clipLength if absf(_end.value - _clipLength) < _end.step else _end.value
 	_currentClip.loop = _loop.button_pressed
 
 
+# Range의 상한 조정만으로도 value_changed가 발생할 수 있다.
+func _DisplayTime(field: SpinBox, seconds: float, length: float) -> void:
+	field.set_block_signals(true)
+	field.max_value = maxf(seconds, length)
+	field.set_value_no_signal(seconds)
+	field.set_block_signals(false)
+
+
 func _LoadClip(key: StringName) -> void:
-	_SaveClip()
 	_clipLength = _preview.player.current_animation_length
-	if not _settings.has(key):
-		var clip: SpriteBakeController.Clip = SpriteBakeController.Clip.new()
-		clip.end = _clipLength
-		_settings[key] = clip
-	_currentClip = _settings[key]
-	_count.value = _currentClip.count
-	_start.max_value = _clipLength
-	_end.max_value = _clipLength
-	_start.value = _currentClip.start
-	_end.value = _currentClip.end
-	_loop.button_pressed = _currentClip.loop
+	_currentClip = _settings.get(key)
+	if _currentClip == null:
+		_currentClip = SpriteBakeController.Clip.new()
+		_currentClip.end = _clipLength
+	_count.set_value_no_signal(_currentClip.count)
+	_DisplayTime(_start, _currentClip.start, _clipLength)
+	_DisplayTime(_end, _currentClip.end, _clipLength)
+	_loop.set_pressed_no_signal(_currentClip.loop)
 	_Estimate()
 
 
@@ -527,7 +630,6 @@ func _Progress(completed: int, total: int) -> void:
 func _Bake() -> void:
 	if _controller.busy or _export.busy or _comparing or _clips.item_count == 0:
 		return
-	_SaveClip()
 	_SetBusy(true)
 	_status.text = "베이킹 중입니다. 카메라와 조명은 고정됩니다."
 	var success: bool = await _controller.Bake(_preview, _animation, _currentClip,
@@ -683,6 +785,7 @@ func _Compare() -> void:
 	if _preview.characterRoot.get_child_count() == 0:
 		_status.text = "비교할 캐릭터를 먼저 불러오세요."
 		return
+	_cancelCompare = false
 	_comparing = true
 	_resume = _preview.player.is_playing()
 	if _resume:
@@ -692,7 +795,7 @@ func _Compare() -> void:
 	$Clips.hide()
 	$Timeline.hide()
 	_status.text = "같은 자세로 세 가지 스타일을 촬영합니다."
-	var samples: Array[Image] = await _style.Compare()
+	var samples: Array[Image] = await _style.Compare(func() -> bool: return _cancelCompare)
 	if not is_inside_tree():
 		return
 	if samples.size() != 3:
@@ -759,7 +862,7 @@ func _BuildExport() -> void:
 	%Unregister.pressed.connect(_Unregister)
 	%Entries.item_selected.connect(_EditEntry)
 	%ExportAll.pressed.connect(_RequestExport)
-	%ConfirmExport.confirmed.connect(_RunExport.bind(true))
+	%ConfirmExport.confirmed.connect(func() -> void: _RunExport(_confirmOverwrite))
 	%ViewAtlas.pressed.connect(_ShowAtlas)
 	%AtlasPages.item_selected.connect(_LoadAtlas)
 	%AtlasBack.pressed.connect(_CloseAtlas)
@@ -781,7 +884,7 @@ func _BuildExport() -> void:
 	for count: int in SpriteBakeController.DIRECTIONS:
 		_rows.add_item("%d방향" % count, count)
 	_rows.item_selected.connect(_UpdateEntry.unbind(1))
-	_frames = _Number(bar, 12, 1, 4096, 1)
+	_frames = _Number(bar, 12, 1, AnimationFile.MAX_CLIP_FRAMES, 1)
 	bar = _Row(form, "재생 (ms)")
 	_duration = _Number(bar, 1000, 1, 2147483647, 1)
 	_repeat = CheckButton.new()
@@ -790,15 +893,17 @@ func _BuildExport() -> void:
 	bar.add_child(_repeat)
 	_repeat.toggled.connect(_UpdateEntry.unbind(1))
 	for field: SpinBox in [_from, _to, _frames, _duration]:
-		field.value_changed.connect(_UpdateEntry.unbind(1))
+		field.value_changed.connect(_UpdateEntry.bind(field).unbind(1))
 	form = %PackageForm
 	bar = _Row(form, "해상도 / 필터")
 	_sizeMode = _Menu(bar, ["최종 출력", "내부 해상도"])
 	_filter = _Menu(bar, ["Nearest", "Linear"])
 	bar = _Row(form, "패딩 / 최대 변")
 	_pad = _Number(bar, 1, 0, 64, 1)
-	_limit = _Menu(bar, ["256", "512", "1024", "2048", "4096"])
-	_limit.select(4)
+	_limit = _Menu(bar, [])
+	for side: int in Project.ATLAS_SIDES:
+		_limit.add_item(str(side), side)
+	_limit.select(_limit.item_count - 1)
 	bar = _Row(form, "표시 크기")
 	_displayX = _Number(bar, 64, 0.01, 65536, 0.01)
 	_displayY = _Number(bar, 64, 0.01, 65536, 0.01)
@@ -829,9 +934,9 @@ func _SetFolder(folder: String) -> void:
 func _Register() -> void:
 	if _clips.selected < 0:
 		return
-	_SaveClip()
 	var item: ExportController.Entry = ExportController.Entry.new()
 	item.source = _clips.get_item_text(_clips.selected)
+	_settings[item.source] = _currentClip
 	item.outputName = String(item.source).get_slice("/", 1)
 	item.clip.start = _currentClip.start
 	item.clip.end = _currentClip.end
@@ -852,7 +957,7 @@ func _Unregister() -> void:
 	_EditEntry(mini(_editing, _export.entries.size() - 1))
 
 
-func _EditEntry(index: int) -> void:
+func _EditEntry(index: int, refresh: bool = true) -> void:
 	_editing = -1
 	%EntryForm.visible = index >= 0
 	%Unregister.disabled = index < 0
@@ -864,56 +969,60 @@ func _EditEntry(index: int) -> void:
 	var item: ExportController.Entry = _export.entries[index]
 	var source: int = _animation.GetAnimationNames().find(item.source)
 	_source.select(source)
+	_source.tooltip_text = item.source
+	var length: float = 0
 	if source >= 0:
-		_ShowSource(source)
+		length = _preview.player.get_animation(item.source).length
 	else:
-		_source.text = "다시 선택"
+		_source.text = "미연결 · 다시 선택"
 	_name.text = item.outputName
-	_from.set_value_no_signal(item.clip.start)
-	_to.set_value_no_signal(item.clip.end)
+	_DisplayTime(_from, item.clip.start, length)
+	_DisplayTime(_to, item.clip.end, length)
+	_from.editable = source >= 0
+	_to.editable = source >= 0
 	_frames.set_value_no_signal(item.clip.count)
 	_duration.set_value_no_signal(item.durationMs)
 	_repeat.set_pressed_no_signal(item.clip.loop)
 	_rows.select(_rows.get_item_index(item.directions))
 	_editing = index
-	_UpdateEntry()
-
-
-func _ShowSource(index: int) -> void:
-	_clips.select(index)
-	_Select(index)
-	_from.max_value = _clipLength
-	_to.max_value = _clipLength
-	_source.tooltip_text = _clips.get_item_text(index)
+	if refresh:
+		_EntryLabel(index)
+		_ExportEstimate()
 
 
 func _SwitchSource(index: int) -> void:
-	var selected: int = _editing
-	_editing = -1
-	_ShowSource(index)
-	_from.set_value_no_signal(0)
-	_to.set_value_no_signal(_clipLength)
-	_editing = selected
-	_UpdateEntry()
-
-
-func _UpdateEntry() -> void:
 	if _editing < 0:
 		return
 	var item: ExportController.Entry = _export.entries[_editing]
-	if _source.selected >= 0:
-		item.source = _clips.get_item_text(_source.selected)
+	item.source = _clips.get_item_text(index)
+	_clips.select(index)
+	_Select(index)
+	_EditEntry(_editing)
+
+
+func _UpdateEntry(field: SpinBox = null) -> void:
+	if _editing < 0:
+		return
+	var item: ExportController.Entry = _export.entries[_editing]
 	item.outputName = _name.text
-	item.clip.start = _from.value
-	item.clip.end = _to.max_value if absf(_to.value - _to.max_value) < _to.step else _to.value
+	if field == _from:
+		item.clip.start = _from.value
+	if field == _to:
+		var length: float = _preview.player.get_animation(item.source).length
+		item.clip.end = length if absf(_to.value - length) < _to.step else _to.value
 	item.clip.count = int(_frames.value)
 	item.clip.loop = _repeat.button_pressed
 	item.durationMs = int(_duration.value)
 	item.directions = _rows.get_selected_id()
-	%Entries.set_item_text(_editing, "%s → %s   ·   %d × %d   ·   %d ms%s" % [
-			String(item.source).get_slice("/", 1), item.outputName, item.directions,
-			item.clip.count, item.durationMs, "   반복" if item.clip.loop else ""])
+	_EntryLabel(_editing)
 	_ExportEstimate()
+
+
+func _EntryLabel(index: int) -> void:
+	var item: ExportController.Entry = _export.entries[index]
+	%Entries.set_item_text(index, "%s → %s   ·   %d × %d   ·   %d ms%s" % [
+			("" if _preview.player.has_animation(item.source) else "⚠ 미연결 · ") + String(item.source).get_slice("/", 1), item.outputName, item.directions,
+			item.clip.count, item.durationMs, "   반복" if item.clip.loop else ""])
 
 
 func _ExportEstimate() -> void:
@@ -936,6 +1045,10 @@ func _ExportEstimate() -> void:
 	%ExportEstimate.text = "%d × %d px   ·   %d프레임   ·   Atlas %d장   ·   최대 페이지 %.2f MiB\n촬영 시작 %.2f° · %s   (베이킹 탭에서 변경)" % [
 			data.frameSize.x, data.frameSize.y, _export.total, data.atlases.size(),
 			_export.largestBytes / 1048576.0, _export.startAngle, "시계" if _export.clockwise else "반시계"]
+	%ExportEstimate.text += "\nJSON 보수적 예상 %.2f MiB / %d MiB" % [
+			_export.estimatedBytes / 1048576.0, AnimationFile.MAX_JSON_BYTES >> 20]
+	if _export.estimatedBytes > AnimationFile.MAX_JSON_BYTES:
+		%ExportEstimate.text += " · ⚠ 한도 초과 시 저장 실패"
 
 
 func _RequestExport() -> void:
@@ -943,8 +1056,12 @@ func _RequestExport() -> void:
 	if %ExportAll.disabled:
 		return
 	var path: String = %ExportFolder.text.path_join(_export.visualId)
-	if DirAccess.dir_exists_absolute(path):
-		%ConfirmExport.dialog_text = "기존 패키지를 별도 백업 폴더에 보관하고 교체합니다.\n" + path
+	var exists: bool = DirAccess.dir_exists_absolute(path)
+	if exists or _export.estimatedBytes > AnimationFile.MAX_JSON_BYTES:
+		_confirmOverwrite = exists
+		%ConfirmExport.dialog_text = "기존 패키지를 별도 백업 폴더에 보관하고 교체합니다.\n" + path if exists else ""
+		if _export.estimatedBytes > AnimationFile.MAX_JSON_BYTES:
+			%ConfirmExport.dialog_text += "\nJSON 크기 한도를 초과하면 저장되지 않습니다. 계속할까요?"
 		%ConfirmExport.popup_centered()
 	else:
 		_RunExport(false)
@@ -1014,6 +1131,7 @@ func _BuildAnchors() -> void:
 	_overlay.draw.connect(_UpdateMarkers)
 	var panel: VBoxContainer = %AnchorSettings
 	var showAll: CheckButton = CheckButton.new()
+	_anchorToggle = showAll
 	showAll.text = "3D 전체 표시"
 	showAll.button_pressed = true
 	showAll.toggled.connect(_overlay.set_visible)
@@ -1170,3 +1288,189 @@ func _UpdateMarkers() -> void:
 		if point != null:
 			_overlay.points[item.name] = point
 			_overlay.colors[item.name] = item.color
+
+
+func ClearResults() -> void:
+	if $Results.visible:
+		$Results._Close()
+	if %AtlasView.visible:
+		_CloseAtlas()
+	_controller.result = null
+	_export.lastData = null
+	_export.lastFolder = ""
+	_export.backupFolder = ""
+	%AtlasTexture.texture = null
+	%AtlasPages.clear()
+	%ViewAtlas.disabled = true
+	$Clips/ShowResults.disabled = true
+
+
+func CancelJobs() -> void:
+	_controller.Cancel()
+	_export.Cancel()
+	_cancelCompare = true
+	if $Comparison.visible:
+		_CloseComparison()
+
+
+func ProjectBusy() -> bool:
+	return _controller.busy or _export.busy or _comparing
+
+
+func _Asset(path: String) -> Dictionary:
+	return {"path": path, "links": _links.get(path, {}).duplicate()}
+
+
+func _ClipValues(source: StringName, clip: SpriteBakeController.Clip) -> Dictionary:
+	return {"source": String(source), "start": clip.start, "end": clip.end, "frames": clip.count, "loop": clip.loop}
+
+
+func CaptureProject() -> Dictionary:
+	var character: Dictionary = _Asset(_characterPath)
+	character.transform = Project.Transform(_preview.characterRoot.transform)
+	character.skeleton = _preview.GetSkeletonPath()
+	var doc: Dictionary = {
+		"formatVersion": Project.VERSION, "resourceType": "todBaker", "character": character,
+		"libraries": [], "equipment": [], "anchors": [], "entries": [], "clips": [],
+		"selection": {"entry": _editing, "bone": String(_Bone()), "tab": $Workspace/Inspector.current_tab,
+			"anchor": _preview.anchors.find(_anchor)},
+		"selected": _clips.get_item_text(_clips.selected) if _clips.selected >= 0 else "",
+		"seconds": _preview.player.current_animation_position if _clips.selected >= 0 else 0.0,
+		"playing": _preview.player.is_playing(), "camera": _preview.GetCaptureSettings(),
+		"pivot": "modelPivotOrigin", "guides": _guideToggle.button_pressed,
+		"showAnchors": _anchorToggle.button_pressed, "width": int(_width.value), "height": int(_height.value),
+		"preset": _style.settings.preset, "customBase": _customBase, "custom": Project.StyleValues(_custom),
+		"output": {
+			"visualId": %VisualId.text, "folder": %ExportFolder.text,
+			"directions": _directions.get_selected_id(), "startAngle": _angle.value,
+			"clockwise": _clockwise.button_pressed, "firstFacing": _facing.value, "padding": int(_pad.value),
+			"maxSide": int(_limit.text), "internal": _sizeMode.selected == 1, "filter": _filter.text.to_lower(),
+			"displaySize": [_displayX.value, _displayY.value],
+		},
+	}
+	if not _pendingPreview.is_empty():
+		doc.merge(_pendingPreview, true)
+	# 각도 변환 등에서 생기는 실수 오차는 해당 입력란의 단위로 정리한다.
+	for key: String in _cameraFields:
+		doc.camera[key] = snappedf(doc.camera[key], _cameraFields[key].step)
+	for key: StringName in _paths:
+		var asset: Dictionary = _Asset(_paths[key])
+		asset.id = String(key)
+		doc.libraries.append(asset)
+	for bone: StringName in _equipmentPaths:
+		var pivot: Node3D = _preview.GetEquipmentPivot(bone)
+		if pivot != null:
+			var asset: Dictionary = _Asset(_equipmentPaths[bone])
+			asset.bone = String(bone)
+			asset.transform = Project.Transform(pivot.transform)
+			doc.equipment.append(asset)
+	for anchor: SpritePreview.Anchor in _preview.anchors:
+		doc.anchors.append({
+			"name": anchor.name, "kind": SpritePreview.AnchorKind.keys()[anchor.kind],
+			"target": String(anchor.target), "offset": Project.Vector(anchor.offset),
+			"color": Project.ColorValues(anchor.color), "visible": anchor.visible, "included": anchor.included,
+		})
+	for source: StringName in _settings:
+		doc.clips.append(_ClipValues(source, _settings[source]))
+	for item: ExportController.Entry in _export.entries:
+		var entry: Dictionary = _ClipValues(item.source, item.clip)
+		entry.name = item.outputName
+		entry.durationMs = item.durationMs
+		entry.directions = item.directions
+		doc.entries.append(entry)
+	return doc
+
+
+func _ReadClip(row: Dictionary) -> SpriteBakeController.Clip:
+	var clip: SpriteBakeController.Clip = SpriteBakeController.Clip.new()
+	clip.count = int(row.frames)
+	clip.start = row.start
+	clip.end = row.end
+	clip.loop = row.loop
+	return clip
+
+
+# 새 씬에서만 실행한다. 하나라도 실패하면 호출자가 후보 씬 전체를 버린다.
+func RestoreProject(doc: Dictionary) -> bool:
+	for asset: Dictionary in [doc.character] + doc.libraries + doc.equipment:
+		if not asset.links.is_empty():
+			_links[asset.path] = asset.links
+	if not doc.character.path.is_empty() and not ImportCharacter(doc.character.path):
+		return false
+	if _preview.GetSkeletonPath() != doc.character.skeleton:
+		return _Fail("저장된 Skeleton과 일치하지 않습니다. " + doc.character.skeleton)
+	_preview.characterRoot.transform = Project.ReadTransform(doc.character.transform)
+	_BuildTransform(_characterFields, _preview.characterRoot if not _characterPath.is_empty() else null)
+	for library: Dictionary in doc.libraries:
+		if not ImportAnimation(library.path, library.id):
+			return false
+	for slot: Dictionary in doc.equipment:
+		if not ImportEquipment(slot.path, slot.bone):
+			return false
+		_preview.GetEquipmentPivot(slot.bone).transform = Project.ReadTransform(slot.transform)
+	_bones.select(_preview.GetBoneNames().find(StringName(doc.selection.bone)))
+	_RefreshEquipment()
+	_width.set_value_no_signal(doc.width)
+	_height.set_value_no_signal(doc.height)
+	_Resize(0)
+	for key: String in _cameraFields:
+		var spin: SpinBox = _cameraFields[key]
+		spin.set_value_no_signal(doc.camera[key])
+		_cameraSetters[key].call(spin.value)
+	_guideToggle.button_pressed = doc.guides
+	_custom = Project.ReadStyle(doc.custom)
+	_customBase = int(doc.customBase)
+	_Preset(int(doc.preset))
+	_anchorToggle.button_pressed = doc.showAnchors
+	for row: Dictionary in doc.anchors:
+		var anchor: SpritePreview.Anchor = SpritePreview.Anchor.new()
+		anchor.name = row.name
+		anchor.kind = SpritePreview.AnchorKind[row.kind]
+		anchor.target = row.target
+		anchor.offset = Project.ReadVector(row.offset)
+		anchor.color = Project.ReadColor(row.color)
+		anchor.visible = row.visible
+		anchor.included = row.included
+		_preview.anchors.append(anchor)
+	if doc.selection.anchor >= 0:
+		_anchor = _preview.anchors[int(doc.selection.anchor)]
+	_RefreshAnchors()
+	var out: Dictionary = doc.output
+	%VisualId.text = out.visualId
+	_SetFolder(out.folder)
+	_directions.select(_directions.get_item_index(int(out.directions)))
+	_angle.set_value_no_signal(out.startAngle)
+	_clockwise.set_pressed_no_signal(out.clockwise)
+	_facing.set_value_no_signal(out.firstFacing)
+	_pad.set_value_no_signal(out.padding)
+	_limit.select(_limit.get_item_index(int(out.maxSide)))
+	_sizeMode.select(int(out.internal))
+	_filter.select(int(out.filter == "linear"))
+	_displayX.set_value_no_signal(out.displaySize[0])
+	_displayY.set_value_no_signal(out.displaySize[1])
+	_currentClip = null
+	_settings.clear()
+	for row: Dictionary in doc.clips:
+		# 연결 가능 여부는 촬영 시점에 확인한다.
+		_settings[row.source] = _ReadClip(row)
+	for row: Dictionary in doc.entries:
+		var item: ExportController.Entry = ExportController.Entry.new()
+		item.source = row.source
+		item.outputName = row.name
+		item.durationMs = int(row.durationMs)
+		item.directions = int(row.directions)
+		item.clip = _ReadClip(row)
+		_export.entries.append(item)
+		%Entries.add_item("")
+		_EntryLabel(_export.entries.size() - 1)
+	_RefreshUnlinked()
+	_EditEntry(int(doc.selection.entry), false)
+	$Workspace/Inspector.current_tab = int(doc.selection.tab)
+	if _clips.selected >= 0:
+		_LoadClip(_clips.get_item_text(_clips.selected))
+	if not doc.selected.is_empty():
+		_pendingPreview = {"selected": doc.selected, "seconds": doc.seconds, "playing": doc.playing}
+		_ResumePending()
+	_UpdateGuides()
+	_Estimate()
+	return true

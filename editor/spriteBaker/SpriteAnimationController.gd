@@ -42,9 +42,13 @@ func ImportAnimations(source: Node3D, libraryName: StringName) -> bool:
 		return false
 
 	# 전체 파일이 검증된 후에만 기존 라이브러리를 교체한다.
+	var previous: AnimationLibrary
 	if _player.has_animation_library(libraryName):
+		previous = _player.get_animation_library(libraryName)
 		RemoveLibrary(libraryName)
 	if _player.add_animation_library(libraryName, library) != OK:
+		if previous != null:
+			_player.add_animation_library(libraryName, previous)
 		errorMessage = "라이브러리를 등록할 수 없습니다. %s" % libraryName
 		return false
 	return true

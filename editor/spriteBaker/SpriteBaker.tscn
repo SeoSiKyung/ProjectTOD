@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://editor/spriteBaker/SpriteProjectBar.gd" id="ProjectBar"]
 [ext_resource type="Script" path="res://editor/spriteBaker/SpriteBaker.gd" id="1"]
 [ext_resource type="Script" path="res://editor/spriteBaker/SpritePreview.gd" id="2"]
 [ext_resource type="PackedScene" path="res://ui/common/buttons/BasicButton.tscn" id="3"]
@@ -60,6 +61,84 @@ grow_vertical = 2
 theme_override_constants/separation = 12
 script = ExtResource("1")
 anchorColors = PackedColorArray(1, 0.86, 0.35, 1, 0.85, 0.65, 1, 1, 0.4, 1, 0.65, 1, 1, 0.45, 0.55, 1, 0.34, 0.87, 1, 1, 0.75, 1, 0.36, 1)
+
+[node name="ProjectBar" type="HBoxContainer" parent="."]
+theme_override_constants/separation = 12
+script = ExtResource("ProjectBar")
+
+[node name="New" type="Button" parent="ProjectBar"]
+custom_minimum_size = Vector2(112, 40)
+text = "새 프로젝트"
+tooltip_text = "Ctrl + N"
+
+[node name="Open" type="Button" parent="ProjectBar"]
+custom_minimum_size = Vector2(112, 40)
+text = "프로젝트 열기"
+tooltip_text = "Ctrl + O"
+
+[node name="Save" type="Button" parent="ProjectBar"]
+custom_minimum_size = Vector2(112, 40)
+text = "저장"
+tooltip_text = "Ctrl + S"
+
+[node name="SaveAs" type="Button" parent="ProjectBar"]
+custom_minimum_size = Vector2(112, 40)
+text = "다른 이름으로 저장"
+tooltip_text = "Ctrl + Shift + S"
+
+[node name="Title" type="Label" parent="ProjectBar"]
+size_flags_horizontal = 3
+horizontal_alignment = 1
+clip_text = true
+
+[node name="State" type="Label" parent="ProjectBar"]
+custom_minimum_size = Vector2(200, 0)
+horizontal_alignment = 2
+
+[node name="Files" type="FileDialog" parent="ProjectBar"]
+theme = ExtResource("4")
+size = Vector2i(1040, 720)
+access = 2
+filters = PackedStringArray("*.todbaker ; TOD Sprite Baker")
+
+[node name="Confirm" type="ConfirmationDialog" parent="ProjectBar"]
+title = "저장되지 않은 변경사항"
+ok_button_text = "저장"
+cancel_button_text = "취소"
+
+[node name="Conflict" type="ConfirmationDialog" parent="ProjectBar"]
+title = "외부 변경 감지"
+ok_button_text = "덮어쓰기"
+cancel_button_text = "취소"
+
+[node name="Missing" type="ConfirmationDialog" parent="ProjectBar"]
+title = "누락된 원본 파일"
+size = Vector2i(1080, 470)
+ok_button_text = "선택한 파일 다시 연결"
+cancel_button_text = "열기 취소"
+dialog_hide_on_ok = false
+
+[node name="Body" type="VBoxContainer" parent="ProjectBar/Missing"]
+theme_override_constants/separation = 16
+
+[node name="Hint" type="Label" parent="ProjectBar/Missing/Body"]
+text = "원본 파일의 새 위치를 지정하세요. 모두 연결한 뒤 프로젝트를 엽니다."
+
+[node name="List" type="ItemList" parent="ProjectBar/Missing/Body"]
+size_flags_vertical = 3
+auto_height = false
+text_overrun_behavior = 3
+
+[node name="Path" type="Label" parent="ProjectBar/Missing/Body"]
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Locate" type="FileDialog" parent="ProjectBar/Missing"]
+theme = ExtResource("4")
+size = Vector2i(960, 620)
+file_mode = 0
+access = 2
+title = "원본 파일 다시 연결"
 
 [node name="Tools" type="HBoxContainer" parent="."]
 theme_override_constants/separation = 12

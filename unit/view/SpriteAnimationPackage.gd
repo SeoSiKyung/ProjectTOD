@@ -17,11 +17,8 @@ func Load(path: String) -> bool:
 	var folder: String = path.get_base_dir()
 	var file: AnimationFile = AnimationFile.new()
 	var metadata: Data = file.Read(folder)
-	if metadata == null:
+	if metadata == null or not file.CheckHeaders(folder, metadata):
 		errorMessage = file.errorMessage
-		return false
-	if not metadata.displaySize.is_finite() or not metadata.pivot.is_finite():
-		errorMessage = "표시 크기 또는 Pivot이 유효하지 않습니다."
 		return false
 	var pages: Array[Texture2D] = []
 	for i: int in metadata.atlases.size():

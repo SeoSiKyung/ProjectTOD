@@ -25,13 +25,14 @@ var displaySize: Vector2 = Vector2(64, 64)
 var textureFilter: String = "nearest"
 var internal: bool = false
 var padding: int = 1
-var maxSide: int = 4096
+var maxSide: int = AnimationFile.MAX_SIDE
 var firstFacing: float = 0.0
 var startAngle: float = 0.0
 var clockwise: bool = true
 var busy: bool = false
 var errorMessage: String
 var total: int
+var estimatedBytes: int
 var largestBytes: int
 var edgeCount: int
 var outsideCount: int
@@ -63,10 +64,16 @@ func Plan() -> Data:
 	errorMessage = ""
 	total = 0
 	largestBytes = 0
+	estimatedBytes = 0
 	if entries.is_empty():
 		errorMessage = "내보낼 애니메이션을 등록하세요."
 		return null
+	var tracks: int = 0
+	var keyBytes: int = 0
 	for anchor: Preview.Anchor in _preview.anchors:
+		if anchor.included:
+			tracks += 1
+			keyBytes += JSON.stringify(anchor.name).to_utf8_buffer().size() + 4
 		var problem: String = _preview.AnchorProblem(anchor)
 		if anchor.included and not problem.is_empty():
 			errorMessage = "Anchor · %s · %s" % [anchor.name, problem]
@@ -89,7 +96,7 @@ func Plan() -> Data:
 			return null
 		var length: float = _preview.player.get_animation(item.source).length
 		var sample: Baker.Clip = item.clip
-		if sample.count < 1 or sample.count > 4096 or sample.start < 0 or sample.end > length \
+		if sample.count < 1 or sample.count > AnimationFile.MAX_CLIP_FRAMES or sample.start < 0 or sample.end > length \
 				or sample.start > sample.end or (sample.count > 1 and sample.start == sample.end) \
 				or item.directions not in Baker.DIRECTIONS or item.durationMs < 1:
 			errorMessage = "%s · 촬영 구간(0 ~ %.6f초), 프레임 수 또는 재생 시간을 확인하세요." % [name, length]
@@ -106,10 +113,23 @@ func Plan() -> Data:
 			errorMessage = "프레임과 패딩이 최대 크기를 넘거나 Atlas 페이지가 너무 많습니다."
 			return null
 		total += item.directions * sample.count
+		# 좌표는 촬영 후 결정된다. 두 실수와 구분자에 64 B, 행·키는 별도로 잡는다.
+		if tracks > 0:
+			estimatedBytes += 16 + keyBytes + item.directions * tracks * (3 + sample.count * 64)
+	var pixels: int = 0
 	for atlas: Dictionary in data.atlases:
+		pixels += atlas.width * atlas.height
 		largestBytes = maxi(largestBytes, atlas.width * atlas.height * 4)
 	if not AnimationFile.ValidId(visualId):
 		errorMessage = "폴더 이름으로 쓸 수 있는 Visual ID를 입력하세요."
+		return null
+	errorMessage = AnimationFile.BudgetError(entries.size(), data.atlases.size(), pixels, total, tracks * total, tracks)
+	if not errorMessage.is_empty():
+		return null
+	var structureBytes: int = AnimationFile.Bytes(data.Encode()).size()
+	estimatedBytes += structureBytes
+	if structureBytes + keyBytes * entries.size() + total * tracks * 6 > AnimationFile.MAX_JSON_BYTES:
+		errorMessage = "최소 JSON 크기가 저장 한도를 초과합니다."
 		return null
 	return data
 
@@ -180,9 +200,13 @@ func _WritePackage(temp: String, data: Data, viewport: SubViewport) -> bool:
 	if DirAccess.make_dir_absolute(temp.path_join("atlases")) != OK:
 		return _Fail("Atlas 폴더를 만들 수 없습니다.")
 	for i: int in entries.size():
+		if _cancelled:
+			return false
 		var item: Entry = entries[i]
 		_animation.Select(item.source)
 		Progress.emit(_completed, total, item.outputName)
+		if _cancelled:
+			return false
 		var clip: Data.Clip = data.animations[i]
 		clip.anchors = _preview.CreateTracks(item.directions, clip.frameCount, true)
 		for page: Data.Page in clip.pages:
@@ -193,7 +217,7 @@ func _WritePackage(temp: String, data: Data, viewport: SubViewport) -> bool:
 	var loaded: Data = _file.Read(temp)
 	if loaded == null:
 		return _Fail(_file.errorMessage)
-	if JSON.stringify(loaded.Encode()) != JSON.stringify(data.Encode()):
+	if loaded.Encode() != data.Encode():
 		return _Fail("다시 읽은 메타데이터가 출력 계획과 다릅니다.")
 	return true
 
@@ -224,10 +248,37 @@ func _WritePage(temp: String, data: Data, item: Entry, page: Data.Page,
 	var result: Error = builder.image.save_png(temp.path_join(path))
 	if result != OK:
 		return _Fail("%s 저장 실패 · %s" % [path, error_string(result)])
-	var decoded: Image = _file.ReadAtlas(temp, data, page.atlas)
-	if decoded == null or builder.image.get_data() != decoded.get_data():
+	if not _VerifyPage(temp, data, page.atlas, builder):
 		return _Fail("%s PNG 재검증 실패" % path)
 	return true
+
+
+# 대형 페이지는 원본을 임시 파일에 내려놓고 PNG 디코딩 후 블록별로 전 바이트를 비교한다.
+func _VerifyPage(temp: String, data: Data, index: int, builder: Builder) -> bool:
+	const BLOCK: int = 1024 * 1024
+	var size: int = builder.image.get_data_size()
+	if size <= 16 * BLOCK:
+		var image: Image = _file.ReadAtlas(temp, data, index)
+		return image != null and builder.image.get_data() == image.get_data()
+	var path: String = temp.path_join("verify.rgba")
+	var raw: FileAccess = FileAccess.open(path, FileAccess.WRITE_READ)
+	if raw == null or not raw.store_buffer(builder.image.get_data()):
+		return false
+	raw.flush()
+	if raw.get_error() != OK or raw.get_length() != size:
+		return false
+	builder.image = null
+	raw.seek(0)
+	var decoded: Image = _file.ReadAtlas(temp, data, index)
+	if decoded == null:
+		return false
+	var bytes: PackedByteArray = decoded.get_data()
+	for offset: int in range(0, size, BLOCK):
+		var end: int = mini(size, offset + BLOCK)
+		if raw.get_buffer(end - offset) != bytes.slice(offset, end):
+			return false
+	raw.close()
+	return DirAccess.remove_absolute(path) == OK
 
 
 func _Publish(temp: String, target: String, token: String, overwrite: bool) -> bool:
@@ -259,6 +310,8 @@ func _DiscardTemp(temp: String, data: Data) -> void:
 	for atlas: Dictionary in data.atlases:
 		if root.file_exists(atlas.path):
 			root.remove(atlas.path)
+	if root.file_exists("verify.rgba"):
+		root.remove("verify.rgba")
 	if root.file_exists(AnimationFile.FILE_NAME):
 		root.remove(AnimationFile.FILE_NAME)
 	if root.dir_exists("atlases"):

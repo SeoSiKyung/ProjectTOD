@@ -3,7 +3,49 @@ extends RefCounted
 var errorMessage: String = ""
 
 
-func LoadModel(path: String, requireMesh: bool = true) -> Node3D:
+# 외부 glTF 버퍼와 이미지는 모델 파일을 기준으로 해석한다.
+static func Dependencies(path: String) -> PackedStringArray:
+	var uris: PackedStringArray = []
+	if path.get_extension().to_lower() != "gltf":
+		return uris
+	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if doc is Dictionary:
+		for section: String in ["buffers", "images"]:
+			if not doc.get(section) is Array:
+				continue
+			for row: Variant in doc[section]:
+				if row is Dictionary and row.get("uri") is String and not row.uri.begins_with("data:"):
+					if not uris.has(row.uri):
+						uris.append(row.uri)
+	return uris
+
+
+# 사용자가 다시 연결한 파일만 메모리에서 치환한다. 원본과 제작 파일에는 바이너리를 쓰지 않는다.
+static func _Append(document: GLTFDocument, path: String, state: GLTFState, links: Dictionary) -> Error:
+	if links.is_empty() or path.get_extension().to_lower() != "gltf":
+		return document.append_from_file(path, state)
+	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not doc is Dictionary:
+		return ERR_PARSE_ERROR
+	for section: String in ["buffers", "images"]:
+		if not doc.get(section, []) is Array:
+			return ERR_PARSE_ERROR
+		for row: Variant in doc.get(section, []):
+			if not row is Dictionary or not links.has(row.get("uri", "")):
+				continue
+			var source: String = links[row.uri]
+			var bytes: PackedByteArray = FileAccess.get_file_as_bytes(source)
+			if bytes.is_empty():
+				return ERR_FILE_CANT_READ
+			var mime: String = "application/octet-stream"
+			if section == "images":
+				var ext: String = source.get_extension().to_lower()
+				mime = row.get("mimeType", "image/" + ("jpeg" if ext == "jpg" else ext))
+			row.uri = "data:%s;base64,%s" % [mime, Marshalls.raw_to_base64(bytes)]
+	return document.append_from_buffer(JSON.stringify(doc, "", false, true).to_utf8_buffer(), path, state)
+
+
+func LoadModel(path: String, requireMesh: bool = true, links: Dictionary = {}) -> Node3D:
 	errorMessage = ""
 	if path.get_extension().to_lower() not in ["glb", "gltf"] or not FileAccess.file_exists(path):
 		errorMessage = "GLB 또는 glTF 파일을 확인하세요. %s" % path
@@ -11,7 +53,7 @@ func LoadModel(path: String, requireMesh: bool = true) -> Node3D:
 
 	var document: GLTFDocument = GLTFDocument.new()
 	var state: GLTFState = GLTFState.new()
-	var result: Error = document.append_from_file(path, state)
+	var result: Error = _Append(document, path, state, links)
 	if result != OK:
 		errorMessage = "%s 가져오기 실패 (%s)" % [path, error_string(result)]
 		return null

@@ -175,3 +175,15 @@ func RecordAnchors(tracks: Dictionary, direction: int, frame: int) -> bool:
 			return false
 		tracks[anchor.name][direction][frame] = [point.x, point.y]
 	return true
+
+
+func GetSkeletonPath() -> String:
+	return String(_model.get_path_to(_skeleton)) if _skeleton != null else ""
+
+
+func GetCaptureSettings() -> Dictionary:
+	return {
+		"rotation": GetModelRotation(), "pitch": -_cameraPivot.rotation_degrees.x,
+		"yaw": _cameraPivot.rotation_degrees.y, "height": _cameraPivot.position.y, "size": _camera.size,
+		"key": _key.light_energy, "fill": _fill.light_energy, "ambient": _environment.environment.ambient_light_energy,
+	}

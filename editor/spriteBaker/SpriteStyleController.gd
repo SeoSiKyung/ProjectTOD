@@ -153,7 +153,7 @@ func Describe() -> String:
 	return info
 
 
-func Compare() -> Array[Image]:
+func Compare(cancelled: Callable = Callable()) -> Array[Image]:
 	var saved: Settings = settings
 	var images: Array[Image] = []
 	for preset: int in [Settings.Preset.DEFAULT, Settings.Preset.CARTOON, Settings.Preset.PIXEL_ART]:
@@ -165,6 +165,9 @@ func Compare() -> Array[Image]:
 		for passIndex: int in 2:
 			await RenderingServer.frame_post_draw
 			if not is_instance_valid(target):
+				return []
+			if cancelled.is_valid() and cancelled.call():
+				Apply(saved)
 				return []
 		var image: Image = target.get_texture().get_image()
 		if not _active or image == null or image.get_size() != outputSize:

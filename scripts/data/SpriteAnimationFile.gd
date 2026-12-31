@@ -3,7 +3,17 @@ extends RefCounted
 const Data = preload("res://scripts/data/types/SpriteAnimationData.gd")
 const FILE_NAME: String = "sprite.json"
 const MAX_SIDE: int = 4096
-const MAX_PAGES: int = 8192
+# v1 파일 규격과 별개로 한 외형을 동시에 로드할 때의 공통 예산이다.
+const MAX_PAGES: int = 1024
+const MAX_ANIMATIONS: int = 256
+const MAX_CLIP_FRAMES: int = 4096
+const MAX_FRAMES: int = 131072
+const MAX_TRACKS: int = 256
+const MAX_POINTS: int = 262144
+const MAX_JSON_BYTES: int = 16 * 1024 * 1024
+const MAX_PNG_BYTES: int = 96 * 1024 * 1024
+const MAX_TEXTURE_BYTES: int = 256 * 1024 * 1024
+const MAX_PIXELS: int = MAX_TEXTURE_BYTES >> 2
 
 var errorMessage: String = ""
 
@@ -19,17 +29,39 @@ static func ValidName(value: Variant) -> bool:
 			and value.strip_edges() == value and not value.contains("\n") and not value.contains("\r")
 
 
+static func BudgetError(animations: int, pages: int, pixels: int, frames: int, points: int,
+		tracks: int = 0) -> String:
+	if tracks > MAX_TRACKS:
+		return "클립당 Anchor %d개 한도를 초과합니다." % MAX_TRACKS
+	if animations > MAX_ANIMATIONS or pages > MAX_PAGES:
+		return "애니메이션 %d개 또는 페이지 %d개 한도를 초과합니다." % [MAX_ANIMATIONS, MAX_PAGES]
+	if frames > MAX_FRAMES or points > MAX_POINTS:
+		return "전체 프레임 %d장 또는 Anchor 좌표 %d개 한도를 초과합니다." % [MAX_FRAMES, MAX_POINTS]
+	if pixels > MAX_PIXELS:
+		return "Atlas %d픽셀 · RGBA8 %.1f MiB가 한도 %d MiB를 초과합니다." % [
+				pixels, pixels * 4.0 / 1048576.0, MAX_TEXTURE_BYTES >> 20]
+	return ""
+
+
+static func Bytes(doc: Dictionary) -> PackedByteArray:
+	return (JSON.stringify(doc, "", false, true) + "\n").to_utf8_buffer()
+
+
 func Write(folder: String, data: Data) -> bool:
 	var doc: Dictionary = data.Encode()
 	if _Decode(doc) == null:
+		return false
+	var bytes: PackedByteArray = Bytes(doc)
+	if bytes.size() > MAX_JSON_BYTES:
+		errorMessage = "sprite.json 크기 한도 초과 · %d / %d B" % [bytes.size(), MAX_JSON_BYTES]
 		return false
 	var file: FileAccess = FileAccess.open(folder.path_join(FILE_NAME), FileAccess.WRITE)
 	if file == null:
 		errorMessage = "sprite.json 생성 실패 · " + error_string(FileAccess.get_open_error())
 		return false
-	file.store_string(JSON.stringify(doc, "\t", false, true) + "\n")
+	var written: bool = file.store_buffer(bytes)
 	file.flush()
-	if file.get_error() != OK:
+	if not written or file.get_error() != OK:
 		errorMessage = "sprite.json 기록에 실패했습니다."
 		return false
 	return true
@@ -41,10 +73,14 @@ func Read(folder: String) -> Data:
 	if root == null or root.is_link(FILE_NAME) or root.is_link("atlases"):
 		return null
 	var file: FileAccess = FileAccess.open(folder.path_join(FILE_NAME), FileAccess.READ)
-	if file == null or file.get_length() > 16 * 1024 * 1024:
+	if file == null:
+		return null
+	var length: int = file.get_length()
+	if length > MAX_JSON_BYTES:
+		errorMessage = "sprite.json 크기 한도 초과 · %d B" % MAX_JSON_BYTES
 		return null
 	var json: JSON = JSON.new()
-	if json.parse(file.get_as_text()) != OK or not json.data is Dictionary:
+	if json.parse(file.get_buffer(length).get_string_from_utf8()) != OK or not json.data is Dictionary:
 		errorMessage = "잘못된 JSON · %d행" % json.get_error_line()
 		return null
 	var data: Data = _Decode(json.data)
@@ -61,7 +97,15 @@ func Read(folder: String) -> Data:
 
 
 # 페이지 단위로만 디코딩해 메타데이터 조회 시 전체 텍스처가 메모리에 남지 않게 한다.
-func ReadAtlas(folder: String, data: Data, index: int) -> Image:
+func CheckHeaders(folder: String, data: Data) -> bool:
+	for index: int in data.atlases.size():
+		if _OpenAtlas(folder, data, index) == null:
+			return false
+	errorMessage = ""
+	return true
+
+
+func _OpenAtlas(folder: String, data: Data, index: int) -> FileAccess:
 	errorMessage = "Atlas 번호가 잘못되었습니다."
 	if index < 0 or index >= data.atlases.size():
 		return null
@@ -75,13 +119,21 @@ func ReadAtlas(folder: String, data: Data, index: int) -> Image:
 	if dir == null or dir.is_link(atlas.path.get_file()):
 		return null
 	var file: FileAccess = FileAccess.open(folder.path_join(atlas.path), FileAccess.READ)
-	if file == null or file.get_length() < 33 or file.get_length() > 96 * 1024 * 1024:
+	if file == null or file.get_length() < 33 or file.get_length() > MAX_PNG_BYTES:
 		return null
 	file.big_endian = true
 	if file.get_32() != 0x89504e47 or file.get_32() != 0x0d0a1a0a or file.get_32() != 13 \
 			or file.get_32() != 0x49484452 or file.get_32() != atlas.width or file.get_32() != atlas.height:
 		return null
 	file.seek(0)
+	return file
+
+
+func ReadAtlas(folder: String, data: Data, index: int) -> Image:
+	var file: FileAccess = _OpenAtlas(folder, data, index)
+	if file == null:
+		return null
+	var atlas: Dictionary = data.atlases[index]
 	var image: Image = Image.new()
 	if image.load_png_from_buffer(file.get_buffer(file.get_length())) != OK \
 			or image.get_size() != Vector2i(int(atlas.width), int(atlas.height)):
@@ -132,14 +184,22 @@ func _Decode(doc: Dictionary) -> Data:
 	data.pivot = Vector2(pivot.x, pivot.y)
 	data.displaySize = Vector2(display.width, display.height)
 	data.textureFilter = doc.textureFilter
+	if not data.pivot.is_finite() or not data.displaySize.is_finite() or data.displaySize.x <= 0 or data.displaySize.y <= 0:
+		return null
 	errorMessage = "Atlas 또는 애니메이션 목록이 잘못되었습니다."
 	if not doc.get("atlases") is Array or doc.atlases.is_empty() or doc.atlases.size() > MAX_PAGES \
-			or not doc.get("animations") is Array or doc.animations.is_empty() or doc.animations.size() > MAX_PAGES:
+			or not doc.get("animations") is Array or doc.animations.is_empty() or doc.animations.size() > MAX_ANIMATIONS:
 		return null
+	var pixels: int = 0
+	var frames: int = 0
+	var points: int = 0
+	var pages: int = 0
+	var referenced: Dictionary[int, bool] = {}
 	var paths: Dictionary[String, bool] = {}
 	for atlas: Variant in doc.atlases:
 		if not _ValidAtlas(atlas) or paths.has(atlas.path.to_lower()):
 			return null
+		pixels += int(atlas.width) * int(atlas.height)
 		paths[atlas.path.to_lower()] = true
 		data.atlases.append({"path": atlas.path, "width": int(atlas.width), "height": int(atlas.height)})
 	var names: Dictionary[String, bool] = {}
@@ -149,10 +209,27 @@ func _Decode(doc: Dictionary) -> Data:
 			return null
 		names[row.name.to_lower()] = true
 		errorMessage = "%s · 방향, 재생 설정 또는 Atlas 영역 오류" % row.name
+		if not _Integer(row.get("frameCount"), 1, MAX_CLIP_FRAMES) or not _Integer(row.get("directionCount"), 1, 32) \
+				or not row.get("anchors", {}) is Dictionary or not row.get("pages") is Array:
+			return null
+		var count: int = int(row.frameCount) * int(row.directionCount)
+		frames += count
+		var tracks: int = row.get("anchors", {}).size()
+		points += count * tracks
+		pages += row.pages.size()
+		var problem: String = BudgetError(doc.animations.size(), pages, pixels, frames, points, tracks)
+		if not problem.is_empty():
+			errorMessage = problem
+			return null
 		var clip: Data.Clip = _DecodeClip(row, data)
 		if clip == null:
 			return null
 		data.animations.append(clip)
+		for page: Data.Page in clip.pages:
+			referenced[page.atlas] = true
+	if referenced.size() != data.atlases.size():
+		errorMessage = "사용하지 않는 Atlas가 포함되어 있습니다."
+		return null
 	errorMessage = ""
 	return data
 
@@ -179,11 +256,9 @@ static func _ValidTracks(tracks: Dictionary, directions: int, count: int) -> boo
 
 
 func _DecodeClip(row: Dictionary, data: Data) -> Data.Clip:
-	if not _Integer(row.get("frameCount"), 1, 4096) or not _Integer(row.get("directionCount"), 1, 32) \
-			or int(row.directionCount) not in Data.DIRECTIONS or not _Integer(row.get("durationMs"), 1, 2147483647) \
+	if int(row.directionCount) not in Data.DIRECTIONS or not _Integer(row.get("durationMs"), 1, 2147483647) \
 			or not row.get("loop") is bool or not row.get("angles") is Array or row.angles.size() != row.directionCount \
-			or not row.get("pages") is Array or row.pages.is_empty() or row.pages.size() > MAX_PAGES \
-			or not row.get("anchors", {}) is Dictionary:
+			or row.pages.is_empty():
 		return null
 	var clip: Data.Clip = Data.Clip.new()
 	clip.name = row.name
