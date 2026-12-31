@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://ui/common/buttons/BasicButton.tscn" id="4_button"]
 [ext_resource type="Script" path="res://editor/Editor.gd" id="5_editor"]
 [ext_resource type="Theme" path="res://editor/EditorDialogTheme.tres" id="6_dialog"]
+[ext_resource type="PackedScene" path="res://editor/EditorHome.tscn" id="7_home"]
 
 [sub_resource type="StyleBoxEmpty" id="NoFill"]
 
@@ -41,7 +42,12 @@ theme_override_constants/separation = 0
 script = ExtResource("5_editor")
 initialContent = ExtResource("3_content")
 
+[node name="Home" parent="." instance=ExtResource("7_home")]
+layout_mode = 2
+size_flags_vertical = 3
+
 [node name="Header" type="Container" parent="."]
+visible = false
 layout_mode = 2
 script = ExtResource("1_panel")
 contentMarginLeft = 32
@@ -51,11 +57,12 @@ contentMarginRight = 32
 layout_mode = 2
 theme_override_constants/separation = 24
 
-[node name="Title" type="Label" parent="Header/Row"]
+[node name="Home" parent="Header/Row" instance=ExtResource("4_button")]
+custom_minimum_size = Vector2(132, 48)
 layout_mode = 2
-theme_type_variation = &"ParchmentTitleLabel"
-theme_override_font_sizes/font_size = 28
-text = "TOD 에디터"
+textKey = "‹  에디터 홈"
+maxFontSize = 20
+horizontalPadding = 12.0
 
 [node name="File" parent="Header/Row" instance=ExtResource("4_button")]
 custom_minimum_size = Vector2(120, 48)
@@ -93,6 +100,7 @@ textKey = "테스트 플레이"
 maxFontSize = 21
 
 [node name="Workspace" type="HBoxContainer" parent="."]
+visible = false
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 0

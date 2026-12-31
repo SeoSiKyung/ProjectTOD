@@ -11,6 +11,7 @@ func _Run() -> void:
 		return
 	_ui = load("res://editor/Editor.tscn").instantiate()
 	root.add_child(_ui)
+	_ui.OpenWorkspace()
 	await _Frames()
 	_Check(await _Switch(first, second), "전환 검사 완료")
 	print("EditorSwitch checks=", _checks, " failures=", _failures)
@@ -28,7 +29,8 @@ func _Switch(first: String, second: String) -> bool:
 	var content: Node = _ui.GetActiveContent()
 	_editor = content._editor
 	var initial: RefCounted = _editor.GetMapData()
-	_Check(not _ui._sidebar.visible and initial.spawnPoints.size() == 3 and initial.waves.size() == 4, "기본 상태")
+	var spawnCount: int = root.get_node("GameDataManager").GetDefenseSpawnData(1).size()
+	_Check(not _ui._sidebar.visible and initial.spawnPoints.size() == 3 and spawnCount > 0 and initial.waves.size() == spawnCount, "기본 상태")
 	_ui._Write(first)
 	_Press(_ui._toggle)
 	await _Frames()
@@ -39,7 +41,7 @@ func _Switch(first: String, second: String) -> bool:
 	_ui._Write(second)
 	await _Frames()
 	await _Pick(0)
-	if not _Check(_ui._currentFolder == first and _editor.GetMapData().waves.size() == 4, "목록에서 첫 프로젝트 열기"):
+	if not _Check(_ui._currentFolder == first and _editor.GetMapData().waves.size() == spawnCount, "목록에서 첫 프로젝트 열기"):
 		return false
 	_Check(_ui._list.item_count == 2 and not _ui._dirty, "경로 중복 방지")
 	_Press(content.tools.get_node("ActualSize"))

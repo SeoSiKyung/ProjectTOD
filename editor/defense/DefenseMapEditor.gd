@@ -110,6 +110,10 @@ func GetMapSize() -> Vector2:
 	return _mapSize
 
 
+func GetMapTexture() -> Texture2D:
+	return _map.texture
+
+
 func FinishEditing() -> void:
 	_CancelDrag()
 	var focus: Control = get_viewport().gui_get_focus_owner()

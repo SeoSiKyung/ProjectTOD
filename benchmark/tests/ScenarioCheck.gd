@@ -11,6 +11,7 @@ func _Run() -> void:
 		return
 	_ui = load("res://editor/Editor.tscn").instantiate()
 	root.add_child(_ui)
+	_ui.OpenWorkspace()
 	await _Frames()
 	_Check(await _Project(), "시나리오 검사 완료")
 	print("Scenario checks=", _checks, " failures=", _failures)
@@ -141,6 +142,7 @@ func _Maps(path: String) -> bool:
 	_ui.free()
 	_ui = load("res://editor/Editor.tscn").instantiate()
 	root.add_child(_ui)
+	_ui.OpenWorkspace()
 	await _Frames()
 	_editor = _ui.GetActiveContent()._editor
 	_ui._Request(_ui.Action.OPEN_PROJECT)

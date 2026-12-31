@@ -12,6 +12,7 @@ func _Run() -> void:
 		return
 	_ui = load("res://editor/Editor.tscn").instantiate()
 	root.add_child(_ui)
+	_ui.OpenWorkspace()
 	await _Frames()
 	_content = _ui.GetActiveContent()
 	_editor = _content._editor

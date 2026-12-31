@@ -3,6 +3,7 @@ extends VBoxContainer
 enum Action { NEW, OPEN, SAVE, SAVE_AS, QUIT, CREATE_PROJECT, OPEN_PROJECT, SETTINGS, CLOSE_PROJECT, IMPORT_MAP, RENAME, REMOVE }
 
 const ScenarioFile = preload("res://editor/ScenarioFile.gd")
+const DefenseEditor = preload("res://editor/defense/DefenseEditor.gd")
 
 @onready var _column: VBoxContainer = $Workspace/Sidebar/Column
 @onready var _form: ConfirmationDialog = $Form
@@ -44,6 +45,12 @@ var _previousAutoQuit: bool
 
 func _ready() -> void:
 	_Activate(initialContent, "")
+	$Home.DefenseRequested.connect(OpenWorkspace)
+	$Header/Row/Home.pressed.connect(_ShowHome)
+	if _content is DefenseEditor:
+		_ShowHome()
+	else:
+		OpenWorkspace()
 	_column.get_node("Settings").pressed.connect(_Request.bind(Action.SETTINGS))
 	_form.confirmed.connect(_ApplyForm)
 	_column.get_node("Rename").pressed.connect(_Request.bind(Action.RENAME))
@@ -78,6 +85,31 @@ func _exit_tree() -> void:
 
 func GetActiveContent() -> Control:
 	return _content
+
+
+func OpenWorkspace() -> void:
+	if _DialogVisible() or _content.IsPlaying():
+		return
+	$Home.ClosePreview()
+	$Header.show()
+	$Workspace.show()
+	$Workspace.process_mode = Node.PROCESS_MODE_INHERIT
+	set_process_shortcut_input(true)
+
+
+func _ShowHome() -> void:
+	if _DialogVisible() or _content.IsPlaying():
+		return
+	_content.FinishEditing()
+	# 편집본과 시나리오를 유지하고 숨은 화면의 입력만 중단한다.
+	set_process_shortcut_input(false)
+	$Workspace.process_mode = Node.PROCESS_MODE_DISABLED
+	$Workspace.hide()
+	$Header.hide()
+	var title: String = _nameLabel.text
+	if _project == null and _currentFolder.is_empty():
+		title = ("* " if _dirty else "") + "디펜스 사이클"
+	$Home.ShowDefense(title, null if _Empty() else _content.GetMapEditor())
 
 
 func _ToggleList() -> void:
@@ -141,6 +173,7 @@ func _Activate(scene: PackedScene, folder: String) -> void:
 			next.CreateNew()
 	_activeScene = scene
 	_content = next
+	$Header/Row/Home.visible = _content is DefenseEditor
 	_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_content.tools.reparent($Header/Row/Tools, false)
 	_content.process_mode = Node.PROCESS_MODE_INHERIT

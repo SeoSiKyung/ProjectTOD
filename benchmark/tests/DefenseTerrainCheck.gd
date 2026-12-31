@@ -30,6 +30,7 @@ func _Run() -> void:
 		return
 	_ui = load("res://editor/Editor.tscn").instantiate()
 	root.add_child(_ui)
+	_ui.OpenWorkspace()
 	_editor = _ui.GetActiveContent()._editor
 	_Check(_Import(), "가져오기 완료")
 	if _failures == 0:

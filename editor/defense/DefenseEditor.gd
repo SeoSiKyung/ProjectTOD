@@ -56,6 +56,10 @@ func _exit_tree() -> void:
 		_worker.wait_to_finish()
 
 
+func GetMapEditor() -> DefenseMapEditor:
+	return _editor
+
+
 func FinishEditing() -> void:
 	_editor.FinishEditing()
 

@@ -57,6 +57,7 @@ func _Run() -> void:
 	print("Terrain suite ", _folder)
 	_ui = load("res://editor/Editor.tscn").instantiate()
 	root.add_child(_ui)
+	_ui.OpenWorkspace()
 	_editor = _ui.GetActiveContent()._editor
 	await process_frame
 	await process_frame

@@ -46,6 +46,7 @@ func _Run() -> void:
 
 	var editor: Node = load("res://editor/Editor.tscn").instantiate()
 	root.add_child(editor)
+	editor.OpenWorkspace()
 	var data: RefCounted = editor.GetActiveContent()._editor.GetMapData()
 	var playtest: Node = editor.GetActiveContent()._playtest
 	_Check(data.commandPostCell == Vector2i(4, 1), "기본 지휘소 셀")
