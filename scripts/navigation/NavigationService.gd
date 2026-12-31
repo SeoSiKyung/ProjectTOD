@@ -297,6 +297,7 @@ func BuildPaths(
 			center,
 			target,
 			halfSize,
+			targetComponent,
 		)
 		if not formationPaths.is_empty():
 			return formationPaths
@@ -496,6 +497,7 @@ func _BuildFormationPaths(
 	center: Vector2,
 	target: Vector2,
 	halfSize: int,
+	targetComponent: int,
 ) -> Array[PackedVector2Array]:
 	var result: Array[PackedVector2Array] = []
 
@@ -511,8 +513,18 @@ func _BuildFormationPaths(
 	phaseStart = _ProfileBegin()
 
 	for index: int in range(unitStarts.size()):
-		var offset: Vector2 = unitStarts[index] - center
-		result[index] = _BuildOffsetPath(sharedPath, offset)
+		var start: Vector2 = unitStarts[index]
+		var offset: Vector2 = start - center
+		# 마지막 점은 이동 중 경로 복구의 목적지로도 쓰인다. 도달할 수 있는 자리만 유지한다.
+		if GetComponentId(sharedPath[-1] + offset, halfSize) == targetComponent:
+			result[index] = _BuildOffsetPath(sharedPath, offset)
+		elif SegmentClear(start, target, halfSize):
+			result[index] = PackedVector2Array([target])
+		else:
+			result[index] = _BuildPathToSharedPath(start, center, sharedPath, halfSize)
+			# 그룹 중심이 장애물 안에 있어 합류할 수 없으면 이 유닛만 직접 탐색한다.
+			if result[index].is_empty():
+				result[index] = FindPath(start, target, halfSize)
 
 	_ProfileGroupUnitPaths(phaseStart)
 
