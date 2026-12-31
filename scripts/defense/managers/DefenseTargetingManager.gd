@@ -132,8 +132,15 @@ func RemoveUnit(unit: Unit) -> void:
 
 	var attackers: Array[Unit] = _targetByAttacker.keys()
 	for attacker: Unit in attackers:
-		if _targetByAttacker[attacker] == unit:
-			_targetByAttacker.erase(attacker)
+		if _targetByAttacker[attacker] != unit:
+			continue
+
+		_targetByAttacker.erase(attacker)
+		# 피해 처리로 표적이 제거되면 다음 틱에 진입할 공격도 해제 전에 취소한다.
+		if attacker.fsm != null and attacker.fsm.CanReceiveCommands():
+			if _unitRuntime.IsUnitMoving(attacker.unitId):
+				_unitRuntime.StopUnit(attacker.unitId)
+			attacker.fsm.RequestIdle()
 
 
 func Clear() -> void:
@@ -411,13 +418,6 @@ func _FinishRetargetCycle() -> void:
 	}
 
 
-func _GetEnemyTargetPolicy(enemy: Enemy) -> TargetPolicy:
-	if enemy == null:
-		return null
-
-	return enemy.GetTargetPolicy()
-
-
 func _IssueDefaultEnemyChase(enemy: Enemy) -> bool:
 	var selectionStart: int = Time.get_ticks_usec() if timingEnabled else 0
 	var target: Unit = _targetSelector.FindDefaultEnemyTarget(enemy)
@@ -463,7 +463,8 @@ func _RefreshEnemyChase(enemy: Enemy) -> void:
 	if enemy == null or enemy.fsm == null:
 		return
 
-	if enemy.fsm.GetStateId() != UnitFSM.State.CHASE:
+	# 공격 진입을 위해 이동을 멈춘 적에게 추격 명령을 다시 발행하지 않는다.
+	if enemy.fsm.GetStateId() != UnitFSM.State.CHASE or enemy.fsm.HasPendingTransition():
 		return
 
 	var target: Unit = GetTarget(enemy)
@@ -472,7 +473,11 @@ func _RefreshEnemyChase(enemy: Enemy) -> void:
 
 	var destination: Vector2 = target.global_position
 
-	if not enemy.fsm.NeedsChaseRepath(destination, CHASE_REPATH_DISTANCE):
+	# 이동 중 경로 복구에 실패하면 고정 표적도 다음 탐색 주기에 다시 추격한다.
+	if (
+		_unitRuntime.IsUnitMoving(enemy.unitId)
+		and not enemy.fsm.NeedsChaseRepath(destination, CHASE_REPATH_DISTANCE)
+	):
 		return
 
 	_IssueChaseTarget(enemy, target)
@@ -546,7 +551,7 @@ func _UpdateTargetAcquisitionByType(characterType: CharacterType.Type, cursor: i
 		if _ShouldAcquireTarget(character, characterType, currentTarget):
 			var targetPolicy: TargetPolicy = null
 			if characterType == CharacterType.ENEMY:
-				targetPolicy = _GetEnemyTargetPolicy(character as Enemy)
+				targetPolicy = _targetSelector.GetEnemyTargetPolicy(character as Enemy)
 
 			var newTarget: Unit = _targetSelector.FindBestTargetInAcquisitionRange(
 				character,
@@ -571,7 +576,7 @@ func _ShouldAcquireTarget(
 			if character.fsm != null and character.fsm.GetStateId() == UnitFSM.State.ATTACK:
 				return false
 
-			var policy: TargetPolicy = _GetEnemyTargetPolicy(character as Enemy)
+			var policy: TargetPolicy = _targetSelector.GetEnemyTargetPolicy(character as Enemy)
 			if policy == null or currentTarget == null:
 				return false
 

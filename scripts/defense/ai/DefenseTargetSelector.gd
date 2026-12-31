@@ -3,6 +3,7 @@ extends RefCounted
 
 var _battleContext: DefenseBattleFacade
 var _stageSnapshot: StageSnapshot
+var _defaultPolicy: DefaultEnemyTargetPolicy = DefaultEnemyTargetPolicy.new()
 
 var _candidateUnitIdBuffer: PackedInt32Array = []
 
@@ -14,11 +15,23 @@ func _init(battleContext: DefenseBattleFacade, stageSnapshot: StageSnapshot) -> 
 	_candidateUnitIdBuffer.resize(_stageSnapshot.GetSlotCapacity())
 
 
+func GetEnemyTargetPolicy(enemy: Enemy) -> TargetPolicy:
+	if enemy == null:
+		return null
+
+	var policy: TargetPolicy = enemy.GetTargetPolicy()
+	if policy is CommandPostRushTargetPolicy:
+		var cp: Unit = _battleContext.GetCP()
+		if cp != null and cp.IsDead():
+			return _defaultPolicy
+	return policy
+
+
 func FindDefaultEnemyTarget(enemy: Enemy) -> Unit:
 	if enemy == null or not _battleContext.IsManagedUnit(enemy):
 		return null
 
-	var policy: TargetPolicy = enemy.GetTargetPolicy()
+	var policy: TargetPolicy = GetEnemyTargetPolicy(enemy)
 	if policy == null:
 		return null
 
