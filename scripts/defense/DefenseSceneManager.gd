@@ -71,7 +71,6 @@ var _spawnController: DefenseSpawnController
 var _pendingDefeat: bool = false
 var _cpDestroyed: bool = false
 
-var _elapsedBattleTimeSeconds: float = 0.0
 var _battleTick: int = 0
 
 var _phase: DefensePhase = DefensePhase.TOWER_DEPLOYMENT
@@ -132,8 +131,12 @@ func Initialize(startData: DefenseStartData) -> bool:
 		_spawnDataList = GameDataManager.GetDefenseSpawnData(_startData.cycle)
 	else:
 		_spawnDataList = startData.battleMapData.waves
-		if not DefenseBattleMapData.ValidateScale(_spawnDataList).is_empty():
-			return false
+	var error: String = _spawnController.PrepareSchedule(_spawnDataList)
+	if not error.is_empty():
+		if startData.battleMapData == null:
+			error = "Cycle %d · %s" % [startData.cycle, error]
+		BattleFailed.emit(error)
+		return false
 
 	if not _deploymentController.Initialize(_startData.population):
 		push_error("DefenseSceneManager: DeploymentController 초기화에 실패했습니다.")
@@ -160,7 +163,6 @@ func _physics_process(fixedDelta: float) -> void:
 	_BeginTimingSample()
 	var callbackStart: int = Time.get_ticks_usec() if enableTimingDiagnostics else 0
 
-	_elapsedBattleTimeSeconds += fixedDelta
 	_battleTick += 1
 	_spawnedThisTick = 0
 	_spawnManager.Update(GetElapsedTimeMs())
@@ -336,7 +338,6 @@ func _StartBattle() -> void:
 
 	_spawnManager.Initialize(_spawnDataList)
 	_actives.Initialize(_cp, GetNavigationWorldRect())
-	_elapsedBattleTimeSeconds = 0.0
 	_battleTick = 0
 
 	SetBattleSpeed(1)
@@ -494,11 +495,13 @@ func GetTotalRecruitedPopulation() -> int:
 
 
 func GetElapsedTimeMs() -> int:
-	# 제작 맵의 GetSpawnTick과 같은 60Hz 경계. 2배속에서도 게임 시간 한 틱은 동일하다.
-	if _startData != null and _startData.battleMapData != null:
-		@warning_ignore("integer_division")
-		return _battleTick * 1000 / BASE_PHYSICS_TICKS_PER_SECOND
-	return int(_elapsedBattleTimeSeconds * 1000.0)
+	# 모든 맵에서 GetSpawnTick의 사전 검사와 같은 60Hz 경계를 사용한다.
+	@warning_ignore("integer_division")
+	return _battleTick * 1000 / BASE_PHYSICS_TICKS_PER_SECOND
+
+
+func GetCurrentWave() -> int:
+	return _spawnManager.currentWave
 
 
 func GetCPMaxHp() -> int:
@@ -764,20 +767,14 @@ func _OnEnemySpawnBatchRequested(spawnPointKey: int, characterKey: int, count: i
 		return
 
 	var characterData: CharacterData = GameDataManager.GetCharacterData(characterKey)
-	if characterData == null:
-		if _startData.battleMapData != null:
-			_FailSpawn("몬스터 Key %d를 찾지 못했습니다." % characterKey)
-			return
-		push_error("DefenseSceneManager: CharacterData를 찾을 수 없습니다. key: " + str(characterKey))
-		return
-
-	if _startData.battleMapData == null:
-		if _spawnController.SpawnBatch(spawnPointKey, characterData, count) != count:
-			push_error("DefenseSceneManager: 일부 몬스터를 배치하지 못했습니다. spawnPointKey: " + str(spawnPointKey))
+	if characterData == null or characterData.characterType != CharacterType.ENEMY:
+		_FailSpawn("몬스터 Key %d를 확인하세요." % characterKey)
 		return
 
 	# 사전 검사와 별개로 실제 생성 수량도 제한한다.
-	var context: String = "%dms · 스폰 Key %d · %s" % [GetElapsedTimeMs(), spawnPointKey, characterData.characterName]
+	var context: String = "웨이브 %d · %dms · 스폰 Key %d · %s" % [
+		GetCurrentWave(), GetElapsedTimeMs(), spawnPointKey, characterData.characterName,
+	]
 	if count > DefenseBattleMapData.MAX_PER_TICK - _spawnedThisTick:
 		_FailSpawn("%s\n한 틱의 등장 한도 %d마리를 초과합니다." % [context, DefenseBattleMapData.MAX_PER_TICK])
 		return
@@ -792,9 +789,11 @@ func _OnEnemySpawnBatchRequested(spawnPointKey: int, characterKey: int, count: i
 
 
 func _FailSpawn(message: String) -> void:
-	_actives.Clear()
 	_phase = DefensePhase.FINISHED
 	set_physics_process(false)
+	_CleanupBattle()
+	get_tree().paused = false
+	SetBattleSpeed(1)
 	BattleFailed.emit(message)
 
 #endregion

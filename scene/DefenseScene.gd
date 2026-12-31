@@ -54,6 +54,7 @@ func _ready() -> void:
 
 	_deploymentFlowController.CreateDeploymentGrid()
 
+	_defenseSceneManager.BattleFailed.connect(_OnBattleFailed)
 	if not _defenseSceneManager.Initialize(_startData):
 		return
 
@@ -68,7 +69,6 @@ func _ready() -> void:
 	_InitializeUI()
 
 	_defenseSceneManager.DefenseFinished.connect(_OnDefenseFinished)
-	_defenseSceneManager.BattleFailed.connect(BattleFailed.emit)
 
 	initialized = _deploymentFlowController.Start()
 
@@ -92,7 +92,8 @@ func Initialize(startData: DefenseStartData) -> void:
 		if child is Marker2D:
 			child.free()
 	for key: int in startData.battleMapData.spawnPositions:
-		var marker := Marker2D.new()
+		var marker: DefenseSpawnPoint = DefenseSpawnPoint.new()
+		marker.spawnPointKey = key
 		marker.name = "SpawnPoint" + str(key)
 		marker.position = startData.battleMapData.spawnPositions[key]
 		points.add_child(marker)
@@ -228,6 +229,34 @@ func _OnPauseButtonPressed() -> void:
 
 
 func _OnDefenseFinished(result: DefenseResult) -> void:
+	_CloseBattleUI()
+	_resultView.ShowResult(result, _GetMercenary(_cp).isHero, _IsStandaloneScene())
+
+
+func _OnBattleFailed(message: String) -> void:
+	if initialized:
+		_CloseBattleUI()
+	if _standalone:
+		push_error("DefenseScene: " + message)
+		_ShowSpawnError.call_deferred(message)
+	BattleFailed.emit(message)
+
+
+func _ShowSpawnError(message: String) -> void:
+	if not _IsStandaloneScene():
+		return
+	var dialog: ConfirmationDialog = ConfirmationDialog.new()
+	dialog.title = "디펜스 스폰 오류"
+	dialog.dialog_text = message
+	dialog.ok_button_text = "재시작"
+	dialog.cancel_button_text = "종료"
+	dialog.confirmed.connect(_OnRetryRequested)
+	dialog.canceled.connect(get_tree().quit)
+	add_child(dialog)
+	dialog.popup_centered()
+
+
+func _CloseBattleUI() -> void:
 	_activeView.Finish()
 	_worldCamera.cameraInputEnabled = false
 	_minimapView.hide()
@@ -239,7 +268,6 @@ func _OnDefenseFinished(result: DefenseResult) -> void:
 	_battleHUDView.SetPaused(false)
 	_battleHUDView.SetPauseDisabled(true)
 	_battleHUDView.HideBattle()
-	_resultView.ShowResult(result, _GetMercenary(_cp).isHero, _IsStandaloneScene())
 
 
 func _UpdateBattleHUD() -> void:

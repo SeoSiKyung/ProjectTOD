@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://b0q3fa72fdubk" path="res://assets/picture/defense/DefenseTemp.png" id="1_gg6bu"]
 [ext_resource type="Script" uid="uid://bioylird347gy" path="res://scripts/defense/DefenseSceneManager.gd" id="3_f716s"]
 [ext_resource type="Script" path="res://scripts/defense/combat/DefenseActiveController.gd" id="12_active"]
+[ext_resource type="Script" path="res://scripts/defense/DefenseSpawnPoint.gd" id="14_spawn"]
 [ext_resource type="PackedScene" path="res://ui/defense/hud/DefenseActiveView.tscn" id="13_active_view"]
 [ext_resource type="Resource" uid="uid://ct7nb5rwp5lkd" path="res://maps/2_navigation.res" id="3_ffq3l"]
 [ext_resource type="Texture2D" uid="uid://dxe8oq2jcsank" path="res://maps/2.png" id="3_m8apv"]
@@ -49,12 +50,18 @@ script = ExtResource("7_f716s")
 
 [node name="SpawnPoint0" type="Marker2D" parent="SpawnPoints" unique_id=717834886]
 position = Vector2(800, 1000)
+script = ExtResource("14_spawn")
+spawnPointKey = 0
 
 [node name="SpawnPoint1" type="Marker2D" parent="SpawnPoints" unique_id=1173646954]
 position = Vector2(600, 800)
+script = ExtResource("14_spawn")
+spawnPointKey = 1
 
 [node name="SpawnPoint2" type="Marker2D" parent="SpawnPoints" unique_id=1875199949]
 position = Vector2(400, 800)
+script = ExtResource("14_spawn")
+spawnPointKey = 2
 
 [node name="TempMap" type="Sprite2D" parent="." unique_id=914540186]
 visible = false

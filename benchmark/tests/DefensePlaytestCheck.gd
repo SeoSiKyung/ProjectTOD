@@ -35,7 +35,8 @@ func _Run() -> void:
 		root.add_child(battle)
 		_Check(battle._cp.global_position == Vector2(576, 192), "기존 지휘소 위치")
 		var manager: Node = battle.get_node("DefenseSceneManager")
-		_Check(battle.initialized and manager._spawnDataList.size() == 4, "1주기 CSV 초기화")
+		var entries: Array[DefenseSpawnData] = root.get_node("GameDataManager").GetDefenseSpawnData(1)
+		_Check(battle.initialized and not entries.is_empty() and manager._spawnDataList == entries, "1주기 CSV 초기화")
 		if battle.initialized and _Deploy(manager):
 			manager._physics_process(1.0 / 60.0)
 			_Check(manager._enemyManager.GetActiveCount() == 10, "CSV 첫 등장")
@@ -174,7 +175,7 @@ func _CheckMapFiles(io: RefCounted, data: RefCounted) -> bool:
 		var legacy: RefCounted = io.Read(folder)
 		if legacy == null or legacy.commandPostCell != Vector2i(4, 1):
 			return false
-		_Check(legacy.waves.size() == (4 if version == 2 else 0), "구버전 웨이브")
+		_Check(legacy.waves.size() == (data.waves.size() if version == 2 else 0), "구버전 웨이브")
 		_Check(FileAccess.get_file_as_string(path) == original, "구버전 원본 유지")
 
 	document = JSON.parse_string(io.Encode(data))

@@ -5,11 +5,13 @@ signal EnemySpawnBatchRequested(spawnPointKey: int, characterKey: int, count: in
 
 var _spawnDataList: Array[DefenseSpawnData] = []
 var _nextSpawnIndex: int = 0
+var currentWave: int = 0
 
 
 func Initialize(spawnDataList: Array[DefenseSpawnData]) -> void:
 	_spawnDataList = spawnDataList
 	_nextSpawnIndex = 0
+	currentWave = 0
 
 
 func Update(elapsedTimeMs: int) -> void:
@@ -18,8 +20,9 @@ func Update(elapsedTimeMs: int) -> void:
 		if spawnData.spawnTimeMs > elapsedTimeMs:
 			break
 
-		_SpawnGroup(spawnData)
+		currentWave = spawnData.wave
 		_nextSpawnIndex += 1
+		_SpawnGroup(spawnData)
 
 
 func IsSpawnFinished() -> bool:

@@ -1027,43 +1027,31 @@ static func LoadDefenseActiveData() -> Dictionary[int, DefenseActiveData]:
 
 static func LoadDefenseSpawnData() -> Dictionary[int, Array]:
 	var tablePath: String = _GetTablePath("defense", "DefenseSpawnTable")
-	var rows: Array[Dictionary] = CSVLoader.Load(tablePath)
+	var rows: Array[Dictionary] = []
+	if not CSVLoader.ReadRows(tablePath, rows, [
+		"cycle", "wave", "spawnTimeMs", "spawnPointKey", "characterKey", "count",
+	]):
+		# 잘못된 행을 제외하고 읽은 일부 웨이브만으로 전투가 시작되지 않도록 한다.
+		rows.clear()
 
 	var spawnDataByCycle: Dictionary[int, Array] = { }
+	var invalidCycles: Dictionary[int, bool] = {}
 
 	for row: Dictionary in rows:
 		var cycle: int = _ReadInt(row, "cycle", 1, "DefenseSpawnTable")
 		if cycle == INVALID_INT:
-			continue
+			spawnDataByCycle.clear()
+			break
 
 		var cycleContext: String = "cycle: " + str(cycle)
-
+		var wave: int = _ReadInt(row, "wave", 1, "DefenseSpawnTable", cycleContext)
 		var spawnTimeMs: int = _ReadInt(row, "spawnTimeMs", 0, "DefenseSpawnTable", cycleContext)
-		if spawnTimeMs == INVALID_INT:
-			continue
-
-		var spawnPointKey: int = _ReadInt(
-			row,
-			"spawnPointKey",
-			0,
-			"DefenseSpawnTable",
-			cycleContext,
-		)
-		if spawnPointKey == INVALID_INT:
-			continue
-
+		var spawnPointKey: int = _ReadInt(row, "spawnPointKey", 0, "DefenseSpawnTable", cycleContext)
 		var characterKey: int = _ReadInt(row, "characterKey", 0, "DefenseSpawnTable", cycleContext)
-		if characterKey == INVALID_INT:
-			continue
-
-		var count: int = _ReadInt(
-			row,
-			"count",
-			1,
-			"DefenseSpawnTable",
-			"cycle: %d, key: %d" % [cycle, characterKey],
-		)
-		if count == INVALID_INT:
+		var count: int = _ReadInt(row, "count", 1, "DefenseSpawnTable", cycleContext)
+		if INVALID_INT in [wave, spawnTimeMs, spawnPointKey, characterKey, count]:
+			# 잘못된 행만 빠진 채로 전투가 시작되면 예정된 적을 전부 처치하지 않아도 승리한다.
+			invalidCycles[cycle] = true
 			continue
 
 		var spawnData: DefenseSpawnData = DefenseSpawnData.new(
@@ -1071,6 +1059,7 @@ static func LoadDefenseSpawnData() -> Dictionary[int, Array]:
 			spawnPointKey,
 			characterKey,
 			count,
+			wave,
 		)
 
 		if not spawnDataByCycle.has(cycle):
@@ -1079,6 +1068,9 @@ static func LoadDefenseSpawnData() -> Dictionary[int, Array]:
 
 		var spawnDataList: Array[DefenseSpawnData] = spawnDataByCycle[cycle]
 		spawnDataList.append(spawnData)
+
+	for cycle: int in invalidCycles:
+		spawnDataByCycle.erase(cycle)
 
 	for cycle: int in spawnDataByCycle:
 		var spawnDataList: Array[DefenseSpawnData] = spawnDataByCycle[cycle]
@@ -1194,6 +1186,8 @@ static func _ReadBool(
 
 
 static func _CompareDefenseSpawnTime(a: DefenseSpawnData, b: DefenseSpawnData) -> bool:
+	if a.spawnTimeMs == b.spawnTimeMs:
+		return a.wave < b.wave
 	return a.spawnTimeMs < b.spawnTimeMs
 
 

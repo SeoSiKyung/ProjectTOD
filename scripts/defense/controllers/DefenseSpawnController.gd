@@ -21,6 +21,27 @@ func _init(
 	_unitLifecycle = unitLifecycle
 
 
+func PrepareSchedule(entries: Array[DefenseSpawnData]) -> String:
+	var error: String = DefenseStartData.DefenseBattleMapData.ValidateScale(entries)
+	if not error.is_empty():
+		return error
+	error = _spawnPositionManager.IndexSpawnPoints()
+	if not error.is_empty():
+		return error
+
+	var previousWave: int = 0
+	for entry: DefenseSpawnData in entries:
+		if entry.wave < 1 or entry.wave < previousWave:
+			return "%dms · 웨이브 번호는 1 이상이며 시간순으로 감소할 수 없습니다." % entry.spawnTimeMs
+		previousWave = entry.wave
+		if _spawnPositionManager.GetSpawnPoint(entry.spawnPointKey) == null:
+			return "웨이브 %d · 스폰 Key %d가 없습니다." % [entry.wave, entry.spawnPointKey]
+		var data: CharacterData = GameDataManager.GetCharacterData(entry.characterKey)
+		if data == null or data.characterType != CharacterType.ENEMY:
+			return "웨이브 %d · 몬스터 Key %d를 확인하세요." % [entry.wave, entry.characterKey]
+	return ""
+
+
 func SpawnBatch(spawnPointKey: int, characterData: CharacterData, count: int) -> int:
 	if count <= 0:
 		return 0

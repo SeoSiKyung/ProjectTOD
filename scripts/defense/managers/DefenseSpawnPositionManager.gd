@@ -4,7 +4,8 @@ extends RefCounted
 const SPAWN_POSITION_GAP: int = 4
 const MAX_SPAWN_POSITION_ATTEMPTS: int = 2048
 
-var _spawnPoints: Node2D
+var _spawnRoot: Node2D
+var _pointsByKey: Dictionary[int, DefenseSpawnPoint] = {}
 var _navigationService: NavigationService
 var _stageSnapshot: StageSnapshot
 
@@ -12,24 +13,31 @@ var _nearbyUnitIdBuffer: PackedInt32Array = []
 
 
 func _init(spawnPoints: Node2D, navigationService: NavigationService, stageSnapshot: StageSnapshot) -> void:
-	_spawnPoints = spawnPoints
+	_spawnRoot = spawnPoints
 	_navigationService = navigationService
 	_stageSnapshot = stageSnapshot
 
 	_nearbyUnitIdBuffer.resize(_stageSnapshot.GetSlotCapacity())
 
 
+func IndexSpawnPoints() -> String:
+	_pointsByKey.clear()
+	if _spawnRoot == null:
+		return "스폰 지점 루트가 없습니다."
+	for child: Node in _spawnRoot.get_children():
+		if not child is Marker2D:
+			continue
+		var point: DefenseSpawnPoint = child as DefenseSpawnPoint
+		if point == null or point.spawnPointKey < 0 or not point.global_position.is_finite():
+			return "스폰 지점 %s의 Key와 위치를 확인하세요." % child.name
+		if _pointsByKey.has(point.spawnPointKey):
+			return "스폰 Key %d가 중복됩니다." % point.spawnPointKey
+		_pointsByKey[point.spawnPointKey] = point
+	return ""
+
+
 func GetSpawnPoint(spawnPointKey: int) -> Marker2D:
-	if _spawnPoints == null:
-		return null
-
-	var spawnPointPath: NodePath = NodePath("SpawnPoint" + str(spawnPointKey))
-
-	var node: Node = _spawnPoints.get_node_or_null(spawnPointPath)
-	if node is Marker2D:
-		return node as Marker2D
-
-	return null
+	return _pointsByKey.get(spawnPointKey)
 
 
 func FindNextCandidateIndex(center: Vector2, halfSize: int, startCandidateIndex: int) -> int:
