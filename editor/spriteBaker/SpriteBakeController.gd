@@ -30,6 +30,8 @@ class Result:
 	var loop: bool
 	var images: Array[Image] = []
 	var edges: PackedInt32Array
+	var anchors: Dictionary
+	var colors: Dictionary = {}
 
 
 var result: Result
@@ -63,15 +65,17 @@ func Bake(preview: SpritePreview, animation: SpriteAnimationController, clip: Cl
 		return false
 
 	var next: Result = Result.new()
+	next.anchors = preview.CreateTracks(directions, clip.count, false)
+	for anchor: SpritePreview.Anchor in preview.anchors:
+		if next.anchors.has(anchor.name):
+			next.colors[anchor.name] = anchor.color
 	next.name = player.assigned_animation
 	next.loop = clip.loop
 	next.duration = clip.end - clip.start
 	for index: int in clip.count:
 		next.times.append(clip.Sample(index))
 	for direction: int in directions:
-		# 위에서 내려다볼 때 Godot의 양의 Y 회전은 반시계 방향이다.
-		var offset: float = direction * 360.0 / directions
-		next.angles.append(fposmod(startAngle + (-offset if clockwise else offset), 360.0))
+		next.angles.append(ModelAngle(direction, directions, startAngle, clockwise))
 
 	busy = true
 	_cancelled = false
@@ -106,26 +110,48 @@ func Bake(preview: SpritePreview, animation: SpriteAnimationController, clip: Cl
 func _Capture(preview: SpritePreview, viewport: SubViewport,
 		animation: SpriteAnimationController, output: Result) -> void:
 	var total: int = output.times.size() * output.angles.size()
-	for angle: float in output.angles:
-		preview.SetModelRotation(angle)
-		for seconds: float in output.times:
+	for d: int in output.angles.size():
+		preview.SetModelRotation(output.angles[d])
+		for f: int in output.times.size():
 			if _cancelled:
 				return
-			animation.Seek(seconds)
-			# 뼈와 부착 노드의 지연 갱신을 거친 후 다음 렌더 패스를 읽는다.
-			await preview.get_tree().process_frame
-			if _cancelled or not is_instance_valid(preview):
+			var image: Image = await CaptureFrame(preview, viewport, animation, output.times[f], output.anchors, d, f)
+			if image == null or _cancelled:
 				return
-			await RenderingServer.frame_post_draw
-			if _cancelled or not is_instance_valid(viewport):
-				return
-			var image: Image = viewport.get_texture().get_image()
-			if image == null or image.is_empty() or image.get_size() != viewport.size:
-				errorMessage = "렌더링한 이미지를 읽지 못했습니다."
-				return
-			var bounds: Rect2i = image.get_used_rect()
-			if not bounds.has_area() or bounds.position.x == 0 or bounds.position.y == 0 \
-					or bounds.end.x == image.get_width() or bounds.end.y == image.get_height():
+			if TouchesEdge(image):
 				output.edges.append(output.images.size())
 			output.images.append(image)
 			Progress.emit(output.images.size(), total)
+
+
+static func ModelAngle(direction: int, count: int, start: float, clockwise: bool) -> float:
+	# 위에서 볼 때 양의 Y 회전은 반시계 방향이다.
+	var offset: float = direction * 360.0 / count
+	return fposmod(start + (-offset if clockwise else offset), 360.0)
+
+
+static func TouchesEdge(image: Image) -> bool:
+	var bounds: Rect2i = image.get_used_rect()
+	return not bounds.has_area() or bounds.position.x == 0 or bounds.position.y == 0 \
+			or bounds.end.x == image.get_width() or bounds.end.y == image.get_height()
+
+
+func CaptureFrame(preview: SpritePreview, viewport: SubViewport,
+		animation: SpriteAnimationController, seconds: float,
+		tracks: Dictionary = {}, direction: int = 0, frame: int = 0) -> Image:
+	animation.Seek(seconds)
+	# 뼈와 부착 노드의 지연 갱신과 스타일 합성까지 끝난 결과를 읽는다.
+	await preview.get_tree().process_frame
+	if not is_instance_valid(preview) or not preview.is_inside_tree():
+		return null
+	await RenderingServer.frame_post_draw
+	if not is_instance_valid(viewport):
+		return null
+	if not is_instance_valid(preview) or not preview.RecordAnchors(tracks, direction, frame):
+		errorMessage = "Anchor 좌표를 얻지 못했습니다."
+		return null
+	var image: Image = viewport.get_texture().get_image()
+	if image == null or image.is_empty() or image.get_size() != viewport.size:
+		errorMessage = "렌더링한 이미지를 읽지 못했습니다."
+		return null
+	return image

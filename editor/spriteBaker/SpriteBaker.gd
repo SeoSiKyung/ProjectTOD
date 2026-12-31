@@ -1,5 +1,9 @@
 extends VBoxContainer
 
+const AnchorOverlay = preload("res://editor/spriteBaker/SpriteAnchorOverlay.gd")
+const ExportController = preload("res://editor/spriteBaker/SpriteExportController.gd")
+const AnimationData = preload("res://scripts/data/types/SpriteAnimationData.gd")
+const AnimationFile = preload("res://scripts/data/SpriteAnimationFile.gd")
 const StyleSettings = preload("res://editor/spriteBaker/SpriteStyleSettings.gd")
 const SpriteStyleController = preload("res://editor/spriteBaker/SpriteStyleController.gd")
 const SpriteBakeController = preload("res://editor/spriteBaker/SpriteBakeController.gd")
@@ -8,6 +12,8 @@ const SpritePreview = preload("res://editor/spriteBaker/SpritePreview.gd")
 const SpriteAnimationController = preload("res://editor/spriteBaker/SpriteAnimationController.gd")
 
 enum ImportKind { CHARACTER, ANIMATION, EQUIPMENT }
+
+@export var anchorColors: PackedColorArray
 
 @onready var tools: HBoxContainer = $Tools
 @onready var _preview: SpritePreview = $Viewport/Preview
@@ -53,6 +59,33 @@ var _estimate: Label = Label.new()
 var _bakeButton: Button = Button.new()
 
 
+var _export: ExportController = ExportController.new()
+var _editing: int = -1
+var _source: OptionButton
+var _name: LineEdit
+var _from: SpinBox
+var _to: SpinBox
+var _rows: OptionButton
+var _frames: SpinBox
+var _duration: SpinBox
+var _repeat: CheckButton
+var _sizeMode: OptionButton
+var _filter: OptionButton
+var _pad: SpinBox
+var _limit: OptionButton
+var _displayX: SpinBox
+var _displayY: SpinBox
+var _facing: SpinBox
+
+var _overlay: AnchorOverlay = AnchorOverlay.new()
+var _anchorList: ItemList = ItemList.new()
+var _anchorName: LineEdit = LineEdit.new()
+var _coordinates: Label = Label.new()
+var _anchorInfo: Label = Label.new()
+var _anchorFields: VBoxContainer = VBoxContainer.new()
+var _anchor: SpritePreview.Anchor
+
+
 func _ready() -> void:
 	_animation.Initialize(_preview.player)
 	_style.Initialize(_viewport, $Output, $Output/Style, _preview.characterRoot)
@@ -70,6 +103,8 @@ func _ready() -> void:
 	_BuildCamera()
 	_BuildBake()
 	_BuildStyle()
+	_BuildExport()
+	_BuildAnchors()
 	%CharacterSettings.add_child(_characterFields)
 	%EquipmentSettings.add_child(_bones)
 	_bones.item_selected.connect(_RefreshEquipment)
@@ -85,6 +120,16 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	if _coordinates.is_visible_in_tree():
+		var xy: Variant = _preview.ProjectAnchor(_anchor) if _anchor != null else null
+		_coordinates.text = ""
+		if xy != null:
+			_coordinates.text = "프레임 좌표    (%.6f, %.6f)" % [xy.x, xy.y]
+			if xy != xy.clamp(Vector2.ZERO, Vector2.ONE):
+				_coordinates.text += "    ⚠ 촬영 범위 밖"
+	if not _preview.anchors.is_empty() and _overlay.visible:
+		# AnimationPlayer와 부착 노드의 갱신 이후 UI를 그린다.
+		_overlay.queue_redraw.call_deferred()
 	if _clips.item_count > 0:
 		_time.set_value_no_signal(_preview.player.current_animation_position)
 		$Timeline/Clock.text = "%.3f / %.3f s" % [_time.value, _time.max_value]
@@ -96,6 +141,7 @@ func _UpdateRendering() -> void:
 	var active: bool = is_visible_in_tree() and %Image.is_visible_in_tree() and can_process()
 	if not active:
 		_controller.Cancel()
+		_export.Cancel()
 	_style.SetRenderingActive(active)
 	_preview.player.active = active
 	set_process(active)
@@ -137,7 +183,7 @@ func _Import(path: String) -> void:
 
 
 func ImportCharacter(path: String) -> bool:
-	if _controller.busy or _comparing:
+	if _controller.busy or _export.busy or _comparing:
 		return false
 	var model: Node3D = _loader.LoadModel(path)
 	if model == null:
@@ -149,6 +195,9 @@ func ImportCharacter(path: String) -> bool:
 	var rig: Skeleton3D = rigs.front() if not rigs.is_empty() else null
 	_animation.SetSkeleton(rig)
 	_paths.clear()
+	_export.entries.clear()
+	%Entries.clear()
+	_editing = -1
 	_settings.clear()
 	_currentClip = null
 	_style.RestoreMaterials()
@@ -173,7 +222,7 @@ func ImportCharacter(path: String) -> bool:
 
 
 func ImportAnimation(path: String) -> bool:
-	if _controller.busy or _comparing:
+	if _controller.busy or _export.busy or _comparing:
 		return false
 	var source: Node3D = _loader.LoadModel(path, false)
 	if source == null:
@@ -198,7 +247,7 @@ func ImportAnimation(path: String) -> bool:
 
 
 func ImportEquipment(path: String, bone: StringName) -> bool:
-	if _controller.busy or _comparing:
+	if _controller.busy or _export.busy or _comparing:
 		return false
 	var model: Node3D = _loader.LoadModel(path)
 	if model == null:
@@ -226,6 +275,7 @@ func _Bone() -> StringName:
 
 
 func _RefreshEquipment(_index: int = -1) -> void:
+	_RefreshAnchors()
 	var pivot: Node3D = _preview.GetEquipmentPivot(_Bone())
 	_equipmentLabel.text = "뼈를 선택하세요." if _bones.selected < 0 else "장착된 장비 없음"
 	if pivot != null:
@@ -259,7 +309,13 @@ func _RefreshClips(preferred: StringName = &"") -> void:
 		if index < 0 and key.begins_with(String(preferred) + "/"):
 			index = _clips.item_count
 		_clips.add_item(key)
+	_source.clear()
+	for key: String in _animation.GetAnimationNames():
+		_source.add_item(key)
+		_source.set_item_tooltip(_source.item_count - 1, key)
 	var empty: bool = _clips.item_count == 0
+	%Register.disabled = empty
+	_EditEntry(_editing)
 	_clips.disabled = empty
 	$Clips/Remove.disabled = empty
 	_time.editable = not empty
@@ -320,6 +376,7 @@ func _UpdateGuides() -> void:
 	_styleInfo.text = _style.Describe()
 	var data: StyleSettings = _style.settings
 	var margin: int = data.thickness + 1 if data.outline and data.opacity > 0.0 else 0
+	_ExportEstimate()
 	material.set_shader_parameter("safe_margin", Vector2.ONE * margin / Vector2(_style.GetInternalSize()))
 	material.set_shader_parameter("frame_size", _guides.size)
 	material.set_shader_parameter("foot", _preview.GetFootPoint() / Vector2(_viewport.size))
@@ -420,6 +477,7 @@ func _BuildBake() -> void:
 	_count.value_changed.connect(_Estimate.unbind(1))
 	_controller.Progress.connect(_Progress)
 	$Workspace/Busy/Cancel.pressed.connect(_controller.Cancel)
+	$Workspace/Busy/Cancel.pressed.connect(_export.Cancel)
 	$Clips/ShowResults.pressed.connect(_ShowResults)
 	$Results.Closed.connect(_ReturnToPreview)
 
@@ -467,24 +525,16 @@ func _Progress(completed: int, total: int) -> void:
 
 
 func _Bake() -> void:
-	if _controller.busy or _comparing or _clips.item_count == 0:
+	if _controller.busy or _export.busy or _comparing or _clips.item_count == 0:
 		return
 	_SaveClip()
-	# 입력 영역을 숨겨 단축키와 포커스를 통한 수정도 막는다.
-	tools.hide()
-	$Workspace/Inspector.hide()
-	$Workspace/Busy.show()
-	$Clips.hide()
-	$Timeline.hide()
+	_SetBusy(true)
 	_status.text = "베이킹 중입니다. 카메라와 조명은 고정됩니다."
 	var success: bool = await _controller.Bake(_preview, _animation, _currentClip,
 			_directions.get_selected_id(), _angle.value, _clockwise.button_pressed, _style.GetOutputViewport())
 	if not is_inside_tree():
 		return
-	$Workspace/Busy.hide()
-	$Workspace/Inspector.show()
-	_ReturnToPreview()
-	_UpdateRendering()
+	_SetBusy(false)
 	if not success:
 		_status.text = _controller.errorMessage
 		return
@@ -573,7 +623,7 @@ func _StyleChoice(key: StringName, title: String, choices: PackedStringArray) ->
 
 
 func _Preset(index: int) -> void:
-	if _controller.busy or _comparing:
+	if _controller.busy or _export.busy or _comparing:
 		return
 	if index == StyleSettings.Preset.CUSTOM:
 		_style.Apply(_custom)
@@ -588,7 +638,7 @@ func _ResetPreset() -> void:
 
 
 func _EditStyle(value: Variant, key: StringName) -> void:
-	if _controller.busy or _comparing:
+	if _controller.busy or _export.busy or _comparing:
 		return
 	if _style.settings.preset != StyleSettings.Preset.CUSTOM:
 		_customBase = _style.settings.preset
@@ -628,7 +678,7 @@ func _SyncStyle() -> void:
 
 
 func _Compare() -> void:
-	if _comparing or _controller.busy:
+	if _comparing or _controller.busy or _export.busy:
 		return
 	if _preview.characterRoot.get_child_count() == 0:
 		_status.text = "비교할 캐릭터를 먼저 불러오세요."
@@ -686,3 +736,437 @@ func _CloseComparison() -> void:
 	_UpdateRendering()
 	if _resume:
 		_animation.Play()
+
+func _SetBusy(active: bool) -> void:
+	# 설정 영역을 숨겨 작업 도중 포커스와 단축키로 수정할 수 없게 한다.
+	$Workspace/Busy.visible = active
+	$Workspace/Inspector.visible = not active
+	if active:
+		tools.hide()
+		$Clips.hide()
+		$Timeline.hide()
+	else:
+		_ReturnToPreview()
+		_UpdateRendering()
+
+func _BuildExport() -> void:
+	_export.Initialize(_preview, _animation, _style, _controller)
+	_export.Progress.connect(_ExportProgress)
+	%PickFolder.pressed.connect(func() -> void: %Destination.popup_centered_clamped())
+	%Destination.dir_selected.connect(_SetFolder)
+	%VisualId.text_changed.connect(_ExportEstimate.unbind(1))
+	%Register.pressed.connect(_Register)
+	%Unregister.pressed.connect(_Unregister)
+	%Entries.item_selected.connect(_EditEntry)
+	%ExportAll.pressed.connect(_RequestExport)
+	%ConfirmExport.confirmed.connect(_RunExport.bind(true))
+	%ViewAtlas.pressed.connect(_ShowAtlas)
+	%AtlasPages.item_selected.connect(_LoadAtlas)
+	%AtlasBack.pressed.connect(_CloseAtlas)
+	var form: VBoxContainer = %EntryForm
+	var bar: HBoxContainer = _Row(form, "원본 → 출력")
+	_source = _Menu(bar, [])
+	_name = LineEdit.new()
+	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_name.custom_minimum_size.x = 172
+	_name.placeholder_text = "출력 이름"
+	bar.add_child(_name)
+	_name.text_changed.connect(_UpdateEntry.unbind(1))
+	_source.item_selected.connect(_SwitchSource)
+	bar = _Row(form, "구간 (초)")
+	_from = _Number(bar, 0, 0, 1, 0.000001)
+	_to = _Number(bar, 1, 0, 1, 0.000001)
+	bar = _Row(form, "방향 / 프레임")
+	_rows = _Menu(bar, [])
+	for count: int in SpriteBakeController.DIRECTIONS:
+		_rows.add_item("%d방향" % count, count)
+	_rows.item_selected.connect(_UpdateEntry.unbind(1))
+	_frames = _Number(bar, 12, 1, 4096, 1)
+	bar = _Row(form, "재생 (ms)")
+	_duration = _Number(bar, 1000, 1, 2147483647, 1)
+	_repeat = CheckButton.new()
+	_repeat.text = "반복"
+	_repeat.custom_minimum_size.x = 124
+	bar.add_child(_repeat)
+	_repeat.toggled.connect(_UpdateEntry.unbind(1))
+	for field: SpinBox in [_from, _to, _frames, _duration]:
+		field.value_changed.connect(_UpdateEntry.unbind(1))
+	form = %PackageForm
+	bar = _Row(form, "해상도 / 필터")
+	_sizeMode = _Menu(bar, ["최종 출력", "내부 해상도"])
+	_filter = _Menu(bar, ["Nearest", "Linear"])
+	bar = _Row(form, "패딩 / 최대 변")
+	_pad = _Number(bar, 1, 0, 64, 1)
+	_limit = _Menu(bar, ["256", "512", "1024", "2048", "4096"])
+	_limit.select(4)
+	bar = _Row(form, "표시 크기")
+	_displayX = _Number(bar, 64, 0.01, 65536, 0.01)
+	_displayY = _Number(bar, 64, 0.01, 65536, 0.01)
+	_facing = _Number(_Row(form, "첫 행 방향 (아래 0°, 시계 +)"), 0, 0, 359.99, 0.01)
+	for menu: OptionButton in [_sizeMode, _filter, _limit]:
+		menu.item_selected.connect(_ExportEstimate.unbind(1))
+	for field: SpinBox in [_pad, _displayX, _displayY, _facing, _angle]:
+		field.value_changed.connect(_ExportEstimate.unbind(1))
+	_clockwise.toggled.connect(_ExportEstimate.unbind(1))
+
+
+func _Menu(parent: Control, options: PackedStringArray) -> OptionButton:
+	var menu: OptionButton = OptionButton.new()
+	menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	menu.fit_to_longest_item = false
+	for option: String in options:
+		menu.add_item(option)
+	parent.add_child(menu)
+	return menu
+
+
+func _SetFolder(folder: String) -> void:
+	%ExportFolder.text = folder
+	%ExportFolder.tooltip_text = folder
+	_ExportEstimate()
+
+
+func _Register() -> void:
+	if _clips.selected < 0:
+		return
+	_SaveClip()
+	var item: ExportController.Entry = ExportController.Entry.new()
+	item.source = _clips.get_item_text(_clips.selected)
+	item.outputName = String(item.source).get_slice("/", 1)
+	item.clip.start = _currentClip.start
+	item.clip.end = _currentClip.end
+	item.clip.loop = _currentClip.loop
+	item.clip.count = _currentClip.count
+	item.durationMs = maxi(1, roundi((item.clip.end - item.clip.start) * 1000.0))
+	item.directions = _directions.get_selected_id()
+	_export.entries.append(item)
+	%Entries.add_item("")
+	_EditEntry(_export.entries.size() - 1)
+
+
+func _Unregister() -> void:
+	if _editing < 0:
+		return
+	_export.entries.remove_at(_editing)
+	%Entries.remove_item(_editing)
+	_EditEntry(mini(_editing, _export.entries.size() - 1))
+
+
+func _EditEntry(index: int) -> void:
+	_editing = -1
+	%EntryForm.visible = index >= 0
+	%Unregister.disabled = index < 0
+	if index < 0:
+		_ExportEstimate()
+		return
+	%Entries.select(index)
+	%Entries.ensure_current_is_visible()
+	var item: ExportController.Entry = _export.entries[index]
+	var source: int = _animation.GetAnimationNames().find(item.source)
+	_source.select(source)
+	if source >= 0:
+		_ShowSource(source)
+	else:
+		_source.text = "다시 선택"
+	_name.text = item.outputName
+	_from.set_value_no_signal(item.clip.start)
+	_to.set_value_no_signal(item.clip.end)
+	_frames.set_value_no_signal(item.clip.count)
+	_duration.set_value_no_signal(item.durationMs)
+	_repeat.set_pressed_no_signal(item.clip.loop)
+	_rows.select(_rows.get_item_index(item.directions))
+	_editing = index
+	_UpdateEntry()
+
+
+func _ShowSource(index: int) -> void:
+	_clips.select(index)
+	_Select(index)
+	_from.max_value = _clipLength
+	_to.max_value = _clipLength
+	_source.tooltip_text = _clips.get_item_text(index)
+
+
+func _SwitchSource(index: int) -> void:
+	var selected: int = _editing
+	_editing = -1
+	_ShowSource(index)
+	_from.set_value_no_signal(0)
+	_to.set_value_no_signal(_clipLength)
+	_editing = selected
+	_UpdateEntry()
+
+
+func _UpdateEntry() -> void:
+	if _editing < 0:
+		return
+	var item: ExportController.Entry = _export.entries[_editing]
+	if _source.selected >= 0:
+		item.source = _clips.get_item_text(_source.selected)
+	item.outputName = _name.text
+	item.clip.start = _from.value
+	item.clip.end = _to.max_value if absf(_to.value - _to.max_value) < _to.step else _to.value
+	item.clip.count = int(_frames.value)
+	item.clip.loop = _repeat.button_pressed
+	item.durationMs = int(_duration.value)
+	item.directions = _rows.get_selected_id()
+	%Entries.set_item_text(_editing, "%s → %s   ·   %d × %d   ·   %d ms%s" % [
+			String(item.source).get_slice("/", 1), item.outputName, item.directions,
+			item.clip.count, item.durationMs, "   반복" if item.clip.loop else ""])
+	_ExportEstimate()
+
+
+func _ExportEstimate() -> void:
+	if _sizeMode == null or _export.busy:
+		return
+	_export.visualId = %VisualId.text
+	_export.internal = _sizeMode.selected == 1
+	_export.textureFilter = _filter.text.to_lower()
+	_export.displaySize = Vector2(_displayX.value, _displayY.value)
+	_export.maxSide = int(_limit.text)
+	_export.padding = int(_pad.value)
+	_export.firstFacing = _facing.value
+	_export.startAngle = _angle.value
+	_export.clockwise = _clockwise.button_pressed
+	var data: AnimationData = _export.Plan()
+	%ExportAll.disabled = data == null or %ExportFolder.text.is_empty()
+	if data == null:
+		%ExportEstimate.text = _export.errorMessage
+		return
+	%ExportEstimate.text = "%d × %d px   ·   %d프레임   ·   Atlas %d장   ·   최대 페이지 %.2f MiB\n촬영 시작 %.2f° · %s   (베이킹 탭에서 변경)" % [
+			data.frameSize.x, data.frameSize.y, _export.total, data.atlases.size(),
+			_export.largestBytes / 1048576.0, _export.startAngle, "시계" if _export.clockwise else "반시계"]
+
+
+func _RequestExport() -> void:
+	_ExportEstimate()
+	if %ExportAll.disabled:
+		return
+	var path: String = %ExportFolder.text.path_join(_export.visualId)
+	if DirAccess.dir_exists_absolute(path):
+		%ConfirmExport.dialog_text = "기존 패키지를 별도 백업 폴더에 보관하고 교체합니다.\n" + path
+		%ConfirmExport.popup_centered()
+	else:
+		_RunExport(false)
+
+
+func _RunExport(overwrite: bool) -> void:
+	if _export.busy or _controller.busy or _comparing:
+		return
+	_SetBusy(true)
+	_status.text = "Atlas와 메타데이터를 임시 폴더에 작성하고 있습니다."
+	var success: bool = await _export.Export(%ExportFolder.text, overwrite)
+	if not is_inside_tree():
+		return
+	_SetBusy(false)
+	if not success:
+		_status.text = _export.errorMessage
+		return
+	%ViewAtlas.disabled = false
+	_status.text = "%d프레임 완료 · 경계 접촉 또는 빈 화면 %d장 · %s" % [
+			_export.total, _export.edgeCount, _export.lastFolder]
+	if _export.outsideCount > 0:
+		_status.text += "\n⚠ 촬영 범위 밖 Anchor 좌표 %d개를 원래 값으로 저장했습니다." % _export.outsideCount
+	if not _export.backupFolder.is_empty():
+		_status.text += "\n이전 패키지 · " + _export.backupFolder
+
+
+func _ExportProgress(completed: int, total: int, clipName: String) -> void:
+	_Progress(completed, total)
+	$Workspace/Busy/Info.text = "%s   ·   %d / %d" % [clipName, completed, total]
+
+
+func _ShowAtlas() -> void:
+	%AtlasPages.clear()
+	for clip: AnimationData.Clip in _export.lastData.animations:
+		for page: AnimationData.Page in clip.pages:
+			var atlas: Dictionary = _export.lastData.atlases[page.atlas]
+			%AtlasPages.add_item("%s   ·   %s   ·   %d × %d" % [
+					clip.name, atlas.path, atlas.width, atlas.height], page.atlas)
+	tools.hide()
+	$Workspace.hide()
+	$Clips.hide()
+	$Timeline.hide()
+	%AtlasView.show()
+	_LoadAtlas(0)
+
+
+func _LoadAtlas(index: int) -> void:
+	var file: AnimationFile = AnimationFile.new()
+	var image: Image = file.ReadAtlas(_export.lastFolder, _export.lastData, %AtlasPages.get_item_id(index))
+	%AtlasTexture.texture = null
+	if image == null:
+		_status.text = file.errorMessage
+		return
+	%AtlasFit.ratio = float(image.get_width()) / image.get_height()
+	%AtlasTexture.texture = ImageTexture.create_from_image(image)
+	_status.text = "마지막 출력 · 가로는 프레임, 세로는 방향   ·   " + _export.lastFolder
+
+
+func _CloseAtlas() -> void:
+	%AtlasTexture.texture = null
+	%AtlasView.hide()
+	_ReturnToPreview()
+
+
+func _BuildAnchors() -> void:
+	%Frame.add_child(_overlay)
+	_overlay.draw.connect(_UpdateMarkers)
+	var panel: VBoxContainer = %AnchorSettings
+	var showAll: CheckButton = CheckButton.new()
+	showAll.text = "3D 전체 표시"
+	showAll.button_pressed = true
+	showAll.toggled.connect(_overlay.set_visible)
+	panel.add_child(showAll)
+	var row: HBoxContainer = HBoxContainer.new()
+	panel.add_child(row)
+	_anchorName.placeholder_text = "새 이름 입력"
+	_anchorName.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(_anchorName)
+	_Button(row, "등록", _SaveAnchor.bind(true))
+	_Button(row, "이름 변경", _SaveAnchor.bind(false))
+	_Button(row, "삭제", _DeleteAnchor)
+	_anchorList.custom_minimum_size.y = 226
+	_anchorList.item_selected.connect(_SelectAnchor)
+	panel.add_child(_anchorList)
+	panel.add_child(_anchorInfo)
+	panel.add_child(_anchorFields)
+	panel.add_child(_coordinates)
+
+
+func _SaveAnchor(create: bool) -> void:
+	var key: String = _anchorName.text.strip_edges()
+	if not AnimationFile.ValidName(key):
+		_anchorInfo.text = "이름을 1~128자로 입력하세요."
+		return
+	for item: SpritePreview.Anchor in _preview.anchors:
+		if (create or item != _anchor) and item.name.to_lower() == key.to_lower():
+			_anchorInfo.text = "이미 등록된 이름입니다. " + key
+			return
+	if create:
+		_anchor = SpritePreview.Anchor.new()
+		_anchor.color = anchorColors[_preview.anchors.size() % anchorColors.size()]
+		_preview.anchors.append(_anchor)
+	if _anchor != null:
+		_anchor.name = key
+		_RefreshAnchors()
+
+
+func _DeleteAnchor() -> void:
+	if _anchor == null:
+		return
+	_preview.anchors.erase(_anchor)
+	_anchor = null if _preview.anchors.is_empty() else _preview.anchors.back()
+	_RefreshAnchors()
+	_overlay.queue_redraw()
+
+
+func _SelectAnchor(index: int) -> void:
+	_anchor = _preview.anchors[index]
+	_EditAnchor()
+
+
+func _RefreshAnchors() -> void:
+	_anchorList.clear()
+	for item: SpritePreview.Anchor in _preview.anchors:
+		var problem: String = _preview.AnchorProblem(item)
+		var label: String = SpritePreview.AnchorKind.keys()[item.kind]
+		if not problem.is_empty():
+			label += "   ⚠ " + problem
+		elif not item.target.is_empty():
+			label += " / " + String(item.target)
+		_anchorList.add_item("%s    ·    %s%s" % [item.name, label, "    ·    Export" if item.included else ""])
+		if item == _anchor:
+			_anchorList.select(_anchorList.item_count - 1)
+			_anchorList.ensure_current_is_visible()
+	_EditAnchor()
+	_ExportEstimate()
+
+
+func _EditAnchor() -> void:
+	for child: Node in _anchorFields.get_children():
+		_anchorFields.remove_child(child)
+		child.queue_free()
+	_anchorName.text = "" if _anchor == null else _anchor.name
+	_anchorInfo.text = "이름을 입력하고 등록하세요." if _anchor == null else _preview.AnchorProblem(_anchor)
+	if _anchor == null:
+		return
+	var kind: OptionButton = _Menu(_Row(_anchorFields, "기준"), ["Bone", "Equipment", "Model · CharacterRoot"])
+	kind.select(_anchor.kind)
+	kind.item_selected.connect(_ChangeKind)
+	if _anchor.kind != SpritePreview.AnchorKind.MODEL:
+		var target: OptionButton = _Menu(_Row(_anchorFields, "대상"), ["선택하세요"])
+		for bone: StringName in _preview.GetBoneNames():
+			var title: String = bone
+			if _anchor.kind == SpritePreview.AnchorKind.EQUIPMENT:
+				var pivot: Node3D = _preview.GetEquipmentPivot(bone)
+				if pivot == null:
+					continue
+				title = "%s  ·  %s" % [pivot.get_child(0).name, bone]
+			target.add_item(title)
+			target.set_item_metadata(target.item_count - 1, bone)
+			if bone == _anchor.target:
+				target.select(target.item_count - 1)
+		target.item_selected.connect(_ChangeTarget.bind(target))
+	var row: HBoxContainer = _Row(_anchorFields, "로컬 Offset")
+	for axis: int in 3:
+		var spin: SpinBox = _Number(row, _anchor.offset[axis], -10000, 10000, 0.000001)
+		spin.prefix = "XYZ"[axis]
+		spin.value_changed.connect(_SetOffset.bind(axis))
+	_Button(_anchorFields, "Offset 초기화", _ResetOffset)
+	row = _Row(_anchorFields, "표시 색상")
+	var picker: ColorPickerButton = ColorPickerButton.new()
+	picker.custom_minimum_size.x = 80
+	picker.color = _anchor.color
+	picker.edit_alpha = false
+	picker.color_changed.connect(func(value: Color) -> void: _anchor.color = value)
+	row.add_child(picker)
+	var shown: CheckButton = CheckButton.new()
+	shown.text = "미리보기"
+	shown.button_pressed = _anchor.visible
+	shown.toggled.connect(func(value: bool) -> void: _anchor.visible = value)
+	row.add_child(shown)
+	var included: CheckButton = CheckButton.new()
+	included.text = "Export"
+	included.button_pressed = _anchor.included
+	included.toggled.connect(_IncludeAnchor)
+	row.add_child(included)
+
+
+func _ChangeKind(index: int) -> void:
+	_anchor.kind = index as SpritePreview.AnchorKind
+	_anchor.target = &""
+	_RefreshAnchors()
+
+
+func _ChangeTarget(index: int, menu: OptionButton) -> void:
+	_anchor.target = &"" if index == 0 else menu.get_item_metadata(index)
+	_RefreshAnchors()
+
+
+func _IncludeAnchor(value: bool) -> void:
+	_anchor.included = value
+	_RefreshAnchors()
+
+
+func _SetOffset(value: float, axis: int) -> void:
+	_anchor.offset[axis] = value
+
+
+func _ResetOffset() -> void:
+	_anchor.offset = Vector3.ZERO
+	_EditAnchor()
+
+
+func _UpdateMarkers() -> void:
+	_overlay.points.clear()
+	_overlay.colors.clear()
+	if _controller.busy or _export.busy:
+		return
+	for item: SpritePreview.Anchor in _preview.anchors:
+		if not item.visible:
+			continue
+		var point: Variant = _preview.ProjectAnchor(item)
+		if point != null:
+			_overlay.points[item.name] = point
+			_overlay.colors[item.name] = item.color

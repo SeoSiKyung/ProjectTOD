@@ -59,6 +59,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 12
 script = ExtResource("1")
+anchorColors = PackedColorArray(1, 0.86, 0.35, 1, 0.85, 0.65, 1, 1, 0.4, 1, 0.65, 1, 1, 0.45, 0.55, 1, 0.34, 0.87, 1, 1, 0.75, 1, 0.36, 1)
 
 [node name="Tools" type="HBoxContainer" parent="."]
 theme_override_constants/separation = 12
@@ -169,6 +170,134 @@ horizontal_scroll_mode = 0
 unique_name_in_owner = true
 size_flags_horizontal = 3
 theme_override_constants/separation = 14
+
+
+[node name="Export" type="ScrollContainer" parent="Workspace/Inspector"]
+horizontal_scroll_mode = 0
+
+[node name="Fields" type="VBoxContainer" parent="Workspace/Inspector/Export"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Target" type="HBoxContainer" parent="Workspace/Inspector/Export/Fields"]
+theme_override_constants/separation = 8
+
+[node name="VisualId" type="LineEdit" parent="Workspace/Inspector/Export/Fields/Target"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 0)
+placeholder_text = "Visual ID"
+max_length = 100
+
+[node name="ExportFolder" type="LineEdit" parent="Workspace/Inspector/Export/Fields/Target"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+placeholder_text = "출력 상위 폴더"
+editable = false
+
+[node name="PickFolder" type="Button" parent="Workspace/Inspector/Export/Fields/Target"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(128, 0)
+text = "폴더 선택"
+
+[node name="Actions" type="HBoxContainer" parent="Workspace/Inspector/Export/Fields"]
+theme_override_constants/separation = 8
+
+[node name="Register" type="Button" parent="Workspace/Inspector/Export/Fields/Actions"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "+ 현재 클립 등록"
+
+[node name="Unregister" type="Button" parent="Workspace/Inspector/Export/Fields/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(128, 0)
+text = "등록 해제"
+
+[node name="Entries" type="ItemList" parent="Workspace/Inspector/Export/Fields"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 194)
+allow_reselect = true
+
+[node name="EntryForm" type="VBoxContainer" parent="Workspace/Inspector/Export/Fields"]
+unique_name_in_owner = true
+theme_override_constants/separation = 5
+
+[node name="Separator" type="HSeparator" parent="Workspace/Inspector/Export/Fields"]
+
+
+[node name="PackageForm" type="VBoxContainer" parent="Workspace/Inspector/Export/Fields"]
+unique_name_in_owner = true
+theme_override_constants/separation = 5
+
+[node name="ExportEstimate" type="Label" parent="Workspace/Inspector/Export/Fields"]
+unique_name_in_owner = true
+autowrap_mode = 2
+
+[node name="Save" type="HBoxContainer" parent="Workspace/Inspector/Export/Fields"]
+theme_override_constants/separation = 8
+
+[node name="ExportAll" type="Button" parent="Workspace/Inspector/Export/Fields/Save"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 44)
+text = "일괄 베이킹 및 Export"
+
+[node name="ViewAtlas" type="Button" parent="Workspace/Inspector/Export/Fields/Save"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(175, 0)
+text = "Atlas 미리보기"
+disabled = true
+
+[node name="Destination" type="FileDialog" parent="."]
+unique_name_in_owner = true
+theme = ExtResource("4")
+size = Vector2i(980, 650)
+title = "출력 상위 폴더 선택"
+file_mode = 2
+access = 2
+
+[node name="ConfirmExport" type="ConfirmationDialog" parent="."]
+unique_name_in_owner = true
+title = "기존 패키지 교체"
+ok_button_text = "백업 후 교체"
+
+[node name="AtlasView" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+size_flags_vertical = 3
+
+[node name="Actions" type="HBoxContainer" parent="AtlasView"]
+
+
+[node name="AtlasBack" type="Button" parent="AtlasView/Actions"]
+unique_name_in_owner = true
+text = "3D로 돌아가기"
+
+[node name="AtlasPages" type="OptionButton" parent="AtlasView/Actions"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+
+[node name="AtlasFit" type="AspectRatioContainer" parent="AtlasView"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+
+[node name="AtlasChecks" type="ColorRect" parent="AtlasView/AtlasFit"]
+material = SubResource("Checker")
+
+[node name="AtlasTexture" type="TextureRect" parent="AtlasView/AtlasFit/AtlasChecks"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+texture_filter = 1
+expand_mode = 1
+
+[node name="Anchor" type="ScrollContainer" parent="Workspace/Inspector"]
+horizontal_scroll_mode = 0
+
+[node name="AnchorSettings" type="VBoxContainer" parent="Workspace/Inspector/Anchor"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
 
 [node name="Busy" type="VBoxContainer" parent="Workspace"]
 visible = false
@@ -346,4 +475,3 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 expand_mode = 1
 texture_filter = 1
-

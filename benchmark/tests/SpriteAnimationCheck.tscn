@@ -1,0 +1,219 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://benchmark/tests/SpriteAnimationCheck.gd" id="1"]
+
+[sub_resource type="StyleBoxFlat" id="panel"]
+bg_color = Color(0.073, 0.108, 0.153, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_left = 14
+corner_radius_bottom_right = 14
+content_margin_left = 22.0
+content_margin_top = 18.0
+content_margin_right = 22.0
+content_margin_bottom = 18.0
+
+[node name="SpriteAnimationCheck" type="Node2D"]
+script = ExtResource("1")
+background = Color(0.037, 0.058, 0.089, 1)
+gridColor = Color(0.19, 0.29, 0.38, 0.29)
+accent = Color(0.33, 0.91, 0.79, 1)
+light = Color(0.92, 0.96, 1, 1)
+flare = Color(1, 0.68, 0.22, 1)
+impact = Color(1, 0.34, 0.31, 1)
+
+[node name="Stage" type="Node2D" parent="."]
+
+[node name="Markers" type="Node2D" parent="."]
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Panel" type="PanelContainer" parent="HUD"]
+offset_left = 28.0
+offset_top = 28.0
+offset_right = 490.0
+offset_bottom = 1052.0
+theme_override_styles/panel = SubResource("panel")
+
+[node name="Controls" type="VBoxContainer" parent="HUD/Panel"]
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="HUD/Panel/Controls"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "TOD   /   SPRITE CHECK"
+theme_override_colors/font_color = Color(0.33, 0.91, 0.79, 1)
+theme_override_font_sizes/font_size = 19
+
+[node name="Identity" type="Label" parent="HUD/Panel/Controls"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "외형을 선택하세요"
+theme_override_font_sizes/font_size = 29
+clip_text = true
+
+[node name="Open" type="Button" parent="HUD/Panel/Controls"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "sprite.json 열기"
+focus_mode = 0
+
+[node name="Status" type="Label" parent="HUD/Panel/Controls"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "외부 패키지의 PNG와 JSON을 읽습니다."
+autowrap_mode = 3
+
+[node name="Playback" type="Label" parent="HUD/Panel/Controls"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "01    재생"
+theme_override_colors/font_color = Color(0.33, 0.91, 0.79, 1)
+theme_override_font_sizes/font_size = 19
+
+[node name="Clips" type="OptionButton" parent="HUD/Panel/Controls"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+fit_to_longest_item = false
+focus_mode = 0
+
+[node name="Transport" type="HBoxContainer" parent="HUD/Panel/Controls"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="Auto" type="Button" parent="HUD/Panel/Controls/Transport"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "이동 모드"
+focus_mode = 0
+
+[node name="Pause" type="Button" parent="HUD/Panel/Controls/Transport"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "일시정지"
+focus_mode = 0
+
+[node name="Restart" type="Button" parent="HUD/Panel/Controls/Transport"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "다시 재생"
+focus_mode = 0
+
+[node name="Actions" type="HBoxContainer" parent="HUD/Panel/Controls"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="Hit" type="Button" parent="HUD/Panel/Controls/Actions"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "피격  H"
+focus_mode = 0
+
+[node name="Death" type="Button" parent="HUD/Panel/Controls/Actions"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "사망  K"
+focus_mode = 0
+
+[node name="Revive" type="Button" parent="HUD/Panel/Controls/Actions"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "부활  R"
+focus_mode = 0
+
+[node name="Time" type="HSlider" parent="HUD/Panel/Controls"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+focus_mode = 0
+max_value = 1.0
+step = 0.001
+
+[node name="SpeedLabel" type="Label" parent="HUD/Panel/Controls"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "속도   1.00×"
+
+
+[node name="Speed" type="HSlider" parent="HUD/Panel/Controls"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+focus_mode = 0
+min_value = 0.05
+max_value = 3.0
+step = 0.05
+value = 1.0
+
+[node name="View" type="Label" parent="HUD/Panel/Controls"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "02    화면"
+theme_override_colors/font_color = Color(0.33, 0.91, 0.79, 1)
+theme_override_font_sizes/font_size = 19
+
+[node name="Count" type="OptionButton" parent="HUD/Panel/Controls"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+focus_mode = 0
+
+[node name="ZoomLabel" type="Label" parent="HUD/Panel/Controls"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "확대"
+
+
+[node name="Zoom" type="HSlider" parent="HUD/Panel/Controls"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+focus_mode = 0
+min_value = 0.25
+max_value = 24.0
+step = 0.05
+value = 14.0
+
+[node name="Anchors" type="CheckButton" parent="HUD/Panel/Controls"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "Anchor 표시"
+button_pressed = true
+focus_mode = 0
+
+[node name="Aim" type="CheckButton" parent="HUD/Panel/Controls"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "마우스 방향 보기"
+focus_mode = 0
+
+[node name="Spacer" type="Control" parent="HUD/Panel/Controls"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Guide" type="Label" parent="HUD/Panel/Controls"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "WASD / 방향키    이동     Shift    걷기\nSpace    일시정지     휠    확대 · 축소"
+autowrap_mode = 3
+
+[node name="Info" type="Label" parent="HUD"]
+offset_left = 540.0
+offset_top = 46.0
+offset_right = 1875.0
+offset_bottom = 90.0
+theme_override_colors/font_color = Color(0.33, 0.91, 0.79, 1)
+theme_override_font_sizes/font_size = 25
+clip_text = true
+
+[node name="Metrics" type="Label" parent="HUD"]
+offset_left = 540.0
+offset_top = 990.0
+offset_right = 1885.0
+offset_bottom = 1040.0
+theme_override_font_sizes/font_size = 22
+
+[node name="Picker" type="FileDialog" parent="HUD"]
+title = "sprite.json 선택"
+file_mode = 0
+access = 2
+filters = PackedStringArray("sprite.json ; Sprite Animation")

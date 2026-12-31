@@ -2,6 +2,7 @@ extends VBoxContainer
 
 signal Closed
 
+const Overlay = preload("res://editor/spriteBaker/SpriteAnchorOverlay.gd")
 const SpriteBakeController = preload("res://editor/spriteBaker/SpriteBakeController.gd")
 
 @onready var _direction: OptionButton = $Bar/Direction
@@ -10,6 +11,8 @@ const SpriteBakeController = preload("res://editor/spriteBaker/SpriteBakeControl
 @onready var _slider: HSlider = $Playback/Frame
 @onready var _warnings: OptionButton = $Playback/Warnings
 
+var _markers: Array[Overlay] = []
+var _toggle: CheckButton = CheckButton.new()
 var _result: SpriteBakeController.Result
 var _images: Array[TextureRect] = []
 var _labels: Array[Label] = []
@@ -17,6 +20,10 @@ var _elapsed: float = 0.0
 
 
 func _ready() -> void:
+	_toggle.text = "Anchor"
+	_toggle.button_pressed = true
+	$Bar.add_child(_toggle)
+	_toggle.toggled.connect(_ShowMarkers)
 	set_process(false)
 	$Bar/Back.pressed.connect(_Close)
 	_direction.item_selected.connect(_BuildGrid)
@@ -31,8 +38,14 @@ func _ready() -> void:
 	_warnings.item_selected.connect(_ShowWarning)
 
 
+func _ShowMarkers(active: bool) -> void:
+	for marker: Overlay in _markers:
+		marker.visible = active
+
+
 func Open(result: SpriteBakeController.Result) -> void:
 	_result = result
+	_toggle.disabled = result.anchors.is_empty()
 	$Bar/Name.text = "%s   ·   %d × %d" % [result.name, result.images[0].get_width(), result.images[0].get_height()]
 	_direction.clear()
 	_direction.add_item("모든 방향")
@@ -63,6 +76,7 @@ func _Close() -> void:
 
 func _ClearGrid() -> void:
 	_images.clear()
+	_markers.clear()
 	_labels.clear()
 	for child: Node in _grid.get_children():
 		_grid.remove_child(child)
@@ -89,6 +103,11 @@ func _BuildGrid(selection: int) -> void:
 		checks.add_child(image)
 		image.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_images.append(image)
+		var overlay: Overlay = Overlay.new()
+		image.add_child(overlay)
+		overlay.colors = _result.colors
+		overlay.visible = _toggle.button_pressed
+		_markers.append(overlay)
 		_labels.append(label)
 	_Resize()
 	_Display(int(_slider.value))
@@ -114,6 +133,10 @@ func _Display(frame: int) -> void:
 	for cell: int in _images.size():
 		var direction: int = cell if _direction.selected == 0 else _direction.selected - 1
 		var index: int = direction * count + frame
+		for key: String in _result.anchors:
+			var xy: Array = _result.anchors[key][direction][frame]
+			_markers[cell].points[key] = Vector2(xy[0], xy[1])
+		_markers[cell].queue_redraw()
 		var image: Image = _result.images[index]
 		var texture: ImageTexture = _images[cell].texture as ImageTexture
 		if texture == null:

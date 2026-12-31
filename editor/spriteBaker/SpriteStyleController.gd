@@ -55,6 +55,11 @@ func SetOutputSize(size: Vector2i) -> void:
 	_output.size = size
 
 
+# 내부 크기로 내보낼 때도 합성 셰이더를 거쳐 외곽선과 알파 처리를 유지한다.
+func SetCaptureSize(internal: bool) -> void:
+	_output.size = _source.size if internal else outputSize
+
+
 func Apply(value: Settings) -> void:
 	settings = value
 	SetOutputSize(outputSize)
