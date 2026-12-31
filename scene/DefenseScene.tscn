@@ -3,6 +3,8 @@
 [ext_resource type="Script" uid="uid://bjaevfcc2xfl8" path="res://scene/DefenseScene.gd" id="1_aixx4"]
 [ext_resource type="Texture2D" uid="uid://b0q3fa72fdubk" path="res://assets/picture/defense/DefenseTemp.png" id="1_gg6bu"]
 [ext_resource type="Script" uid="uid://bioylird347gy" path="res://scripts/defense/DefenseSceneManager.gd" id="3_f716s"]
+[ext_resource type="Script" path="res://scripts/defense/combat/DefenseActiveController.gd" id="12_active"]
+[ext_resource type="PackedScene" path="res://ui/defense/hud/DefenseActiveView.tscn" id="13_active_view"]
 [ext_resource type="Resource" uid="uid://ct7nb5rwp5lkd" path="res://maps/2_navigation.res" id="3_ffq3l"]
 [ext_resource type="Texture2D" uid="uid://dxe8oq2jcsank" path="res://maps/2.png" id="3_m8apv"]
 [ext_resource type="Script" uid="uid://dwb6dp01f41m8" path="res://unit/SelectController.gd" id="4_lsqs1"]
@@ -24,6 +26,11 @@ _pools = NodePath("../Pools")
 _friendlyUnits = NodePath("../FriendlyUnits")
 navigationData = ExtResource("3_ffq3l")
 enableTimingDiagnostics = true
+
+[node name="ActiveController" type="Node" parent="DefenseSceneManager"]
+unique_name_in_owner = true
+script = ExtResource("12_active")
+developmentActiveKeys = Array[int]([1, 2])
 
 [node name="SelectController" type="Node2D" parent="." unique_id=807619468]
 process_mode = 3
@@ -73,6 +80,8 @@ script = ExtResource("8_v4jgi")
 [node name="SkillPool" type="Node2D" parent="Pools" unique_id=839823060]
 
 [node name="FriendlyUnits" type="Node2D" parent="." unique_id=1897110136]
+
+[node name="ActiveView" parent="." instance=ExtResource("13_active_view")]
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1224700570]
 

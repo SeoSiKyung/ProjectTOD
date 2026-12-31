@@ -1,0 +1,4 @@
+activeKey,activeName,kind,speed,delayMs,radius,atk,magicAtk,stunMs,cooldownMs,defaultUnlocked
+0,투석,STONE,600,0,128,120,0,0,5000,1
+1,화살,ARROW,1500,0,40,160,0,0,1500,0
+2,번개,LIGHTNING,0,250,64,0,120,1500,6000,0

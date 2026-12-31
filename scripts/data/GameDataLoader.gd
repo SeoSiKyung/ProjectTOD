@@ -972,6 +972,59 @@ static func LoadMercenaryBuffData() -> Dictionary[int, Array]:
 	return mercenaryBuffDataByKey
 
 
+static func LoadDefenseActiveData() -> Dictionary[int, DefenseActiveData]:
+	const TABLE: String = "DefenseActiveTable"
+	var rows: Array[Dictionary] = CSVLoader.Load(_GetTablePath("defense", TABLE))
+	var byKey: Dictionary[int, DefenseActiveData] = { }
+	for row: Dictionary in rows:
+		if not row.has_all([
+			"activeKey", "activeName", "kind", "speed", "delayMs", "radius",
+			"atk", "magicAtk", "stunMs", "cooldownMs", "defaultUnlocked",
+		]):
+			push_error(TABLE + " 필수 열이 누락되었습니다.")
+			break
+
+		var key: int = _ReadInt(row, "activeKey", 0, TABLE)
+		if key == INVALID_INT:
+			continue
+		var context: String = "activeKey: " + str(key)
+		if byKey.has(key):
+			push_error(TABLE + " 중복 " + context)
+			continue
+		if row["activeName"].is_empty() or not DefenseActiveData.Kind.has(row["kind"]):
+			push_error(TABLE + " 이름 또는 종류가 올바르지 않습니다. " + context)
+			continue
+
+		var data: DefenseActiveData = DefenseActiveData.new()
+		data.activeKey = key
+		data.activeName = row["activeName"]
+		data.iconPath = ASSET_BASE_PATH.path_join("picture/defense/Active_%d.svg" % key)
+		data.kind = DefenseActiveData.Kind[row["kind"]]
+		data.speed = _ReadInt(row, "speed", 0, TABLE, context)
+		data.delayMs = _ReadInt(row, "delayMs", 0, TABLE, context)
+		data.radius = _ReadInt(row, "radius", 1, TABLE, context)
+		data.atk = _ReadInt(row, "atk", 0, TABLE, context)
+		data.magicAtk = _ReadInt(row, "magicAtk", 0, TABLE, context)
+		data.stunMs = _ReadInt(row, "stunMs", 0, TABLE, context)
+		data.cooldownMs = _ReadInt(row, "cooldownMs", 1, TABLE, context)
+		var unlocked: Variant = _ReadBool(row, "defaultUnlocked", TABLE, context)
+		if unlocked == null or INVALID_INT in [
+			data.speed, data.delayMs, data.radius, data.atk, data.magicAtk, data.stunMs, data.cooldownMs,
+		]:
+			continue
+		data.defaultUnlocked = unlocked
+		if (data.kind == DefenseActiveData.Kind.LIGHTNING) != (data.speed == 0):
+			push_error(TABLE + " 번개는 속도 0, 투사체는 양수가 필요합니다. " + context)
+			continue
+		if data.atk + data.magicAtk + data.stunMs == 0:
+			push_error(TABLE + " 피해 또는 기절 효과가 필요합니다. " + context)
+			continue
+		byKey[key] = data
+
+	byKey.make_read_only()
+	return byKey
+
+
 static func LoadDefenseSpawnData() -> Dictionary[int, Array]:
 	var tablePath: String = _GetTablePath("defense", "DefenseSpawnTable")
 	var rows: Array[Dictionary] = CSVLoader.Load(tablePath)

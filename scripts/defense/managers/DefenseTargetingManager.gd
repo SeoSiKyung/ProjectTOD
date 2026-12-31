@@ -225,6 +225,9 @@ func _UpdateExistingTargets() -> void:
 
 			if character.fsm == null or not character.fsm.CanReceiveCommands():
 				continue
+			# 기절 중에도 명령 예약은 가능하지만, 자동 전투가 이동 경로를 덮어쓰면 안 된다.
+			if character.fsm.GetStateId() == UnitFSM.State.STUN:
+				continue
 
 			_UpdateCharacterTargeting(character, characterType)
 
@@ -542,6 +545,8 @@ func _UpdateTargetAcquisitionByType(characterType: CharacterType.Type, cursor: i
 			continue
 
 		if character.fsm == null or not character.fsm.CanReceiveCommands():
+			continue
+		if character.fsm.GetStateId() == UnitFSM.State.STUN:
 			continue
 
 		if character is Enemy and _pendingEnemyIds.has(character):

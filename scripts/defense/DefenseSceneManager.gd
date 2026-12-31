@@ -76,6 +76,8 @@ var _battleTick: int = 0
 
 var _phase: DefensePhase = DefensePhase.TOWER_DEPLOYMENT
 
+@onready var _actives: DefenseActiveController = $ActiveController
+
 
 #region Lifecycle
 
@@ -120,6 +122,9 @@ func Initialize(startData: DefenseStartData) -> bool:
 
 	if _navigationService == null or not _navigationService.IsReady():
 		push_error("DefenseSceneManager: NavigationService가 준비되지 않았습니다.")
+		return false
+
+	if not _actives.Configure(GameDataManager.GetDefenseActiveDataByKey()):
 		return false
 
 	_startData = startData
@@ -173,6 +178,7 @@ func _physics_process(fixedDelta: float) -> void:
 	var targetingEnd: int = Time.get_ticks_usec() if enableTimingDiagnostics else 0
 
 	_combatManager.Update()
+	_actives.Update(_unitRuntime, _combatManager)
 	_combatManager.FlushAttacks()
 
 	_ResolvePendingBattleEnd()
@@ -329,6 +335,7 @@ func _StartBattle() -> void:
 	_cpDestroyed = false
 
 	_spawnManager.Initialize(_spawnDataList)
+	_actives.Initialize(_cp, GetNavigationWorldRect())
 	_elapsedBattleTimeSeconds = 0.0
 	_battleTick = 0
 
@@ -409,6 +416,7 @@ func _CreateResult(isVictory: bool) -> DefenseResult:
 
 
 func _CleanupBattle() -> bool:
+	_actives.Clear()
 	if not _characterRemovalService.CleanupAll():
 		push_error("DefenseSceneManager: Character 정리에 실패했습니다.")
 		return false
@@ -784,6 +792,7 @@ func _OnEnemySpawnBatchRequested(spawnPointKey: int, characterKey: int, count: i
 
 
 func _FailSpawn(message: String) -> void:
+	_actives.Clear()
 	_phase = DefensePhase.FINISHED
 	set_physics_process(false)
 	BattleFailed.emit(message)
@@ -812,6 +821,7 @@ func _OnCPDestroyed() -> void:
 		return
 
 	_cpDestroyed = true
+	_actives.Disable()
 	if enableTimingDiagnostics:
 		_timingCPEventPending = true
 

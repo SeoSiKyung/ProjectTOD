@@ -4,12 +4,17 @@ extends Control
 signal pause_pressed
 signal SpeedPressed
 signal CloseSelectionPressed
+signal ActivePressed(slot: DefenseActiveController.Slot)
+
+const ACTIVE_BUTTON = preload("res://ui/defense/hud/DefenseActiveButton.tscn")
 
 @onready var _battleHUDContainer: VBoxContainer = $HUDPanel/BattleHUDContainer
 @onready var _elapsedTime: Label = _battleHUDContainer.get_node("BattleHeader/ElapsedTime")
 @onready var _pauseButton: BasicButton = _battleHUDContainer.get_node("BattleHeader/PauseButton")
 @onready var _speedButton: BasicButton = _battleHUDContainer.get_node("BattleHeader/SpeedButton")
 @onready var _selectionPanel: Container = $SelectionPanel
+@onready var _activeRow: HBoxContainer = $ActivePanel/Row
+@onready var _activeHint: Label = $ActiveHint
 @onready var _title: Label = $SelectionPanel/Details/Header/Title
 @onready var _close: BasicButton = $SelectionPanel/Details/Header/Close
 @onready var _vitals: Label = $SelectionPanel/Details/Vitals
@@ -63,6 +68,26 @@ func HideBattle() -> void:
 
 func SetSpeed(speed: int) -> void:
 	_speedButton.textKey = "%d배속" % speed
+
+
+func SetupActives(slots: Array[DefenseActiveController.Slot]) -> void:
+	for slot: DefenseActiveController.Slot in slots:
+		var button: DefenseActiveButton = ACTIVE_BUTTON.instantiate()
+		_activeRow.add_child(button)
+		button.Setup(slot.data)
+		button.selected.connect(ActivePressed.emit.bind(slot))
+
+
+func UpdateActive(index: int, status: String, aiming: bool, disabled: bool) -> void:
+	var button: DefenseActiveButton = _activeRow.get_child(index)
+	button.UpdateStatus(status, aiming, disabled)
+
+
+func SetActiveHint(hint: String) -> void:
+	if _activeHint.text == hint:
+		return
+	_activeHint.text = hint
+	_activeHint.visible = not hint.is_empty()
 
 
 func ShowSelection(unit: Unit, mercenary: MercenaryData, count: int) -> void:

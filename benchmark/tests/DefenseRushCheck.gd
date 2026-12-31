@@ -87,6 +87,8 @@ func _CheckRush(manager: Node, cell: Vector2i) -> void:
 	_Check(first.currentHp < hp, "자동 석궁 공격")
 	_Check(second.currentHp < secondHp and manager._trapManager.GetActiveCount() == 0, "함정 피해와 소모")
 	_Check(targets.GetTarget(second) == tower, "함정 소모 후 타워 재추격")
+	# 적 최대 체력과 관계없이 타워가 사거리 진입 후 직접 처치하는 상황을 만든다.
+	second.TakeDamage(maxi(0, second.currentHp - maxi(1, tower.CalculateDamage(second))))
 	var towerAttacked: bool = false
 	for tick: int in 180:
 		_Tick(manager)

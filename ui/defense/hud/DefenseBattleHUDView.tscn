@@ -258,6 +258,47 @@ theme_override_font_sizes/font_size = 20
 text = "0명"
 horizontal_alignment = 1
 
+[node name="ActivePanel" type="Container" parent="."]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -212.0
+offset_top = -104.0
+offset_right = 212.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 0
+script = ExtResource("2_parchment_panel")
+contentMarginTop = 10
+contentMarginBottom = 10
+
+[node name="Row" type="HBoxContainer" parent="ActivePanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="ActiveHint" type="Label" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -220.0
+offset_top = -144.0
+offset_right = 220.0
+offset_bottom = -112.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_type_variation = &"WorldLabel"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="SelectionPanel" type="Container" parent="."]
 visible = false
 layout_mode = 1

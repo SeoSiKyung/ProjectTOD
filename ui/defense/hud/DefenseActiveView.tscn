@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/defense/hud/DefenseActiveView.gd" id="1_view"]
+
+[node name="ActiveView" type="Node2D"]
+visible = false
+process_mode = 3
+z_index = 24
+script = ExtResource("1_view")
+outline = Color(0.16, 0.075, 0.025, 0.94)
+aim = Color(1, 0.68, 0.13, 1)
+danger = Color(0.91, 0.23, 0.07, 1)
+stone = Color(0.45, 0.4, 0.32, 1)
+highlight = Color(0.96, 0.86, 0.62, 1)
+shadow = Color(0.09, 0.04, 0.02, 0.48)
+arrow = Color(0.2, 0.75, 0.38, 1)
+lightning = Color(0.28, 0.37, 1, 1)
+spark = Color(0.81, 1, 1, 1)

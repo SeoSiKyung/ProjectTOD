@@ -10,6 +10,7 @@ var _characterDataByType: Dictionary[CharacterType.Type, Array] = { }
 var _mercenaryDataByKey: Dictionary[int, MercenaryData] = { }
 var _mercenaryBuffDataByKey: Dictionary[int, Array] = { }
 var _defenseSpawnDataByCycle: Dictionary[int, Array] = { }
+var _defenseActiveDataByKey: Dictionary[int, DefenseActiveData] = { }
 
 var _emptyDefenseSpawnDataList: Array[DefenseSpawnData] = []
 
@@ -69,6 +70,10 @@ func GetMercenaryBuffData(mercenaryKey: int) -> Array[MercenaryBuffData]:
 	return _mercenaryBuffDataByKey.get(mercenaryKey, [])
 
 
+func GetDefenseActiveDataByKey() -> Dictionary[int, DefenseActiveData]:
+	return _defenseActiveDataByKey
+
+
 func GetDefenseSpawnData(cycle: int) -> Array[DefenseSpawnData]:
 	if not _defenseSpawnDataByCycle.has(cycle):
 		return _emptyDefenseSpawnDataList
@@ -95,6 +100,7 @@ func _LoadGameData() -> void:
 			_tycoonEvents = null
 
 	_defenseSpawnDataByCycle = GameDataLoader.LoadDefenseSpawnData()
+	_defenseActiveDataByKey = GameDataLoader.LoadDefenseActiveData()
 
 	_emptyDefenseSpawnDataList.make_read_only()
 

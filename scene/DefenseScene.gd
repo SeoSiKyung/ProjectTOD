@@ -13,6 +13,7 @@ signal BattleFailed(message: String)
 
 @onready var _deploymentView: DefenseDeploymentView = %DeploymentView
 @onready var _battleHUDView: DefenseBattleHUDView = %BattleHUDView
+@onready var _activeView: DefenseActiveView = $ActiveView
 @onready var _minimapView: MinimapView = $CanvasLayer/MinimapView
 @onready var _deploymentDock: Control = $CanvasLayer/DeploymentView/DeploymentDock
 @onready var _resultView: DefenseResultView = %ResultView
@@ -162,6 +163,7 @@ func _InitializeUI() -> void:
 	_battleHUDView.pause_pressed.connect(_OnPauseButtonPressed)
 	_battleHUDView.SpeedPressed.connect(_OnSpeedPressed)
 	_battleHUDView.CloseSelectionPressed.connect(_selectController.ClearSelection)
+	_activeView.HUDVisibilityRequested.connect($CanvasLayer.set_visible)
 	_selectController.selection_changed.connect(_OnSelectionChanged)
 
 	_minimapView.Initialize(_worldCamera, _worldMap.texture)
@@ -187,6 +189,7 @@ func _OnDeploymentFinished() -> void:
 	var cpMercenary: MercenaryData = _GetMercenary(_cp)
 	_deploymentInfoView.ShowCommandPost(_cp, cpMercenary)
 	_battleHUDView.ShowBattle(cpMercenary)
+	_activeView.Initialize(%ActiveController, _battleHUDView, _selectController)
 	_battleHUDView.SetSpeed(int(Engine.time_scale))
 	_UpdateBattleHUD()
 
@@ -225,6 +228,7 @@ func _OnPauseButtonPressed() -> void:
 
 
 func _OnDefenseFinished(result: DefenseResult) -> void:
+	_activeView.Finish()
 	_worldCamera.cameraInputEnabled = false
 	_minimapView.hide()
 	_deploymentInfoView.hide()
