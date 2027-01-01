@@ -8,18 +8,25 @@
 [ext_resource type="Script" uid="uid://pp2iud2yxmdp" path="res://unit/view/UnitHitFlash.gd" id="6_qsngx"]
 [ext_resource type="Script" uid="uid://f4w65u58fddh" path="res://unit/view/UnitSelectionView.gd" id="7_y8bue"]
 
+[ext_resource type="Script" path="res://unit/view/SpriteAnimationPlayer.gd" id="8_player"]
+[ext_resource type="Script" path="res://unit/view/UnitVisual.gd" id="9_visual"]
+
 [node name="Unit" type="Node2D" unique_id=470747039]
 script = ExtResource("1_ctwoc")
 
 [node name="Select" type="Sprite2D" parent="." unique_id=2070701182]
 visible = false
-z_index = 5
 scale = Vector2(0.4, 0.4)
 texture = ExtResource("3_japly")
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=617625335]
+z_index = 1
 scale = Vector2(0.1, 0.1)
 texture = ExtResource("2_twhwq")
+script = ExtResource("8_player")
+
+[node name="UnitVisual" type="Node" parent="."]
+script = ExtResource("9_visual")
 
 [node name="UnitFSM" type="Node" parent="." unique_id=404963815]
 script = ExtResource("5_s1ym6")

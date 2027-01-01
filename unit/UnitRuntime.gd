@@ -133,6 +133,8 @@ func TeleportUnit(unitId: int, worldPosition: Vector2) -> bool:
 	var unit: Unit = _unitManager.GetUnit(unitId)
 	if is_instance_valid(unit):
 		unit.global_position = worldPosition
+		if unit.visual != null:
+			unit.visual.ResetPosition(worldPosition)
 	_CheckMoveOrderAfterTick(unitId)
 
 	return true
@@ -199,6 +201,10 @@ func Simulate(fixedDelta: float) -> bool:
 	_unitManager.SyncPositions(_stageSnapshot)
 	_NotifyMovementFinished(finishedUnitIds, blockedUnitIds)
 	return true
+
+
+func AdvanceVisuals(fixedDelta: float) -> void:
+	_unitManager.AdvanceVisuals(fixedDelta)
 
 
 func DrivesCombat() -> bool:
@@ -363,6 +369,8 @@ func RegisterUnit(unit: Unit, unitId: int, worldPosition: Vector2) -> bool:
 
 	unit.unitId = unitId
 	_BindUnit(unit)
+	if unit.visual != null:
+		unit.visual.ResetPosition(worldPosition)
 	return true
 
 
@@ -374,6 +382,8 @@ func UnregisterUnit(unit: Unit) -> bool:
 	_moveRequests.erase(unit)
 	_moveOrdersToCheck.erase(unitId)
 	_UnbindUnit(unit)
+	if unit.visual != null:
+		unit.visual.ClearVisual()
 	_movementSimulator.UnregisterAgent(unitId)
 	_stageSnapshot.UnregisterUnit(unitId)
 	_unitManager.UnregisterUnit(unitId)

@@ -22,6 +22,7 @@ signal MoveSpeedChanged(moveSpeed: int)
 		moveSpeed = value
 		MoveSpeedChanged.emit(moveSpeed)
 
+@onready var visual: UnitVisual = get_node_or_null("UnitVisual") as UnitVisual
 @onready var fsm: UnitFSM = $UnitFSM
 @onready var selectionView: UnitSelectionView = $SelectionView
 

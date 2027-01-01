@@ -91,6 +91,12 @@ func SyncPositions(snapshot: StageSnapshot) -> void:
 		unit.global_position = snapshot.GetPosition(unitId)
 
 
+func AdvanceVisuals(fixedDelta: float) -> void:
+	for unit: Unit in _units:
+		if unit.visual != null and unit.visual.GetPackage() != null:
+			unit.visual.Advance(fixedDelta)
+
+
 func Clear() -> void:
 	for unit: Unit in _units:
 		if is_instance_valid(unit) and not unit.is_queued_for_deletion():

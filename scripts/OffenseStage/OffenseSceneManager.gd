@@ -15,6 +15,8 @@ const MAX_INT32_VALUE: int = 2147483647
 @export_group("Simulation")
 @export_range(0, 100000, 1) var initialUnitCapacity: int = StageSnapshot.DEFAULT_SLOT_CAPACITY
 
+var visualResources: UnitVisualResources = UnitVisualResources.new()
+
 var _navigationService: NavigationService
 var _unitRuntime: UnitRuntime
 
@@ -44,7 +46,8 @@ func _physics_process(fixedDelta: float) -> void:
 
 	_flushPendingDestroyUnits()
 
-	_unitRuntime.Simulate(fixedDelta)
+	if _unitRuntime.Simulate(fixedDelta):
+		_unitRuntime.AdvanceVisuals(fixedDelta)
 
 	_isProcessingTick = false
 
@@ -293,6 +296,7 @@ func _shutdownSystems() -> void:
 	else:
 		_pendingDestroyUnitIds.clear()
 
+	visualResources.Clear()
 	PathFollower.SetNavigationService(null)
 	_unitRuntime = null
 	_navigationService = null

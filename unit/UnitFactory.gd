@@ -56,9 +56,9 @@ static func _GetCharacterScene(characterType: CharacterType.Type) -> PackedScene
 
 
 static func _ApplyCharacterVisual(unit: Unit, characterData: CharacterData) -> bool:
-	var sprite: Sprite2D = unit.get_node_or_null("Sprite2D") as Sprite2D
-	if sprite == null:
-		push_error("UnitFactory: Sprite2D를 찾을 수 없습니다.")
+	var visual: UnitVisual = unit.get_node_or_null("UnitVisual") as UnitVisual
+	if visual == null:
+		push_error("UnitFactory: UnitVisual을 찾을 수 없습니다.")
 		return false
 
 	if characterData.iconPath.is_empty():
@@ -70,5 +70,5 @@ static func _ApplyCharacterVisual(unit: Unit, characterData: CharacterData) -> b
 		push_error("UnitFactory: 캐릭터 이미지를 불러올 수 없습니다. path: " + characterData.iconPath)
 		return false
 
-	sprite.texture = texture
+	visual.SetStaticVisual(texture)
 	return true
