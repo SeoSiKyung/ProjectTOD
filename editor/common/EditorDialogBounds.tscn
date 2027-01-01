@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://editor/common/EditorDialogBounds.gd" id="bounds"]
+
+[node name="DialogBounds" type="Node"]
+script = ExtResource("bounds")

@@ -8,6 +8,9 @@
 
 [ext_resource type="Theme" path="res://editor/theme/EditorTheme.tres" id="editor_theme"]
 
+[ext_resource type="PackedScene" path="res://editor/common/EditorDialogBounds.tscn" id="dialog_bounds"]
+[ext_resource type="Script" path="res://editor/common/EditorFileDialog.gd" id="file_dialog"]
+
 [node name="DefenseEditor" type="VBoxContainer"]
 theme = ExtResource("editor_theme")
 theme_override_constants/separation = 0
@@ -70,11 +73,16 @@ theme = ExtResource("editor_theme")
 file_mode = 0
 access = 2
 size = Vector2i(940, 640)
+script = ExtResource("file_dialog")
+
+[node name="DialogBounds" parent="ImagePicker" instance=ExtResource("dialog_bounds")]
 
 [node name="BakeReport" type="AcceptDialog" parent="."]
 theme = ExtResource("editor_theme")
 title = "Navigation 베이킹"
 ok_button_text = "확인"
+
+[node name="DialogBounds" parent="BakeReport" instance=ExtResource("dialog_bounds")]
 
 [node name="Details" type="RichTextLabel" parent="BakeReport"]
 custom_minimum_size = Vector2(760, 230)

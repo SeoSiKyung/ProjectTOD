@@ -10,10 +10,10 @@ visible = false
 script = ExtResource("3_popup")
 
 [node name="Frame" type="PanelContainer" parent="."]
-offset_right = 1040.0
-offset_bottom = 694.0
+offset_right = 1360.0
+offset_bottom = 896.0
 theme = ExtResource("2_theme")
-theme_type_variation = &"EditorPopupFrame"
+theme_type_variation = &"EditorFrame"
 
 [node name="Surface" type="Control" parent="Frame"]
 layout_mode = 2
@@ -24,10 +24,11 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_bottom = -18.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/separation = 0
+theme_override_constants/separation = 4
 
 [node name="TitleBar" type="PanelContainer" parent="Frame/Surface/Layout"]
 unique_name_in_owner = true
@@ -60,6 +61,7 @@ theme_type_variation = &"EditorCloseButton"
 accessibility_name = "데이터베이스 닫기"
 
 [node name="DatabaseEditor" parent="Frame/Surface/Layout" instance=ExtResource("1_editor")]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 

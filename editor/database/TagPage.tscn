@@ -1,0 +1,52 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://editor/database/TagPage.gd" id="1_tag_page"]
+[ext_resource type="Script" path="res://editor/common/EditorImeTextInput.gd" id="ime_input"]
+
+[node name="TagPage" type="PanelContainer"]
+theme_type_variation = &"EditorCanvas"
+script = ExtResource("1_tag_page")
+
+[node name="Column" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Column"]
+layout_mode = 2
+theme_type_variation = &"EditorHeading"
+text = "태그"
+
+[node name="RegisterRow" type="HBoxContainer" parent="Column"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TagName" type="LineEdit" parent="Column/RegisterRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "태그 이름"
+script = ExtResource("ime_input")
+
+[node name="Register" type="Button" parent="Column/RegisterRow"]
+unique_name_in_owner = true
+layout_mode = 2
+disabled = true
+text = "등록"
+
+[node name="Status" type="Label" parent="Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"EditorError"
+text = "이미 등록된 태그입니다."
+
+[node name="TagList" type="ItemList" parent="Column"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="NoTags" type="Label" parent="Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"EditorMuted"
+text = "등록된 태그가 없습니다."

@@ -1,194 +1,169 @@
 [gd_resource type="Theme" format=3]
 
 [ext_resource type="SystemFont" path="res://editor/theme/EditorFont.tres" id="1_font"]
+[ext_resource type="Script" path="res://editor/theme/EditorBox.gd" id="box"]
+[ext_resource type="DPITexture" path="res://editor/theme/EditorCheckOff.tres" id="check_off"]
+[ext_resource type="DPITexture" path="res://editor/theme/EditorCheckOn.tres" id="check_on"]
+[ext_resource type="DPITexture" path="res://editor/theme/EditorFileBack.tres" id="file_back"]
+[ext_resource type="DPITexture" path="res://editor/theme/EditorFileForward.tres" id="file_forward"]
 
-[sub_resource type="StyleBoxFlat" id="Canvas"]
+[sub_resource type="DPITexture" id="DialogClose"]
+_source = "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'><path d='M2 2l10 10M12 2L2 12' fill='none' stroke='#e7eef5' stroke-width='1.8' stroke-linecap='round'/></svg>"
+
+[sub_resource type="StyleBox" id="Canvas"]
+script = ExtResource("box")
 content_margin_left = 24.0
 content_margin_top = 20.0
 content_margin_right = 24.0
 content_margin_bottom = 20.0
 bg_color = Color(0.066667, 0.094118, 0.12549, 1)
+border_color = Color(0.223529, 0.282353, 0.345098, 1)
 
-[sub_resource type="StyleBoxFlat" id="Panel"]
+[sub_resource type="StyleBox" id="Panel"]
+script = ExtResource("box")
 content_margin_left = 16.0
 content_margin_top = 16.0
 content_margin_right = 16.0
 content_margin_bottom = 16.0
 bg_color = Color(0.098039, 0.137255, 0.180392, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
 border_color = Color(0.223529, 0.282353, 0.345098, 1)
 
-[sub_resource type="StyleBoxFlat" id="Toolbar"]
+[sub_resource type="StyleBox" id="Toolbar"]
+script = ExtResource("box")
 content_margin_left = 16.0
 content_margin_top = 8.0
 content_margin_right = 16.0
 content_margin_bottom = 8.0
 bg_color = Color(0.12549, 0.168627, 0.211765, 1)
-border_width_bottom = 1
 border_color = Color(0.223529, 0.282353, 0.345098, 1)
 
-[sub_resource type="StyleBoxFlat" id="Button"]
+[sub_resource type="StyleBox" id="Button"]
+script = ExtResource("box")
 content_margin_left = 12.0
 content_margin_top = 6.0
 content_margin_right = 12.0
 content_margin_bottom = 6.0
 bg_color = Color(0.14902, 0.207843, 0.266667, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
 border_color = Color(0.223529, 0.282353, 0.345098, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
 
-[sub_resource type="StyleBoxFlat" id="Hover"]
+[sub_resource type="StyleBox" id="Hover"]
+script = ExtResource("box")
 content_margin_left = 12.0
 content_margin_top = 6.0
 content_margin_right = 12.0
 content_margin_bottom = 6.0
 bg_color = Color(0.192157, 0.278431, 0.34902, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+border_color = Color(0.223529, 0.282353, 0.345098, 1)
 
-[sub_resource type="StyleBoxFlat" id="Selected"]
+[sub_resource type="StyleBox" id="Selected"]
+script = ExtResource("box")
 content_margin_left = 12.0
 content_margin_top = 6.0
 content_margin_right = 12.0
 content_margin_bottom = 6.0
 bg_color = Color(0.156863, 0.294118, 0.384314, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+border_color = Color(0.223529, 0.282353, 0.345098, 1)
 
-[sub_resource type="StyleBoxFlat" id="Primary"]
+[sub_resource type="StyleBox" id="FileUp"]
+script = ExtResource("box")
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.541176, 0.643137, 0.737255, 1)
+border_color = Color(0.337255, 0.431373, 0.517647, 1)
+
+[sub_resource type="StyleBox" id="FileUpHover"]
+script = ExtResource("box")
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.67451, 0.772549, 0.854902, 1)
+border_color = Color(0.337255, 0.431373, 0.517647, 1)
+
+[sub_resource type="StyleBox" id="Primary"]
+script = ExtResource("box")
 content_margin_left = 12.0
 content_margin_top = 6.0
 content_margin_right = 12.0
 content_margin_bottom = 6.0
 bg_color = Color(0.156863, 0.333333, 0.466667, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+border_color = Color(0.223529, 0.282353, 0.345098, 1)
 
-[sub_resource type="StyleBoxFlat" id="PrimaryHover"]
+[sub_resource type="StyleBox" id="PrimaryHover"]
+script = ExtResource("box")
 content_margin_left = 12.0
 content_margin_top = 6.0
 content_margin_right = 12.0
 content_margin_bottom = 6.0
 bg_color = Color(0.184314, 0.407843, 0.556863, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+border_color = Color(0.223529, 0.282353, 0.345098, 1)
 
-[sub_resource type="StyleBoxEmpty" id="Nav"]
+[sub_resource type="StyleBox" id="Nav"]
+script = ExtResource("box")
 content_margin_left = 12.0
 content_margin_top = 6.0
 content_margin_right = 12.0
 content_margin_bottom = 6.0
+bg_color = Color(0.066667, 0.094118, 0.12549, 1)
+border_color = Color(0.223529, 0.282353, 0.345098, 1)
 
-[sub_resource type="StyleBoxFlat" id="Field"]
+[sub_resource type="StyleBox" id="Field"]
+script = ExtResource("box")
 content_margin_left = 10.0
 content_margin_top = 6.0
 content_margin_right = 10.0
 content_margin_bottom = 6.0
 bg_color = Color(0.070588, 0.101961, 0.137255, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
 border_color = Color(0.223529, 0.282353, 0.345098, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
 
-[sub_resource type="StyleBoxFlat" id="Focus"]
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
+[sub_resource type="StyleBox" id="Focus"]
+script = ExtResource("box")
 border_color = Color(0.458824, 0.721569, 0.905882, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
 draw_center = false
 
-[sub_resource type="StyleBoxFlat" id="Dialog"]
+[sub_resource type="StyleBox" id="Dialog"]
+script = ExtResource("box")
 content_margin_left = 20.0
 content_margin_top = 16.0
 content_margin_right = 20.0
 content_margin_bottom = 16.0
 bg_color = Color(0.098039, 0.137255, 0.180392, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.223529, 0.282353, 0.345098, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+draw_border = false
 
-[sub_resource type="StyleBoxFlat" id="Popup"]
+[sub_resource type="StyleBox" id="Popup"]
+script = ExtResource("box")
 content_margin_left = 8.0
 content_margin_top = 6.0
 content_margin_right = 8.0
 content_margin_bottom = 6.0
 bg_color = Color(0.098039, 0.137255, 0.180392, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
 border_color = Color(0.223529, 0.282353, 0.345098, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
 
-[sub_resource type="StyleBoxFlat" id="Frame"]
+[sub_resource type="StyleBox" id="Frame"]
+script = ExtResource("box")
 bg_color = Color(0.12549, 0.168627, 0.211765, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
 border_color = Color(0.223529, 0.282353, 0.345098, 1)
-expand_margin_left = 1.0
 expand_margin_top = 34.0
-expand_margin_right = 1.0
-expand_margin_bottom = 1.0
 
-[sub_resource type="StyleBoxFlat" id="Track"]
+[sub_resource type="StyleBox" id="Track"]
+script = ExtResource("box")
 content_margin_left = 5.0
 content_margin_top = 5.0
 content_margin_right = 5.0
 content_margin_bottom = 5.0
 bg_color = Color(0.160784, 0.219608, 0.27451, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+border_color = Color(0.223529, 0.282353, 0.345098, 1)
 
-[sub_resource type="StyleBoxFlat" id="Thumb"]
+[sub_resource type="StyleBox" id="Thumb"]
+script = ExtResource("box")
 content_margin_left = 5.0
 content_margin_top = 5.0
 content_margin_right = 5.0
 content_margin_bottom = 5.0
 bg_color = Color(0.32549, 0.415686, 0.494118, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+border_color = Color(0.223529, 0.282353, 0.345098, 1)
 
 [sub_resource type="StyleBoxFlat" id="Scrim"]
 bg_color = Color(0.04, 0.06, 0.09, 0.75)
@@ -196,25 +171,31 @@ bg_color = Color(0.04, 0.06, 0.09, 0.75)
 [sub_resource type="StyleBoxLine" id="Divider"]
 color = Color(0.223529, 0.282353, 0.345098, 1)
 
-[sub_resource type="StyleBoxFlat" id="MenuStrip"]
+[sub_resource type="StyleBox" id="MenuStrip"]
+script = ExtResource("box")
 content_margin_left = 4.0
 content_margin_top = 2.0
 content_margin_right = 4.0
 content_margin_bottom = 2.0
 bg_color = Color(0.12549, 0.168627, 0.211765, 1)
-border_width_bottom = 1
 border_color = Color(0.223529, 0.282353, 0.345098, 1)
 
-[sub_resource type="StyleBoxFlat" id="PopupFrame"]
-content_margin_left = 1.0
-content_margin_top = 1.0
-content_margin_right = 1.0
-content_margin_bottom = 1.0
+[sub_resource type="StyleBox" id="PanelFrame"]
+script = ExtResource("box")
+content_margin_left = 3.0
+content_margin_top = 3.0
+content_margin_right = 3.0
+content_margin_bottom = 3.0
 bg_color = Color(0.098039, 0.137255, 0.180392, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
+border_color = Color(0.223529, 0.282353, 0.345098, 1)
+
+[sub_resource type="StyleBox" id="Preview"]
+script = ExtResource("box")
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+bg_color = Color(0.098039, 0.137255, 0.180392, 1)
 border_color = Color(0.223529, 0.282353, 0.345098, 1)
 
 [sub_resource type="StyleBoxEmpty" id="IconButton"]
@@ -258,6 +239,10 @@ CheckBox/styles/pressed = SubResource("Selected")
 CheckBox/styles/hover_pressed = SubResource("Selected")
 CheckBox/styles/disabled = SubResource("Nav")
 CheckBox/styles/focus = SubResource("Focus")
+CheckBox/icons/checked = ExtResource("check_on")
+CheckBox/icons/checked_disabled = ExtResource("check_on")
+CheckBox/icons/unchecked = ExtResource("check_off")
+CheckBox/icons/unchecked_disabled = ExtResource("check_off")
 OptionButton/colors/icon_normal_color = Color(0.905882, 0.933333, 0.960784, 1)
 Label/colors/font_color = Color(0.905882, 0.933333, 0.960784, 1)
 RichTextLabel/colors/default_color = Color(0.905882, 0.933333, 0.960784, 1)
@@ -270,6 +255,15 @@ LineEdit/colors/selection_color = Color(0.156863, 0.294118, 0.384314, 1)
 LineEdit/styles/normal = SubResource("Field")
 LineEdit/styles/read_only = SubResource("Field")
 LineEdit/styles/focus = SubResource("Focus")
+TextEdit/colors/font_color = Color(0.905882, 0.933333, 0.960784, 1)
+TextEdit/colors/font_readonly_color = Color(0.654902, 0.713725, 0.776471, 1)
+TextEdit/colors/font_placeholder_color = Color(0.654902, 0.713725, 0.776471, 1)
+TextEdit/colors/font_selected_color = Color(0.905882, 0.933333, 0.960784, 1)
+TextEdit/colors/caret_color = Color(0.905882, 0.933333, 0.960784, 1)
+TextEdit/colors/selection_color = Color(0.156863, 0.294118, 0.384314, 1)
+TextEdit/styles/normal = SubResource("Field")
+TextEdit/styles/read_only = SubResource("Field")
+TextEdit/styles/focus = SubResource("Focus")
 Tree/colors/font_color = Color(0.905882, 0.933333, 0.960784, 1)
 Tree/colors/font_selected_color = Color(0.905882, 0.933333, 0.960784, 1)
 Tree/colors/font_hovered_color = Color(0.905882, 0.933333, 0.960784, 1)
@@ -304,6 +298,10 @@ PopupMenu/colors/font_separator_color = Color(0.654902, 0.713725, 0.776471, 1)
 TooltipPanel/styles/panel = SubResource("Popup")
 TooltipLabel/colors/font_color = Color(0.905882, 0.933333, 0.960784, 1)
 PopupMenu/styles/panel = SubResource("Popup")
+PopupMenu/icons/checked = ExtResource("check_on")
+PopupMenu/icons/checked_disabled = ExtResource("check_on")
+PopupMenu/icons/unchecked = ExtResource("check_off")
+PopupMenu/icons/unchecked_disabled = ExtResource("check_off")
 PopupMenu/styles/hover = SubResource("Selected")
 PopupMenu/styles/separator = SubResource("Divider")
 PopupMenu/constants/v_separation = 8
@@ -312,9 +310,37 @@ FileDialog/styles/panel = SubResource("Dialog")
 FileDialog/colors/file_icon_color = Color(0.905882, 0.933333, 0.960784, 1)
 FileDialog/colors/folder_icon_color = Color(0.458824, 0.721569, 0.905882, 1)
 FileDialog/colors/files_disabled = Color(0.521569, 0.584314, 0.65098, 1)
+FileDialog/colors/toolbar_icon_color = Color(0.905882, 0.933333, 0.960784, 1)
+FileDialog/colors/toolbar_icon_disabled_color = Color(0.521569, 0.584314, 0.65098, 1)
+FileDialog/colors/history_icon_color = Color(0, 0, 0, 1)
+FileDialog/colors/history_icon_disabled_color = Color(0.396078, 0.470588, 0.54902, 1)
+FileDialog/colors/up_icon_color = Color(0, 0, 0, 1)
+FileDialog/icons/back_folder = ExtResource("file_back")
+FileDialog/icons/forward_folder = ExtResource("file_forward")
+EditorFileHistoryButton/base_type = &"Button"
+EditorFileHistoryButton/styles/normal = SubResource("FileUp")
+EditorFileHistoryButton/styles/hover = SubResource("FileUpHover")
+EditorFileHistoryButton/styles/pressed = SubResource("FileUp")
+EditorFileHistoryButton/styles/hover_pressed = SubResource("FileUpHover")
+EditorFileHistoryButton/styles/disabled = SubResource("Nav")
+EditorFileUpButton/base_type = &"Button"
+EditorFileUpButton/styles/normal = SubResource("FileUp")
+EditorFileUpButton/styles/hover = SubResource("FileUpHover")
+EditorFileUpButton/styles/hover_pressed = SubResource("FileUpHover")
+EditorFileUpButton/styles/pressed = SubResource("FileUp")
+EditorPathSegment/base_type = &"LinkButton"
+EditorPathSegment/colors/font_color = Color(0.905882, 0.933333, 0.960784, 1)
+EditorPathSegment/colors/font_focus_color = Color(0.458824, 0.721569, 0.905882, 1)
+EditorPathSegment/colors/font_hover_color = Color(0.458824, 0.721569, 0.905882, 1)
+EditorPathSegment/colors/font_hover_pressed_color = Color(0.623529, 0.823529, 0.960784, 1)
+EditorPathSegment/colors/font_pressed_color = Color(0.623529, 0.823529, 0.960784, 1)
+EditorPathSegment/styles/focus = SubResource("Focus")
 Window/colors/title_color = Color(0.905882, 0.933333, 0.960784, 1)
 Window/constants/title_height = 34
+Window/constants/close_h_offset = 27
 Window/constants/close_v_offset = 24
+Window/icons/close = SubResource("DialogClose")
+Window/icons/close_pressed = SubResource("DialogClose")
 Window/styles/embedded_border = SubResource("Frame")
 Window/styles/embedded_unfocused_border = SubResource("Frame")
 HScrollBar/styles/scroll = SubResource("Track")
@@ -332,6 +358,7 @@ HSlider/styles/grabber_area = SubResource("Thumb")
 HSlider/styles/grabber_area_highlight = SubResource("Thumb")
 HSeparator/styles/separator = SubResource("Divider")
 PanelContainer/styles/panel = SubResource("Panel")
+Panel/styles/panel = SubResource("Panel")
 MenuBar/colors/font_color = Color(0.905882, 0.933333, 0.960784, 1)
 MenuBar/colors/font_hover_color = Color(0.905882, 0.933333, 0.960784, 1)
 MenuBar/colors/font_pressed_color = Color(0.905882, 0.933333, 0.960784, 1)
@@ -340,14 +367,16 @@ MenuBar/styles/normal = SubResource("Nav")
 MenuBar/styles/hover = SubResource("Hover")
 MenuBar/styles/pressed = SubResource("Selected")
 MenuBar/styles/focus = SubResource("Focus")
-EditorPopupFrame/base_type = &"PanelContainer"
-EditorPopupFrame/styles/panel = SubResource("PopupFrame")
+EditorFrame/base_type = &"PanelContainer"
+EditorFrame/styles/panel = SubResource("PanelFrame")
 EditorMenuStrip/base_type = &"PanelContainer"
 EditorMenuStrip/styles/panel = SubResource("MenuStrip")
 EditorToolbar/base_type = &"PanelContainer"
 EditorToolbar/styles/panel = SubResource("Toolbar")
 EditorCanvas/base_type = &"PanelContainer"
 EditorCanvas/styles/panel = SubResource("Canvas")
+EditorPreview/base_type = &"PanelContainer"
+EditorPreview/styles/panel = SubResource("Preview")
 EditorScrim/base_type = &"Panel"
 EditorScrim/styles/panel = SubResource("Scrim")
 EditorHeading/base_type = &"Label"
@@ -364,6 +393,8 @@ EditorAccent/colors/font_color = Color(0.458824, 0.721569, 0.905882, 1)
 EditorAccent/font_sizes/font_size = 18
 EditorOnScrim/base_type = &"Label"
 EditorOnScrim/colors/font_color = Color(1, 1, 1, 1)
+EditorTag/base_type = &"Label"
+EditorTag/styles/normal = SubResource("Selected")
 EditorSettingsMenu/base_type = &"PopupMenu"
 EditorSettingsMenu/constants/item_start_padding = 8
 EditorNavButton/base_type = &"Button"

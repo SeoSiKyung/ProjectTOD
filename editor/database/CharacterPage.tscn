@@ -1,0 +1,277 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://editor/database/CharacterPage.gd" id="1_page"]
+[ext_resource type="Theme" path="res://editor/theme/EditorTheme.tres" id="2_editor_theme"]
+[ext_resource type="PackedScene" path="res://editor/common/EditorDivider.tscn" id="3_divider"]
+[ext_resource type="Script" path="res://editor/common/EditorImeTextInput.gd" id="ime_input"]
+[ext_resource type="PackedScene" path="res://editor/database/TagPicker.tscn" id="tag_picker"]
+[ext_resource type="PackedScene" path="res://editor/database/IllustrationPicker.tscn" id="illustration_picker"]
+
+[node name="CharacterPage" type="HBoxContainer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme = ExtResource("2_editor_theme")
+theme_override_constants/separation = 4
+script = ExtResource("1_page")
+
+[node name="Characters" type="PanelContainer" parent="."]
+custom_maximum_size = Vector2(216, -1)
+custom_minimum_size = Vector2(112, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.25
+
+[node name="Column" type="VBoxContainer" parent="Characters"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Characters/Column"]
+layout_mode = 2
+theme_type_variation = &"EditorHeading"
+text = "캐릭터"
+
+[node name="Search" type="LineEdit" parent="Characters/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+placeholder_text = "이름으로 검색"
+clear_button_enabled = true
+script = ExtResource("ime_input")
+
+[node name="CharacterList" type="ItemList" parent="Characters/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/v_separation = 4
+
+[node name="NoResults" type="Label" parent="Characters/Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"EditorMuted"
+text = "검색 결과가 없습니다."
+autowrap_mode = 2
+
+[node name="Details" type="VBoxContainer" parent="."]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="FormPanel" type="PanelContainer" parent="Details"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"EditorCanvas"
+
+[node name="FormScroll" type="ScrollContainer" parent="Details/FormPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+follow_focus = true
+
+[node name="Form" type="VBoxContainer" parent="Details/FormPanel/FormScroll"]
+custom_minimum_size = Vector2(424, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="NameRow" type="HBoxContainer" parent="Details/FormPanel/FormScroll/Form"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Label" type="Label" parent="Details/FormPanel/FormScroll/Form/NameRow"]
+layout_mode = 2
+text = "이름"
+
+[node name="CharacterName" type="LineEdit" parent="Details/FormPanel/FormScroll/Form/NameRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+accessibility_name = "캐릭터 이름"
+script = ExtResource("ime_input")
+
+[node name="IdentityDivider" parent="Details/FormPanel/FormScroll/Form" instance=ExtResource("3_divider")]
+layout_mode = 2
+
+[node name="Identity" type="GridContainer" parent="Details/FormPanel/FormScroll/Form"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 4
+columns = 2
+
+[node name="PortraitTitle" type="Label" parent="Details/FormPanel/FormScroll/Form/Identity"]
+layout_mode = 2
+text = "일러스트"
+vertical_alignment = 1
+
+[node name="TagHeader" type="HBoxContainer" parent="Details/FormPanel/FormScroll/Form/Identity"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Details/FormPanel/FormScroll/Form/Identity/TagHeader"]
+layout_mode = 2
+text = "태그"
+vertical_alignment = 1
+
+[node name="SelectTags" type="Button" parent="Details/FormPanel/FormScroll/Form/Identity/TagHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+disabled = true
+text = "추가"
+accessibility_name = "태그 추가"
+
+[node name="Portrait" type="VBoxContainer" parent="Details/FormPanel/FormScroll/Form/Identity"]
+custom_minimum_size = Vector2(132, 0)
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Preview" type="PanelContainer" parent="Details/FormPanel/FormScroll/Form/Identity/Portrait"]
+custom_minimum_size = Vector2(0, 144)
+layout_mode = 2
+
+[node name="Illustration" type="TextureRect" parent="Details/FormPanel/FormScroll/Form/Identity/Portrait/Preview"]
+unique_name_in_owner = true
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="NoIllustration" type="Label" parent="Details/FormPanel/FormScroll/Form/Identity/Portrait/Preview"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"EditorMuted"
+theme_override_font_sizes/font_size = 15
+text = "일러스트 없음"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SelectIllustration" type="Button" parent="Details/FormPanel/FormScroll/Form/Identity/Portrait"]
+unique_name_in_owner = true
+layout_mode = 2
+disabled = true
+text = "선택…"
+accessibility_name = "일러스트 선택"
+
+[node name="TagEditor" type="PanelContainer" parent="Details/FormPanel/FormScroll/Form/Identity"]
+custom_minimum_size = Vector2(0, 144)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TagScroll" type="ScrollContainer" parent="Details/FormPanel/FormScroll/Form/Identity/TagEditor"]
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="NoLinkedTags" type="Label" parent="Details/FormPanel/FormScroll/Form/Identity/TagEditor/TagScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"EditorMuted"
+text = "연결된 태그 없음"
+
+[node name="Tags" type="HFlowContainer" parent="Details/FormPanel/FormScroll/Form/Identity/TagEditor/TagScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+
+[node name="StatsDivider" parent="Details/FormPanel/FormScroll/Form" instance=ExtResource("3_divider")]
+layout_mode = 2
+
+[node name="StatsHeader" type="HBoxContainer" parent="Details/FormPanel/FormScroll/Form"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Details/FormPanel/FormScroll/Form/StatsHeader"]
+layout_mode = 2
+theme_type_variation = &"EditorHeading"
+text = "스탯"
+
+[node name="StatSelector" type="OptionButton" parent="Details/FormPanel/FormScroll/Form/StatsHeader"]
+layout_mode = 2
+disabled = true
+item_count = 1
+popup/item_0/text = "스탯 선택"
+popup/item_0/id = 0
+selected = 0
+
+[node name="Spacer" type="Control" parent="Details/FormPanel/FormScroll/Form/StatsHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="EditStats" type="Button" parent="Details/FormPanel/FormScroll/Form/StatsHeader"]
+layout_mode = 2
+disabled = true
+tooltip_text = "레벨별 스탯 편집은 준비 중입니다."
+text = "스탯 편집 ›"
+
+[node name="Graph" type="PanelContainer" parent="Details/FormPanel/FormScroll/Form"]
+custom_minimum_size = Vector2(0, 92)
+layout_mode = 2
+
+[node name="Empty" type="Label" parent="Details/FormPanel/FormScroll/Form/Graph"]
+layout_mode = 2
+theme_type_variation = &"EditorMuted"
+text = "레벨별 스탯이 여기에 표시됩니다."
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SettingsDivider" parent="Details/FormPanel/FormScroll/Form" instance=ExtResource("3_divider")]
+layout_mode = 2
+
+[node name="Settings" type="Label" parent="Details/FormPanel/FormScroll/Form"]
+layout_mode = 2
+theme_type_variation = &"EditorHeading"
+text = "설정"
+
+[node name="SummaryLabel" type="Label" parent="Details/FormPanel/FormScroll/Form"]
+layout_mode = 2
+text = "요약"
+
+[node name="Summary" type="TextEdit" parent="Details/FormPanel/FormScroll/Form"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+accessibility_name = "요약"
+wrap_mode = 1
+script = ExtResource("ime_input")
+
+[node name="DetailsLabel" type="Label" parent="Details/FormPanel/FormScroll/Form"]
+layout_mode = 2
+text = "상세 설정"
+
+[node name="Details" type="TextEdit" parent="Details/FormPanel/FormScroll/Form"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+size_flags_vertical = 3
+accessibility_name = "상세 설정"
+wrap_mode = 1
+script = ExtResource("ime_input")
+
+[node name="SaveError" type="Label" parent="Details"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"EditorError"
+autowrap_mode = 3
+
+[node name="Save" type="Button" parent="Details"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+theme_type_variation = &"EditorPrimaryButton"
+disabled = true
+text = "저장"
+
+[node name="IllustrationPicker" parent="." instance=ExtResource("illustration_picker")]
+unique_name_in_owner = true
+
+[node name="TagPicker" parent="." instance=ExtResource("tag_picker")]
+unique_name_in_owner = true

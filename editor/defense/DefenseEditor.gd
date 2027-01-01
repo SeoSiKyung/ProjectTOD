@@ -16,8 +16,8 @@ enum Action { IMPORT = 100, BACKGROUND, MASK, REPORT }
 const Terrain = DefenseMapData.DefenseTerrain
 
 const CONTENT_NAME: String = "디펜스 맵"
-const OPEN_TITLE: String = "map.json이 있는 맵 폴더 열기"
-const SAVE_TITLE: String = "저장할 맵 폴더 선택 또는 생성"
+const OPEN_TITLE: String = "EDITOR_FILE_OPEN_MAP_FOLDER"
+const SAVE_TITLE: String = "EDITOR_FILE_SAVE_MAP_FOLDER"
 
 @onready var tools: HBoxContainer = $Tools
 @onready var _editor: DefenseMapEditor = $DefenseMapEditor
@@ -47,7 +47,7 @@ func _ready() -> void:
 	_playtest.PlacementFailed.connect(_editor.navigationView.SetPlacementError)
 	_playtest.Stopped.connect(_OnPlayStopped)
 	_imagePicker.file_selected.connect(_OnImageSelected)
-	_imagePicker.cancel_button_text = "취소"
+	_imagePicker.cancel_button_text = "EDITOR_FILE_CANCEL"
 	_RememberSaved()
 
 
@@ -282,7 +282,7 @@ func _ChooseImage(action: Action) -> void:
 
 
 func _ShowImagePicker(mask: bool) -> void:
-	_imagePicker.title = "Navigation 마스크 선택 · 흰색 통로 / 검정 장애물 / 빨강 Portal" if mask else "맵 배경 선택 · 가로와 세로는 128의 배수"
+	_imagePicker.title = "EDITOR_FILE_PICK_MASK" if mask else "EDITOR_FILE_PICK_BACKGROUND"
 	_imagePicker.filters = PackedStringArray(["*.png ; PNG"] if mask else ["*.png,*.jpg,*.jpeg ; PNG, JPG"])
 	_imagePicker.current_file = ""
 	_imagePicker.popup_centered()

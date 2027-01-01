@@ -179,9 +179,10 @@ func _Errors(data: RefCounted) -> bool:
 	_ui._message.hide()
 	await _ClickIssue()
 	_Check(_editor._center == Vector2(192, 192) and _panel._detail.text.contains("스폰 Key 73"), "스폰 접근 오류 이동")
-	var selectedRow: StyleBoxFlat = _panel._issues.get_theme_stylebox("hovered_selected_focus") as StyleBoxFlat
+	var selectedRow: StyleBox = _panel._issues.get_theme_stylebox("hovered_selected_focus")
+	var rowBackground: Color = selectedRow.get("bg_color")
 	var rowText: Color = _panel._issues.get_theme_color("font_selected_color")
-	var backgroundLight: float = selectedRow.bg_color.srgb_to_linear().get_luminance()
+	var backgroundLight: float = rowBackground.srgb_to_linear().get_luminance()
 	var foregroundLight: float = rowText.srgb_to_linear().get_luminance()
 	_Check((maxf(backgroundLight, foregroundLight) + 0.05) / (minf(backgroundLight, foregroundLight) + 0.05) >= 4.5, "선택 행 대비")
 	return true

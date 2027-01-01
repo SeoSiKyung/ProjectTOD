@@ -4,3 +4,87 @@ TITLE_CONTINUE,이어하기,Continue
 TITLE_RECORDS,기록실,Records
 TITLE_SETTINGS,설정,Settings
 TITLE_QUIT,종료,Quit
+EDITOR_FILE_EDIT_PATH,전체 경로 편집,Edit full path
+EDITOR_FILE_ANCESTORS,상위 폴더 목록,Parent folders
+EDITOR_FILE_PATH_INPUT,폴더 경로,Folder path
+EDITOR_FILE_INVALID_PATH,폴더를 열 수 없습니다. 경로를 확인하세요.,Cannot open the folder. Check the path.
+EDITOR_FILE_REMOVE_FAVORITE,선택한 즐겨찾기에서 제거,Remove selected favorite
+EDITOR_FILE_REMOVE_RECENT,선택한 최근 폴더에서 제거,Remove selected recent folder
+EDITOR_FILE_CANCEL,취소,Cancel
+EDITOR_FILE_NEW_SCENARIO_FOLDER,새 시나리오를 만들 상위 폴더 선택,Choose a parent folder for the new scenario
+EDITOR_FILE_OPEN_SCENARIO_FOLDER,scenario.json이 있는 폴더 열기,Open the folder containing scenario.json
+EDITOR_FILE_SELECT_PARENT,상위 폴더 선택,Select parent folder
+EDITOR_FILE_OPEN_SCENARIO,시나리오 열기,Open scenario
+EDITOR_FILE_OPEN_MAP_FOLDER,map.json이 있는 맵 폴더 열기,Open the map folder containing map.json
+EDITOR_FILE_SAVE_MAP_FOLDER,저장할 맵 폴더 선택 또는 생성,Choose or create a folder for the map
+EDITOR_FILE_OPEN_THIS_FOLDER,이 폴더 열기,Open this folder
+EDITOR_FILE_SAVE_IN_THIS_FOLDER,이 폴더에 저장,Save in this folder
+EDITOR_FILE_IMPORT_MAP_FOLDER,가져올 단독 맵 폴더 선택,Choose a standalone map folder to import
+EDITOR_FILE_COPY_MAP,이 맵 복사,Copy this map
+EDITOR_FILE_PICK_MASK,Navigation 마스크 선택 · 흰색 통로 / 검정 장애물 / 빨강 포털,Select navigation mask · White paths / Black obstacles / Red portals
+EDITOR_FILE_PICK_BACKGROUND,맵 배경 선택 · 가로와 세로는 128의 배수,Select map background · Width and height must be multiples of 128
+EDITOR_FILE_REGISTER_ILLUSTRATION,일러스트 등록,Register illustration
+EDITOR_FILE_REGISTER,등록,Register
+EDITOR_FILE_IMAGES,이미지,Images
+Path:,경로:,Path:
+Drive,드라이브,Drive
+Favorites:,즐겨찾기:,Favorites:
+Recent:,최근 폴더:,Recent:
+Directories & Files:,폴더 및 파일:,Directories & Files:
+File:,파일:,File:
+Filter:,필터:,Filter:
+Filename Filter:,파일 이름 필터:,Filename Filter:
+Name:,이름:,Name:
+Network,네트워크,Network
+Open,열기,Open
+Save,저장,Save
+Cancel,취소,Cancel
+OK,확인,OK
+Select Folder,폴더 선택,Select Folder
+Select This Folder,이 폴더 선택,Select This Folder
+Select Current Folder,현재 폴더 선택,Select Current Folder
+Open a File,파일 열기,Open a File
+Open File(s),파일 열기,Open File(s)
+Open a Directory,폴더 열기,Open a Directory
+Open a File or Directory,파일 또는 폴더 열기,Open a File or Directory
+Save a File,파일 저장,Save a File
+All Recognized,지원하는 파일,All Recognized
+All Files,모든 파일,All Files
+Go to previous folder.,이전 폴더로 이동합니다.,Go to previous folder.
+Go to next folder.,다음 폴더로 이동합니다.,Go to next folder.
+Go to parent folder.,상위 폴더로 이동합니다.,Go to parent folder.
+Refresh files.,파일 목록을 새로 고칩니다.,Refresh files.
+(Un)favorite current folder.,현재 폴더를 즐겨찾기에 추가하거나 제거합니다.,(Un)favorite current folder.
+Create a new folder.,새 폴더를 만듭니다.,Create a new folder.
+Toggle the visibility of hidden files.,숨김 파일 표시를 전환합니다.,Toggle the visibility of hidden files.
+View items as a grid of thumbnails.,항목을 썸네일로 봅니다.,View items as a grid of thumbnails.
+View items as a list.,항목을 목록으로 봅니다.,View items as a list.
+Toggle the visibility of the filter for file names.,파일 이름 필터를 표시하거나 숨깁니다.,Toggle the visibility of the filter for file names.
+Sort files,파일 정렬,Sort files
+Sort by Name (Ascending),이름순 (오름차순),Sort by Name (Ascending)
+Sort by Name (Descending),이름순 (내림차순),Sort by Name (Descending)
+Sort by Type (Ascending),유형순 (오름차순),Sort by Type (Ascending)
+Sort by Type (Descending),유형순 (내림차순),Sort by Type (Descending)
+Sort by Modified Time (Newest First),수정 날짜순 (최신순),Sort by Modified Time (Newest First)
+Sort by Modified Time (Oldest First),수정 날짜순 (오래된 순),Sort by Modified Time (Oldest First)
+Copy Path,경로 복사,Copy Path
+Delete,삭제,Delete
+Refresh,새로 고침,Refresh
+New Folder...,새 폴더…,New Folder...
+Create Folder,폴더 만들기,Create Folder
+Open in File Manager,파일 관리자에서 열기,Open in File Manager
+Show in File Manager,파일 관리자에서 표시,Show in File Manager
+Open in Explorer,탐색기에서 열기,Open in Explorer
+Show in Explorer,탐색기에서 표시,Show in Explorer
+Open in File Explorer,파일 탐색기에서 열기,Open in File Explorer
+Show in File Explorer,파일 탐색기에서 표시,Show in File Explorer
+Show Package Contents,패키지 내용 보기,Show Package Contents
+Could not create folder.,폴더를 만들 수 없습니다.,Could not create folder.
+"Invalid extension, or empty filename.",파일 이름이 비어 있거나 확장자가 올바르지 않습니다.,"Invalid extension, or empty filename."
+You don't have permission to access contents of this folder.,이 폴더의 내용에 접근할 권한이 없습니다.,You don't have permission to access contents of this folder.
+"File ""%s"" already exists.
+Do you want to overwrite it?","파일 ""%s""이 이미 있습니다. 덮어쓸까요?","File ""%s"" already exists.
+Do you want to overwrite it?"
+"Delete the selected file?
+Depending on your filesystem configuration, the files will either be moved to the system trash or deleted permanently.",선택한 파일을 삭제할까요? 파일 시스템 설정에 따라 휴지통으로 이동하거나 영구 삭제됩니다.,"Delete the selected file?
+Depending on your filesystem configuration, the files will either be moved to the system trash or deleted permanently."

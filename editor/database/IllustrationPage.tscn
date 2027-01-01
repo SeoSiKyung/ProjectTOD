@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://editor/database/IllustrationPage.gd" id="page"]
+[ext_resource type="PackedScene" path="res://editor/database/IllustrationBrowser.tscn" id="browser"]
+[ext_resource type="PackedScene" path="res://editor/common/EditorDialogBounds.tscn" id="bounds"]
+[ext_resource type="Theme" path="res://editor/theme/EditorTheme.tres" id="editor_theme"]
+[ext_resource type="Script" path="res://editor/common/EditorFileDialog.gd" id="file_dialog"]
+
+[node name="IllustrationPage" type="PanelContainer"]
+theme_type_variation = &"EditorCanvas"
+script = ExtResource("page")
+
+[node name="Column" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="Column"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Column/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"EditorHeading"
+text = "일러스트"
+
+[node name="Register" type="Button" parent="Column/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "파일 등록…"
+
+[node name="Error" type="Label" parent="Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"EditorError"
+text = "이미지 파일을 읽을 수 없습니다."
+
+[node name="Browser" parent="Column" instance=ExtResource("browser")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="FilePicker" type="FileDialog" parent="."]
+unique_name_in_owner = true
+theme = ExtResource("editor_theme")
+title = "EDITOR_FILE_REGISTER_ILLUSTRATION"
+size = Vector2i(940, 580)
+transient = true
+exclusive = true
+ok_button_text = "EDITOR_FILE_REGISTER"
+cancel_button_text = "EDITOR_FILE_CANCEL"
+mode_overrides_title = false
+file_mode = 0
+access = 2
+filters = PackedStringArray("*.png,*.jpg,*.jpeg,*.webp;EDITOR_FILE_IMAGES")
+script = ExtResource("file_dialog")
+
+[node name="DialogBounds" parent="FilePicker" instance=ExtResource("bounds")]

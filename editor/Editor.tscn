@@ -10,6 +10,9 @@
 
 [ext_resource type="PackedScene" path="res://editor/common/EditorMenuBar.tscn" id="menu_bar"]
 
+[ext_resource type="PackedScene" path="res://editor/common/EditorDialogBounds.tscn" id="dialog_bounds"]
+[ext_resource type="Script" path="res://editor/common/EditorFileDialog.gd" id="file_dialog"]
+
 [node name="Editor" type="VBoxContainer"]
 theme = ExtResource("editor_theme")
 anchors_preset = 15
@@ -17,14 +20,51 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 0
+theme_override_constants/separation = 4
 script = ExtResource("5_editor")
 initialContent = ExtResource("3_content")
 
 [node name="MenuBar" parent="." instance=ExtResource("menu_bar")]
 layout_mode = 2
 
+[node name="Start" type="CenterContainer" parent="."]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Actions" type="VBoxContainer" parent="Start"]
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="CreateScenario" type="Button" parent="Start/Actions"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+theme_type_variation = &"EditorPrimaryButton"
+text = "새 시나리오…"
+
+[node name="OpenScenario" type="Button" parent="Start/Actions"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+text = "시나리오 열기…"
+
+[node name="Recent" type="VBoxContainer" parent="Start/Actions"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Start/Actions/Recent"]
+layout_mode = 2
+theme_type_variation = &"EditorHeading"
+text = "최근 시나리오"
+
+[node name="List" type="ItemList" parent="Start/Actions/Recent"]
+custom_minimum_size = Vector2(440, 0)
+layout_mode = 2
+auto_height = true
+allow_reselect = true
+
 [node name="Home" parent="." instance=ExtResource("7_home")]
+visible = false
 layout_mode = 2
 size_flags_vertical = 3
 
@@ -70,7 +110,7 @@ theme_override_font_sizes/font_size = 21
 visible = false
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 0
+theme_override_constants/separation = 4
 
 [node name="Sidebar" type="PanelContainer" parent="Workspace"]
 visible = false
@@ -134,6 +174,8 @@ theme = ExtResource("editor_theme")
 cancel_button_text = "취소"
 dialog_hide_on_ok = false
 
+[node name="DialogBounds" parent="Form" instance=ExtResource("dialog_bounds")]
+
 [node name="Fields" type="VBoxContainer" parent="Form"]
 custom_minimum_size = Vector2(490, 0)
 theme_override_constants/separation = 16
@@ -154,6 +196,9 @@ theme = ExtResource("editor_theme")
 file_mode = 2
 access = 2
 size = Vector2i(940, 640)
+script = ExtResource("file_dialog")
+
+[node name="DialogBounds" parent="Folder" instance=ExtResource("dialog_bounds")]
 
 [node name="Unsaved" type="ConfirmationDialog" parent="."]
 theme = ExtResource("editor_theme")
@@ -162,11 +207,15 @@ dialog_text = "현재 콘텐츠의 변경사항을 저장하시겠습니까?"
 ok_button_text = "저장"
 cancel_button_text = "취소"
 
+[node name="DialogBounds" parent="Unsaved" instance=ExtResource("dialog_bounds")]
+
 [node name="Remove" type="ConfirmationDialog" parent="."]
 theme = ExtResource("editor_theme")
 title = "목록에서 제거"
 ok_button_text = "목록에서 제거"
 cancel_button_text = "취소"
+
+[node name="DialogBounds" parent="Remove" instance=ExtResource("dialog_bounds")]
 
 [node name="Overwrite" type="ConfirmationDialog" parent="."]
 theme = ExtResource("editor_theme")
@@ -174,7 +223,11 @@ title = "덮어쓰기 확인"
 ok_button_text = "덮어쓰기"
 cancel_button_text = "취소"
 
+[node name="DialogBounds" parent="Overwrite" instance=ExtResource("dialog_bounds")]
+
 [node name="Message" type="AcceptDialog" parent="."]
 theme = ExtResource("editor_theme")
 title = "TOD 에디터"
 ok_button_text = "확인"
+
+[node name="DialogBounds" parent="Message" instance=ExtResource("dialog_bounds")]

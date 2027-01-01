@@ -4,6 +4,8 @@ enum Action { NEW, OPEN, SAVE, SAVE_AS, QUIT, CREATE_PROJECT, OPEN_PROJECT, SETT
 
 const ScenarioFile = preload("res://editor/ScenarioFile.gd")
 const DefenseEditor = preload("res://editor/defense/DefenseEditor.gd")
+const DatabaseEditor = preload("res://editor/database/DatabaseEditor.gd")
+const RECENT_SCENARIO_LIMIT: int = 10
 
 @onready var _column: VBoxContainer = $Workspace/Sidebar/Column
 @onready var _form: ConfirmationDialog = $Form
@@ -27,6 +29,9 @@ var _importFolder: String
 @onready var _message: AcceptDialog = $Message
 @onready var _sidebar: Container = $Workspace/Sidebar
 @onready var _list: ItemList = $Workspace/Sidebar/Column/List
+@onready var _databaseEditor: DatabaseEditor = get_node("Home/DatabaseWindow/%DatabaseEditor")
+@onready var _recentSection: VBoxContainer = $Start/Actions/Recent
+@onready var _recentList: ItemList = $Start/Actions/Recent/List
 
 var _content: Control
 var _activeScene: PackedScene
@@ -37,11 +42,15 @@ var _removeRow: int = -1
 var _currentFolder: String = ""
 var _dirty: bool = false
 var _pending: Callable
+var _saveDatabaseOnConfirm: bool
 var _overwriteFolder: String = ""
 var _previousAutoQuit: bool
+var _recentScenarios: Array[Dictionary] = []
 
 
 func _ready() -> void:
+	resized.connect(queue_redraw)
+	theme_changed.connect(queue_redraw)
 	_menuBar.fileMenu.id_pressed.connect(_RequestFromMenu)
 	_menuBar.fileMenu.about_to_popup.connect(_BuildFileMenu)
 	_menuBar.editMenu.id_pressed.connect(_RequestFromMenu)
@@ -49,11 +58,16 @@ func _ready() -> void:
 	_menuBar.settingsMenu.add_separator()
 	_menuBar.settingsMenu.add_item("시나리오 설정…", Action.SETTINGS)
 	_menuBar.settingsMenu.id_pressed.connect(_OnSettingsItem)
+	$Start/Actions/CreateScenario.pressed.connect(_Request.bind(Action.CREATE_PROJECT))
+	$Start/Actions/OpenScenario.pressed.connect(_Request.bind(Action.OPEN_PROJECT))
+	_recentList.item_clicked.connect(_RecentScenarioClicked)
+	_recentList.item_activated.connect(_OpenRecentScenario.call_deferred)
+	_LoadRecentScenarios()
 	_Activate(initialContent, "")
 	$Home.DefenseRequested.connect(OpenWorkspace)
 	$Header/Row/Home.pressed.connect(_ShowHome)
 	if _content is DefenseEditor:
-		_ShowHome()
+		_ShowStart()
 	else:
 		OpenWorkspace()
 	_form.confirmed.connect(_ApplyForm)
@@ -64,18 +78,23 @@ func _ready() -> void:
 	$Workspace/Sidebar/Column/Open.pressed.connect(_Request.bind(Action.OPEN))
 	_play.pressed.connect(_Play)
 	_folder.current_dir = OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
-	_folder.cancel_button_text = "취소"
+	_folder.cancel_button_text = "EDITOR_FILE_CANCEL"
 	_folder.dir_selected.connect(_OnFolderSelected)
 	_folder.canceled.connect(_Cancel)
 	_unsaved.add_button("저장 안 함", true, "discard")
 	_unsaved.custom_action.connect(_Discard)
-	_unsaved.confirmed.connect(_Save)
+	_unsaved.confirmed.connect(_SaveConfirmed)
 	_unsaved.canceled.connect(_Cancel)
 	_overwrite.confirmed.connect(_ConfirmOverwrite)
 	_overwrite.canceled.connect(_Cancel)
 	_previousAutoQuit = get_tree().auto_accept_quit
 	get_tree().auto_accept_quit = false
 	get_window().close_requested.connect(_Request.bind(Action.QUIT))
+
+
+func _draw() -> void:
+	var canvas: StyleBox = get_theme_stylebox("panel", "EditorCanvas")
+	draw_rect(Rect2(Vector2.ZERO, size), canvas.get("bg_color"))
 
 
 func _exit_tree() -> void:
@@ -89,11 +108,24 @@ func GetActiveContent() -> Control:
 func OpenWorkspace() -> void:
 	if _DialogVisible() or _content.IsPlaying():
 		return
+	var leavingStart: bool = $Start.visible
+	$Start.hide()
 	$Home.ClosePreview()
 	$Header.show()
 	$Workspace.show()
 	$Workspace.process_mode = Node.PROCESS_MODE_INHERIT
 	set_process_shortcut_input(true)
+	if leavingStart:
+		_BuildMenu()
+
+
+func _ShowStart() -> void:
+	$Home.ClosePreview()
+	$Header.hide()
+	$Workspace.hide()
+	$Workspace.process_mode = Node.PROCESS_MODE_DISABLED
+	$Start.show()
+	_BuildMenu()
 
 
 func _ShowHome() -> void:
@@ -230,10 +262,11 @@ func _BuildFileMenu() -> void:
 		menu.add_item("새로 만들기", Action.NEW, KEY_MASK_CTRL | KEY_N)
 		_content.AddCreateActions(menu)
 		menu.add_item("열기", Action.OPEN, KEY_MASK_CTRL | KEY_O)
-		menu.add_separator()
-		menu.add_item("저장", Action.SAVE, KEY_MASK_CTRL | KEY_S)
-		menu.add_item("다른 이름으로 저장", Action.SAVE_AS, KEY_MASK_CTRL | KEY_MASK_SHIFT | KEY_S)
-		_content.AddFileActions(menu)
+		if not $Start.visible:
+			menu.add_separator()
+			menu.add_item("저장", Action.SAVE, KEY_MASK_CTRL | KEY_S)
+			menu.add_item("다른 이름으로 저장", Action.SAVE_AS, KEY_MASK_CTRL | KEY_MASK_SHIFT | KEY_S)
+			_content.AddFileActions(menu)
 	menu.add_separator()
 	menu.add_item("종료", Action.QUIT)
 
@@ -244,6 +277,7 @@ func _BuildEditMenu() -> void:
 	menu.clear()
 	menu.add_check_item("콘텐츠 목록", Action.TOGGLE_CONTENTS)
 	menu.set_item_checked(0, $Workspace.visible and _sidebar.visible)
+	menu.set_item_disabled(0, $Start.visible)
 	menu.add_separator()
 	menu.add_item("맵 이름 변경…", Action.RENAME)
 	menu.set_item_disabled(menu.get_item_index(Action.RENAME), not hasMap)
@@ -252,7 +286,7 @@ func _BuildEditMenu() -> void:
 
 
 func _RequestFromMenu(action: int) -> void:
-	if action not in [Action.QUIT, Action.TOGGLE_CONTENTS] and not $Workspace.visible:
+	if action not in [Action.QUIT, Action.TOGGLE_CONTENTS, Action.CREATE_PROJECT, Action.OPEN_PROJECT] and not $Workspace.visible:
 		OpenWorkspace()
 	_Request(action)
 
@@ -260,6 +294,7 @@ func _RequestFromMenu(action: int) -> void:
 func _OnSettingsItem(id: int) -> void:
 	if id == Action.SETTINGS and _project != null:
 		_Request(id)
+
 
 func _DialogVisible() -> bool:
 	return $Remove.visible or _form.visible or _content.IsBusy() or _folder.visible or _unsaved.visible or _overwrite.visible or _message.visible
@@ -286,11 +321,11 @@ func _Request(action: int) -> void:
 		Action.TOGGLE_CONTENTS:
 			_ToggleList()
 		Action.CREATE_PROJECT, Action.OPEN_PROJECT:
-			_ConfirmChange(_PickProject.bind(action))
+			_ConfirmChange(_PickProject.bind(action), false, true)
 		Action.SETTINGS:
 			_ShowForm(Action.SETTINGS, _project.data.name)
 		Action.CLOSE_PROJECT:
-			_ConfirmChange(_CloseProject)
+			_ConfirmChange(_CloseProject, false, true)
 		Action.RENAME:
 			_ShowForm(Action.RENAME, _project.data.contents[_activeRow].name)
 		Action.REMOVE:
@@ -312,7 +347,7 @@ func _Request(action: int) -> void:
 			else:
 				_ConfirmChange(_ChooseFolder.bind(false))
 		Action.QUIT:
-			_ConfirmChange(get_tree().quit)
+			_ConfirmChange(get_tree().quit, false, true)
 		_:
 			if _content.ReplacesContent(action):
 				_ConfirmChange(_content.RunAction.bind(action))
@@ -325,9 +360,13 @@ func _CreateNew() -> void:
 	_SetCurrentFolder("")
 
 
-func _ConfirmChange(next: Callable, switchingMap: bool = false) -> void:
+func _ConfirmChange(next: Callable, switchingMap: bool = false, leavingScenario: bool = false) -> void:
 	_pending = next
-	if _MapDirty() or (not switchingMap and _project != null and _project.HasChanges()):
+	_saveDatabaseOnConfirm = leavingScenario
+	if leavingScenario:
+		_databaseEditor.FinishEditing()
+	var databaseDirty: bool = leavingScenario and _databaseEditor.HasChanges()
+	if databaseDirty or _MapDirty() or (not switchingMap and _project != null and _project.HasChanges()):
 		_unsaved.dialog_text = "현재 맵의 변경사항을 저장하시겠습니까?" if switchingMap else "미저장 변경사항을 저장하시겠습니까?"
 		_unsaved.popup_centered(Vector2i(540, 180))
 	else:
@@ -336,6 +375,7 @@ func _ConfirmChange(next: Callable, switchingMap: bool = false) -> void:
 
 func _Cancel() -> void:
 	_pending = Callable()
+	_saveDatabaseOnConfirm = false
 	_overwriteFolder = ""
 
 
@@ -357,7 +397,7 @@ func _ChooseFolder(saving: bool) -> void:
 	if not _currentFolder.is_empty():
 		_folder.current_dir = _currentFolder.get_base_dir()
 	_folder.popup_centered()
-	_folder.get_ok_button().text = "이 폴더에 저장" if saving else "이 폴더 열기"
+	_folder.ok_button_text = "EDITOR_FILE_SAVE_IN_THIS_FOLDER" if saving else "EDITOR_FILE_OPEN_THIS_FOLDER"
 
 
 func _OnFolderSelected(path: String) -> void:
@@ -392,9 +432,13 @@ func _Load(folder: String) -> void:
 	_SetCurrentFolder(folder)
 
 
-func _Save() -> void:
+func _SaveConfirmed() -> void:
+	_Save(_saveDatabaseOnConfirm)
+
+
+func _Save(saveDatabase: bool = true) -> void:
 	if _project != null:
-		_SaveProject()
+		_SaveProject(saveDatabase)
 	elif _currentFolder.is_empty():
 		_ChooseFolder(true)
 	else:
@@ -472,9 +516,76 @@ func _MapDirty() -> bool:
 func _PickProject(action: Action) -> void:
 	_folderAction = action
 	var create: bool = action == Action.CREATE_PROJECT
-	_folder.title = "새 시나리오를 만들 상위 폴더 선택" if create else "scenario.json이 있는 폴더 열기"
+	if create:
+		_folder.current_dir = _DefaultScenarioParentFolder()
+	_folder.title = "EDITOR_FILE_NEW_SCENARIO_FOLDER" if create else "EDITOR_FILE_OPEN_SCENARIO_FOLDER"
 	_folder.popup_centered()
-	_folder.get_ok_button().text = "상위 폴더 선택" if create else "시나리오 열기"
+	_folder.ok_button_text = "EDITOR_FILE_SELECT_PARENT" if create else "EDITOR_FILE_OPEN_SCENARIO"
+
+
+func _DefaultScenarioParentFolder() -> String:
+	if OS.has_feature("editor"):
+		return ProjectSettings.globalize_path("res://")
+	return OS.get_executable_path().get_base_dir()
+
+
+func _LoadRecentScenarios() -> void:
+	var settings: ConfigFile = ConfigFile.new()
+	if settings.load(EditorTheme.SETTINGS_PATH) != OK:
+		return
+	var records: Variant = settings.get_value("scenarios", "recent", [])
+	if not records is Array:
+		return
+	for record: Variant in records:
+		if record is Dictionary and ScenarioFile.ValidName(record.get("name")) \
+				and record.get("folder") is String and record.folder.is_absolute_path():
+			_recentScenarios.append({ "name": record.name, "folder": record.folder })
+			if _recentScenarios.size() == RECENT_SCENARIO_LIMIT:
+				break
+	_RefreshRecentScenarios()
+
+
+func _RememberScenario(project: ScenarioFile) -> void:
+	var folder: String = project.folder.replace("\\", "/").simplify_path()
+	for index: int in _recentScenarios.size():
+		var existing: String = _recentScenarios[index].folder
+		var sameFolder: bool = existing.nocasecmp_to(folder) == 0 if OS.get_name() == "Windows" else existing == folder
+		if sameFolder:
+			_recentScenarios.remove_at(index)
+			break
+	_recentScenarios.push_front({ "name": project.data.name, "folder": folder })
+	if _recentScenarios.size() > RECENT_SCENARIO_LIMIT:
+		_recentScenarios.pop_back()
+	_RefreshRecentScenarios()
+
+	var settings: ConfigFile = ConfigFile.new()
+	settings.load(EditorTheme.SETTINGS_PATH)
+	settings.set_value("scenarios", "recent", _recentScenarios)
+	var result: Error = settings.save(EditorTheme.SETTINGS_PATH)
+	if result != OK:
+		push_warning("최근 시나리오 목록 저장 실패: %s" % error_string(result))
+
+
+func _RefreshRecentScenarios() -> void:
+	_recentList.clear()
+	for record: Dictionary in _recentScenarios:
+		var row: int = _recentList.add_item(record.name)
+		_recentList.set_item_metadata(row, record.folder)
+		_recentList.set_item_tooltip(row, record.folder)
+	_recentSection.visible = _recentList.item_count > 0
+
+
+func _RecentScenarioClicked(index: int, _position: Vector2, button: int) -> void:
+	if button == MOUSE_BUTTON_LEFT:
+		_OpenRecentScenario.call_deferred(index)
+
+
+func _OpenRecentScenario(index: int) -> void:
+	if not $Start.visible or _DialogVisible() or index < 0 or index >= _recentList.item_count:
+		return
+	var folder: String = _recentList.get_item_metadata(index)
+	_content.FinishEditing()
+	_ConfirmChange(_OpenProject.bind(folder), false, true)
 
 
 func _ShowForm(action: Action, value: String) -> void:
@@ -519,7 +630,7 @@ func _ApplyForm() -> void:
 		if not next.Create(_parentFolder, title, _tycoon.button_pressed):
 			$Form/Fields/Hint.text = next.errorMessage
 			return
-		_project = next
+		_SetProject(next)
 		_ShowProject(-1)
 	elif _formAction == Action.RENAME:
 		_project.data.contents[_activeRow].name = title
@@ -540,15 +651,26 @@ func _ApplyForm() -> void:
 		_project.data.includeTycoon = _tycoon.button_pressed
 		_UpdateStatus()
 	_form.hide()
+	if _formAction == Action.CREATE_PROJECT and not $Workspace.visible:
+		OpenWorkspace()
 
 
 func _OpenProject(folder: String) -> void:
 	var next := ScenarioFile.new()
 	if not next.Open(folder):
-		_ShowMessage(next.errorMessage)
+		_ShowMessage("%s\n%s" % [next.errorMessage, folder])
 		return
-	_project = next
+	_SetProject(next)
+	if not $Workspace.visible:
+		OpenWorkspace()
 	_OpenAvailable(0)
+
+
+func _SetProject(project: ScenarioFile) -> void:
+	_project = project
+	_databaseEditor.SetScenarioFolder(project.folder if project != null else "")
+	if project != null:
+		_RememberScenario(project)
 
 
 func _ShowProject(index: int) -> void:
@@ -582,19 +704,20 @@ func _ShowProject(index: int) -> void:
 
 
 func _CloseProject() -> void:
-	_project = null
+	_SetProject(null)
 	_column.get_node("Title").text = "콘텐츠"
 	_column.get_node("Title").tooltip_text = ""
 	_column.get_node("Type").text = "이번에 연 항목"
 	_ShowProject(-1)
 	_CreateNew()
+	_ShowStart()
 
 
 func _PickImport() -> void:
 	_folderAction = Action.IMPORT_MAP
-	_folder.title = "가져올 단독 맵 폴더 선택"
+	_folder.title = "EDITOR_FILE_IMPORT_MAP_FOLDER"
 	_folder.popup_centered()
-	_folder.get_ok_button().text = "이 맵 복사"
+	_folder.ok_button_text = "EDITOR_FILE_COPY_MAP"
 
 
 func _ReadMap(index: int) -> String:
@@ -653,7 +776,7 @@ func _RemoveMap() -> void:
 		_ShowProject(_activeRow - 1 if removed < _activeRow else _activeRow)
 
 
-func _SaveProject() -> void:
+func _SaveProject(saveDatabase: bool) -> void:
 	var writingMap: bool = _MapDirty()
 	if writingMap:
 		var error: String = ""
@@ -671,5 +794,12 @@ func _SaveProject() -> void:
 		_UpdateStatus()
 		_ShowMessage(("맵은 저장했습니다.\n" if writingMap else "") + _project.errorMessage)
 		return
+	if saveDatabase:
+		var error: String = _databaseEditor.SaveChanges()
+		if not error.is_empty():
+			_Cancel()
+			_UpdateStatus()
+			_ShowMessage("데이터베이스 저장에 실패했습니다.\n" + error)
+			return
 	_UpdateStatus()
 	_Continue()
