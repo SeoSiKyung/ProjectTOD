@@ -10,32 +10,39 @@
 
 [ext_resource type="Theme" path="res://editor/theme/EditorTheme.tres" id="editor_theme"]
 
+[ext_resource type="PackedScene" path="res://editor/common/EditorDialogBounds.tscn" id="dialog_bounds"]
+
 [node name="DefenseMapEditor" type="VBoxContainer"]
 theme = ExtResource("editor_theme")
-theme_override_constants/separation = 0
+theme_override_constants/separation = 4
 script = ExtResource("1_editor")
 
 [node name="Workspace" type="HBoxContainer" parent="."]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 0
+theme_override_constants/separation = 4
 
 [node name="Canvas" type="VBoxContainer" parent="Workspace"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 0
+theme_override_constants/separation = 4
 
-[node name="MapView" type="ColorRect" parent="Workspace/Canvas"]
+[node name="MapFrame" type="PanelContainer" parent="Workspace/Canvas"]
 layout_mode = 2
 size_flags_vertical = 3
+theme_type_variation = &"EditorFrame"
+
+[node name="MapView" type="ColorRect" parent="Workspace/Canvas/MapFrame"]
+unique_name_in_owner = true
+layout_mode = 2
 tooltip_text = "오른쪽 또는 가운데 버튼 드래그로 이동 · 휠로 확대/축소"
 clip_contents = true
 
-[node name="WorldMap" type="Sprite2D" parent="Workspace/Canvas/MapView"]
+[node name="WorldMap" type="Sprite2D" parent="Workspace/Canvas/MapFrame/MapView"]
 texture = ExtResource("2_map")
 centered = false
 
-[node name="Overlay" type="Control" parent="Workspace/Canvas/MapView"]
+[node name="Overlay" type="Control" parent="Workspace/Canvas/MapFrame/MapView"]
 visible = false
 texture_filter = 1
 layout_mode = 1
@@ -44,7 +51,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Markers" type="Control" parent="Workspace/Canvas/MapView"]
+[node name="Markers" type="Control" parent="Workspace/Canvas/MapFrame/MapView"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -59,6 +66,8 @@ theme = ExtResource("editor_theme")
 title = "스폰 위치 삭제"
 ok_button_text = "함께 삭제"
 cancel_button_text = "취소"
+
+[node name="DialogBounds" parent="DeletePoint" instance=ExtResource("dialog_bounds")]
 
 [node name="NavigationView" parent="Workspace" instance=ExtResource("7_view")]
 visible = false

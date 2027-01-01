@@ -35,7 +35,7 @@ shader = SubResource("Terrain")
 
 [node name="EditorHome" type="VBoxContainer"]
 theme = ExtResource("editor_theme")
-theme_override_constants/separation = 0
+theme_override_constants/separation = 4
 script = ExtResource("1_home")
 
 [node name="Toolbar" type="PanelContainer" parent="."]
@@ -59,7 +59,7 @@ text = "데이터베이스"
 
 [node name="Body" type="HBoxContainer" parent="."]
 size_flags_vertical = 3
-theme_override_constants/separation = 0
+theme_override_constants/separation = 4
 
 [node name="Sidebar" type="PanelContainer" parent="Body"]
 custom_minimum_size = Vector2(392, 0)
@@ -171,14 +171,17 @@ unique_name_in_owner = true
 theme_override_font_sizes/font_size = 24
 text_overrun_behavior = 3
 
-[node name="Map" type="TextureRect" parent="Body/Canvas/Preview"]
+[node name="MapFrame" type="PanelContainer" parent="Body/Canvas/Preview"]
+theme_type_variation = &"EditorFrame"
+size_flags_vertical = 3
+
+[node name="Map" type="TextureRect" parent="Body/Canvas/Preview/MapFrame"]
 unique_name_in_owner = true
 material = SubResource("Mask")
-size_flags_vertical = 3
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Markers" type="Control" parent="Body/Canvas/Preview/Map"]
+[node name="Markers" type="Control" parent="Body/Canvas/Preview/MapFrame/Map"]
 unique_name_in_owner = true
 anchors_preset = 15
 anchor_right = 1.0

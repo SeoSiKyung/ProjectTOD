@@ -11,10 +11,10 @@ const MARKER_RADIUS: float = 18.0
 const ZOOM_STEP: float = 1.25
 const MAX_ZOOM: float = 4.0
 
-@onready var _view: ColorRect = $Workspace/Canvas/MapView
+@onready var _view: ColorRect = %MapView
 @onready var navigationView: NavigationView = $Workspace/NavigationView
-@onready var _map: Sprite2D = $Workspace/Canvas/MapView/WorldMap
-@onready var _markers: Control = $Workspace/Canvas/MapView/Markers
+@onready var _map: Sprite2D = %MapView/WorldMap
+@onready var _markers: Control = %MapView/Markers
 @onready var _waves: WavePanel = $Workspace/Canvas/Waves
 @onready var _deletePoint: ConfirmationDialog = $DeletePoint
 @onready var _list: ItemList = $Workspace/Inspector/Column/List
@@ -205,7 +205,7 @@ func _UpdateView() -> void:
 	_center = _center.clamp(Vector2.ZERO, _mapSize)
 	_map.scale = Vector2.ONE * _zoom
 	_map.position = _view.size * 0.5 - _center * _zoom
-	$Workspace/Canvas/MapView/Overlay.queue_redraw()
+	%MapView/Overlay.queue_redraw()
 	_zoomLabel.text = "%d%%" % roundi(_zoom * 100.0)
 	_UpdatePointer(_view.get_local_mouse_position())
 	_markers.queue_redraw()

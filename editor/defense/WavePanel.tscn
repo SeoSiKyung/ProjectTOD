@@ -4,6 +4,8 @@
 
 [ext_resource type="Theme" path="res://editor/theme/EditorTheme.tres" id="editor_theme"]
 
+[ext_resource type="PackedScene" path="res://editor/common/EditorDialogBounds.tscn" id="dialog_bounds"]
+
 [node name="Waves" type="VBoxContainer"]
 theme = ExtResource("editor_theme")
 script = ExtResource("1_wave")
@@ -77,6 +79,8 @@ theme = ExtResource("editor_theme")
 dialog_hide_on_ok = false
 ok_button_text = "적용"
 cancel_button_text = "취소"
+
+[node name="DialogBounds" parent="Dialog" instance=ExtResource("dialog_bounds")]
 
 [node name="Form" type="VBoxContainer" parent="Dialog"]
 theme_override_constants/separation = 14

@@ -12,10 +12,10 @@ config_version=5
 
 config/name="TOD"
 run/main_scene="uid://bhlssaa4wvtsw"
-run/main_scene.tod_editor="res://editor/Editor.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 run/max_fps=60
 config/icon="res://icon.svg"
+run/main_scene.tod_editor="res://editor/Editor.tscn"
 
 [autoload]
 
