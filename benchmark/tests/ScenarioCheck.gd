@@ -109,7 +109,7 @@ func _Maps(path: String) -> bool:
 	var second: String = _ui._currentFolder
 	for file: String in originals:
 		_Check(originals[file] == FileAccess.get_sha256(second.path_join(file)), "복사 " + file)
-	_Press(_ui._column.get_node("Rename"))
+	_ui._menuBar.editMenu.id_pressed.emit(_ui.Action.RENAME)
 	await _Frames()
 	_EnterName("북부 성벽")
 	_Check(_ui._form.get_ok_button().disabled, "이름 중복")
@@ -208,7 +208,7 @@ func _Maps(path: String) -> bool:
 	_Check(_ui._form.visible and _ui._list.item_count == 2 and _ui._currentFolder == second, "가져오기 실패")
 	_ui._form.hide()
 	await _Frames()
-	_Press(_ui._column.get_node("Remove"))
+	_ui._menuBar.editMenu.id_pressed.emit(_ui.Action.REMOVE)
 	await _Frames()
 	_Check(_ui.get_node("Remove").visible, "제거 확인")
 	_ui.get_node("Remove").get_ok_button().pressed.emit()

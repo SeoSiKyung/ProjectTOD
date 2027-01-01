@@ -85,8 +85,10 @@ Tycoon, Offense, Defense 세 콘텐츠로 구성되어 있으며,
 
 ### UI 구현
 
+에디터 코드와 씬은 [에디터 UI 규칙](ui/README.md#에디터-ui)을 따른다. 에디터 전용 다크·라이트 Theme를 적용하고, 게임의 양피지 컴포넌트는 에디터 씬에 배치하지 않는다.
+
 - UI를 추가하거나 수정하기 전에 [UI 규칙](ui/README.md), [공통 Theme](ui/theme/ui.tres), 기존 화면과 컴포넌트의 사용 예를 확인한다.
-- 색상, 폰트, 글자 크기, 외곽선, StyleBox 등은 `ui.tres`의 기존 스타일과 Theme Type Variation을 우선 사용한다. 여러 화면에 반복되는 기본 스타일은 공통 Theme에서 관리한다.
+- 게임 UI의 색상, 폰트, 글자 크기, 외곽선, StyleBox 등은 `ui.tres`의 기존 스타일과 Theme Type Variation을 우선 사용한다. 여러 화면에 반복되는 기본 스타일은 공통 Theme에서 관리한다.
 - 반복 사용하거나 재사용할 가능성이 높은 UI는 씬이나 리소스로 분리해 가져다 쓴다. 디펜스 전용은 `ui/defense/` 등 해당 콘텐츠 폴더에, 콘텐츠에 독립적인 공용 UI는 `ui/common/`에 둔다.
 - 화면이나 컴포넌트에만 필요한 스타일은 해당 `.tscn` 또는 `.tres`에 둔다. GDScript에 고정 색상과 스타일을 직접 작성하지 않는다. 실행 중 상태에 따라 표현을 바꿀 때도 Theme나 리소스에 정의된 값을 사용한다.
 

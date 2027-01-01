@@ -17,7 +17,6 @@ var _data: DefenseMapEditor.DefenseMapData
 
 func _ready() -> void:
 	%CreateDefense.pressed.connect(DefenseRequested.emit)
-	# TODO: 유닛 편집 화면이 준비되면 %CreateUnit을 활성화하고 진입 신호를 연결한다.
 	_entry.pressed.connect(DefenseRequested.emit)
 	_entry.icon = get_theme_icon("file", "FileDialog")
 	for button: Button in _folders.get_children():
@@ -25,12 +24,14 @@ func _ready() -> void:
 			button.icon = get_theme_icon("folder", "FileDialog")
 			button.pressed.connect(_SelectFolder.bind(button))
 	_markers.draw.connect(_DrawSpawnPoints)
+	theme_changed.connect(_markers.queue_redraw)
 	_waves.set_column_expand_ratio(2, 2)
 	for column: int in _waves.columns:
 		_waves.set_column_title(column, ["시간", "지점", "유닛", "수량"][column])
 
 
 func ClosePreview() -> void:
+	$DatabaseWindow.hide()
 	# 다른 맵을 여는 동안 이전 지형과 베이크가 홈에 남지 않도록 한다.
 	hide()
 	_map.texture = null
@@ -82,9 +83,9 @@ func _DrawSpawnPoints() -> void:
 	var scaleFactor: float = minf(_map.size.x / textureSize.x, _map.size.y / textureSize.y)
 	var offset: Vector2 = (_map.size - textureSize * scaleFactor) * 0.5
 	var font: Font = get_theme_default_font()
-	var fontSize: int = get_theme_font_size("font_size", "ParchmentSmallLabel")
-	var ink: Color = get_theme_color("font_color", "ParchmentLabel")
-	var fill: Color = %Summary.get_theme_color("font_color")
+	var fontSize: int = get_theme_font_size("font_size", "EditorMuted")
+	var ink: Color = get_theme_color("marker_outline", "EditorMap")
+	var fill: Color = get_theme_color("marker", "EditorMap")
 	for point in _data.spawnPoints:
 		var center: Vector2 = offset + point.position * scaleFactor
 		var key: String = str(point.key)

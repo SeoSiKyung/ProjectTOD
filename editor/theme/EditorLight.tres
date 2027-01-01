@@ -1,0 +1,394 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="SystemFont" path="res://editor/theme/EditorFont.tres" id="1_font"]
+
+[sub_resource type="StyleBoxFlat" id="Canvas"]
+content_margin_left = 24.0
+content_margin_top = 20.0
+content_margin_right = 24.0
+content_margin_bottom = 20.0
+bg_color = Color(0.960784, 0.968627, 0.980392, 1)
+
+[sub_resource type="StyleBoxFlat" id="Panel"]
+content_margin_left = 16.0
+content_margin_top = 16.0
+content_margin_right = 16.0
+content_margin_bottom = 16.0
+bg_color = Color(1, 1, 1, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.796078, 0.835294, 0.87451, 1)
+
+[sub_resource type="StyleBoxFlat" id="Toolbar"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+bg_color = Color(0.933333, 0.94902, 0.964706, 1)
+border_width_bottom = 1
+border_color = Color(0.796078, 0.835294, 0.87451, 1)
+
+[sub_resource type="StyleBoxFlat" id="Button"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.941176, 0.956863, 0.972549, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.796078, 0.835294, 0.87451, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="Hover"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.882353, 0.917647, 0.952941, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="Selected"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.827451, 0.909804, 0.984314, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="Primary"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.145098, 0.380392, 0.603922, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="PrimaryHover"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.105882, 0.313725, 0.509804, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxEmpty" id="Nav"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxFlat" id="Field"]
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+bg_color = Color(1, 1, 1, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.796078, 0.835294, 0.87451, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="Focus"]
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.109804, 0.392157, 0.615686, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+draw_center = false
+
+[sub_resource type="StyleBoxFlat" id="Dialog"]
+content_margin_left = 20.0
+content_margin_top = 16.0
+content_margin_right = 20.0
+content_margin_bottom = 16.0
+bg_color = Color(1, 1, 1, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.796078, 0.835294, 0.87451, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="Popup"]
+content_margin_left = 8.0
+content_margin_top = 6.0
+content_margin_right = 8.0
+content_margin_bottom = 6.0
+bg_color = Color(1, 1, 1, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.796078, 0.835294, 0.87451, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="Frame"]
+bg_color = Color(0.933333, 0.94902, 0.964706, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.796078, 0.835294, 0.87451, 1)
+expand_margin_left = 1.0
+expand_margin_top = 34.0
+expand_margin_right = 1.0
+expand_margin_bottom = 1.0
+
+[sub_resource type="StyleBoxFlat" id="Track"]
+content_margin_left = 5.0
+content_margin_top = 5.0
+content_margin_right = 5.0
+content_margin_bottom = 5.0
+bg_color = Color(0.901961, 0.921569, 0.945098, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="Thumb"]
+content_margin_left = 5.0
+content_margin_top = 5.0
+content_margin_right = 5.0
+content_margin_bottom = 5.0
+bg_color = Color(0.588235, 0.662745, 0.729412, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="Scrim"]
+bg_color = Color(0.04, 0.06, 0.09, 0.75)
+
+[sub_resource type="StyleBoxLine" id="Divider"]
+color = Color(0.796078, 0.835294, 0.87451, 1)
+
+[sub_resource type="StyleBoxFlat" id="MenuStrip"]
+content_margin_left = 4.0
+content_margin_top = 2.0
+content_margin_right = 4.0
+content_margin_bottom = 2.0
+bg_color = Color(0.933333, 0.94902, 0.964706, 1)
+border_width_bottom = 1
+border_color = Color(0.796078, 0.835294, 0.87451, 1)
+
+[sub_resource type="StyleBoxFlat" id="PopupFrame"]
+content_margin_left = 1.0
+content_margin_top = 1.0
+content_margin_right = 1.0
+content_margin_bottom = 1.0
+bg_color = Color(1, 1, 1, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.796078, 0.835294, 0.87451, 1)
+
+[sub_resource type="StyleBoxEmpty" id="IconButton"]
+
+[resource]
+default_font = ExtResource("1_font")
+default_font_size = 18
+Button/colors/font_color = Color(0.12549, 0.176471, 0.223529, 1)
+Button/colors/font_hover_color = Color(0.12549, 0.176471, 0.223529, 1)
+Button/colors/font_pressed_color = Color(0.12549, 0.176471, 0.223529, 1)
+Button/colors/font_hover_pressed_color = Color(0.12549, 0.176471, 0.223529, 1)
+Button/colors/font_focus_color = Color(0.12549, 0.176471, 0.223529, 1)
+Button/colors/font_disabled_color = Color(0.372549, 0.447059, 0.517647, 1)
+Button/styles/normal = SubResource("Button")
+Button/styles/hover = SubResource("Hover")
+Button/styles/pressed = SubResource("Selected")
+Button/styles/hover_pressed = SubResource("Selected")
+Button/styles/disabled = SubResource("Nav")
+Button/styles/focus = SubResource("Focus")
+OptionButton/colors/font_color = Color(0.12549, 0.176471, 0.223529, 1)
+OptionButton/colors/font_hover_color = Color(0.12549, 0.176471, 0.223529, 1)
+OptionButton/colors/font_pressed_color = Color(0.12549, 0.176471, 0.223529, 1)
+OptionButton/colors/font_hover_pressed_color = Color(0.12549, 0.176471, 0.223529, 1)
+OptionButton/colors/font_focus_color = Color(0.12549, 0.176471, 0.223529, 1)
+OptionButton/colors/font_disabled_color = Color(0.372549, 0.447059, 0.517647, 1)
+OptionButton/styles/normal = SubResource("Button")
+OptionButton/styles/hover = SubResource("Hover")
+OptionButton/styles/pressed = SubResource("Selected")
+OptionButton/styles/hover_pressed = SubResource("Selected")
+OptionButton/styles/disabled = SubResource("Nav")
+OptionButton/styles/focus = SubResource("Focus")
+CheckBox/colors/font_color = Color(0.12549, 0.176471, 0.223529, 1)
+CheckBox/colors/font_hover_color = Color(0.12549, 0.176471, 0.223529, 1)
+CheckBox/colors/font_pressed_color = Color(0.12549, 0.176471, 0.223529, 1)
+CheckBox/colors/font_hover_pressed_color = Color(0.12549, 0.176471, 0.223529, 1)
+CheckBox/colors/font_focus_color = Color(0.12549, 0.176471, 0.223529, 1)
+CheckBox/colors/font_disabled_color = Color(0.372549, 0.447059, 0.517647, 1)
+CheckBox/styles/normal = SubResource("Nav")
+CheckBox/styles/hover = SubResource("Hover")
+CheckBox/styles/pressed = SubResource("Selected")
+CheckBox/styles/hover_pressed = SubResource("Selected")
+CheckBox/styles/disabled = SubResource("Nav")
+CheckBox/styles/focus = SubResource("Focus")
+OptionButton/colors/icon_normal_color = Color(0.12549, 0.176471, 0.223529, 1)
+Label/colors/font_color = Color(0.12549, 0.176471, 0.223529, 1)
+RichTextLabel/colors/default_color = Color(0.12549, 0.176471, 0.223529, 1)
+LineEdit/colors/font_color = Color(0.12549, 0.176471, 0.223529, 1)
+LineEdit/colors/font_uneditable_color = Color(0.321569, 0.392157, 0.458824, 1)
+LineEdit/colors/font_placeholder_color = Color(0.321569, 0.392157, 0.458824, 1)
+LineEdit/colors/font_selected_color = Color(0.12549, 0.176471, 0.223529, 1)
+LineEdit/colors/caret_color = Color(0.12549, 0.176471, 0.223529, 1)
+LineEdit/colors/selection_color = Color(0.827451, 0.909804, 0.984314, 1)
+LineEdit/styles/normal = SubResource("Field")
+LineEdit/styles/read_only = SubResource("Field")
+LineEdit/styles/focus = SubResource("Focus")
+Tree/colors/font_color = Color(0.12549, 0.176471, 0.223529, 1)
+Tree/colors/font_selected_color = Color(0.12549, 0.176471, 0.223529, 1)
+Tree/colors/font_hovered_color = Color(0.12549, 0.176471, 0.223529, 1)
+Tree/colors/font_disabled_color = Color(0.372549, 0.447059, 0.517647, 1)
+Tree/styles/panel = SubResource("Field")
+Tree/styles/focus = SubResource("Focus")
+Tree/styles/selected = SubResource("Selected")
+Tree/styles/selected_focus = SubResource("Selected")
+Tree/styles/hovered = SubResource("Hover")
+Tree/styles/hovered_selected = SubResource("Selected")
+Tree/styles/hovered_selected_focus = SubResource("Selected")
+ItemList/colors/font_color = Color(0.12549, 0.176471, 0.223529, 1)
+ItemList/colors/font_selected_color = Color(0.12549, 0.176471, 0.223529, 1)
+ItemList/colors/font_hovered_color = Color(0.12549, 0.176471, 0.223529, 1)
+ItemList/colors/font_disabled_color = Color(0.372549, 0.447059, 0.517647, 1)
+ItemList/styles/panel = SubResource("Field")
+ItemList/styles/focus = SubResource("Focus")
+ItemList/styles/selected = SubResource("Selected")
+ItemList/styles/selected_focus = SubResource("Selected")
+ItemList/styles/hovered = SubResource("Hover")
+ItemList/styles/hovered_selected = SubResource("Selected")
+ItemList/styles/hovered_selected_focus = SubResource("Selected")
+Tree/colors/title_button_color = Color(0.12549, 0.176471, 0.223529, 1)
+Tree/styles/title_button_normal = SubResource("Toolbar")
+Tree/styles/title_button_hover = SubResource("Hover")
+Tree/styles/title_button_pressed = SubResource("Selected")
+PopupMenu/colors/font_color = Color(0.12549, 0.176471, 0.223529, 1)
+PopupMenu/colors/font_hover_color = Color(0.12549, 0.176471, 0.223529, 1)
+PopupMenu/colors/font_accelerator_color = Color(0.321569, 0.392157, 0.458824, 1)
+PopupMenu/colors/font_disabled_color = Color(0.372549, 0.447059, 0.517647, 1)
+PopupMenu/colors/font_separator_color = Color(0.321569, 0.392157, 0.458824, 1)
+TooltipPanel/styles/panel = SubResource("Popup")
+TooltipLabel/colors/font_color = Color(0.12549, 0.176471, 0.223529, 1)
+PopupMenu/styles/panel = SubResource("Popup")
+PopupMenu/styles/hover = SubResource("Selected")
+PopupMenu/styles/separator = SubResource("Divider")
+PopupMenu/constants/v_separation = 8
+AcceptDialog/styles/panel = SubResource("Dialog")
+FileDialog/styles/panel = SubResource("Dialog")
+FileDialog/colors/file_icon_color = Color(0.12549, 0.176471, 0.223529, 1)
+FileDialog/colors/folder_icon_color = Color(0.109804, 0.392157, 0.615686, 1)
+FileDialog/colors/files_disabled = Color(0.372549, 0.447059, 0.517647, 1)
+Window/colors/title_color = Color(0.12549, 0.176471, 0.223529, 1)
+Window/constants/title_height = 34
+Window/constants/close_v_offset = 24
+Window/styles/embedded_border = SubResource("Frame")
+Window/styles/embedded_unfocused_border = SubResource("Frame")
+HScrollBar/styles/scroll = SubResource("Track")
+HScrollBar/styles/scroll_focus = SubResource("Track")
+HScrollBar/styles/grabber = SubResource("Thumb")
+HScrollBar/styles/grabber_highlight = SubResource("Thumb")
+HScrollBar/styles/grabber_pressed = SubResource("Thumb")
+VScrollBar/styles/scroll = SubResource("Track")
+VScrollBar/styles/scroll_focus = SubResource("Track")
+VScrollBar/styles/grabber = SubResource("Thumb")
+VScrollBar/styles/grabber_highlight = SubResource("Thumb")
+VScrollBar/styles/grabber_pressed = SubResource("Thumb")
+HSlider/styles/slider = SubResource("Track")
+HSlider/styles/grabber_area = SubResource("Thumb")
+HSlider/styles/grabber_area_highlight = SubResource("Thumb")
+HSeparator/styles/separator = SubResource("Divider")
+PanelContainer/styles/panel = SubResource("Panel")
+MenuBar/colors/font_color = Color(0.12549, 0.176471, 0.223529, 1)
+MenuBar/colors/font_hover_color = Color(0.12549, 0.176471, 0.223529, 1)
+MenuBar/colors/font_pressed_color = Color(0.12549, 0.176471, 0.223529, 1)
+MenuBar/colors/font_focus_color = Color(0.12549, 0.176471, 0.223529, 1)
+MenuBar/styles/normal = SubResource("Nav")
+MenuBar/styles/hover = SubResource("Hover")
+MenuBar/styles/pressed = SubResource("Selected")
+MenuBar/styles/focus = SubResource("Focus")
+EditorPopupFrame/base_type = &"PanelContainer"
+EditorPopupFrame/styles/panel = SubResource("PopupFrame")
+EditorMenuStrip/base_type = &"PanelContainer"
+EditorMenuStrip/styles/panel = SubResource("MenuStrip")
+EditorToolbar/base_type = &"PanelContainer"
+EditorToolbar/styles/panel = SubResource("Toolbar")
+EditorCanvas/base_type = &"PanelContainer"
+EditorCanvas/styles/panel = SubResource("Canvas")
+EditorScrim/base_type = &"Panel"
+EditorScrim/styles/panel = SubResource("Scrim")
+EditorHeading/base_type = &"Label"
+EditorHeading/colors/font_color = Color(0.12549, 0.176471, 0.223529, 1)
+EditorHeading/font_sizes/font_size = 24
+EditorMuted/base_type = &"Label"
+EditorMuted/colors/font_color = Color(0.321569, 0.392157, 0.458824, 1)
+EditorMuted/font_sizes/font_size = 18
+EditorError/base_type = &"Label"
+EditorError/colors/font_color = Color(0.619608, 0.160784, 0.164706, 1)
+EditorError/font_sizes/font_size = 18
+EditorAccent/base_type = &"Label"
+EditorAccent/colors/font_color = Color(0.109804, 0.392157, 0.615686, 1)
+EditorAccent/font_sizes/font_size = 18
+EditorOnScrim/base_type = &"Label"
+EditorOnScrim/colors/font_color = Color(1, 1, 1, 1)
+EditorSettingsMenu/base_type = &"PopupMenu"
+EditorSettingsMenu/constants/item_start_padding = 8
+EditorNavButton/base_type = &"Button"
+EditorNavButton/styles/normal = SubResource("Nav")
+EditorCloseButton/base_type = &"Button"
+EditorCloseButton/colors/font_hover_color = Color(0.109804, 0.392157, 0.615686, 1)
+EditorCloseButton/colors/font_pressed_color = Color(0.109804, 0.392157, 0.615686, 1)
+EditorCloseButton/colors/font_hover_pressed_color = Color(0.109804, 0.392157, 0.615686, 1)
+EditorCloseButton/colors/font_focus_color = Color(0.109804, 0.392157, 0.615686, 1)
+EditorCloseButton/styles/normal = SubResource("IconButton")
+EditorCloseButton/styles/hover = SubResource("IconButton")
+EditorCloseButton/styles/pressed = SubResource("IconButton")
+EditorCloseButton/styles/hover_pressed = SubResource("IconButton")
+EditorCloseButton/styles/focus = SubResource("IconButton")
+EditorCloseButton/styles/disabled = SubResource("IconButton")
+EditorPrimaryButton/base_type = &"Button"
+EditorPrimaryButton/colors/font_color = Color(1, 1, 1, 1)
+EditorPrimaryButton/colors/font_hover_color = Color(1, 1, 1, 1)
+EditorPrimaryButton/colors/font_pressed_color = Color(1, 1, 1, 1)
+EditorPrimaryButton/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+EditorPrimaryButton/colors/font_focus_color = Color(1, 1, 1, 1)
+EditorPrimaryButton/styles/normal = SubResource("Primary")
+EditorPrimaryButton/styles/hover = SubResource("PrimaryHover")
+EditorPrimaryButton/styles/pressed = SubResource("PrimaryHover")
+EditorPrimaryButton/styles/hover_pressed = SubResource("PrimaryHover")
+EditorMap/colors/background = Color(0.960784, 0.968627, 0.980392, 1)
+EditorMap/colors/marker = Color(0.835294, 0.921569, 0.988235, 1)
+EditorMap/colors/marker_outline = Color(0.086275, 0.156863, 0.227451, 1)

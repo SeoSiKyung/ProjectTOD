@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://editor/common/EditorMenuBar.gd" id="1_bar"]
+[ext_resource type="Theme" path="res://editor/theme/EditorTheme.tres" id="2_theme"]
+
+[node name="MenuBar" type="PanelContainer"]
+theme = ExtResource("2_theme")
+theme_type_variation = &"EditorMenuStrip"
+script = ExtResource("1_bar")
+
+[node name="Menus" type="MenuBar" parent="."]
+layout_mode = 2
+prefer_global_menu = false
+switch_on_hover = true
+flat = true
+
+[node name="File" type="PopupMenu" parent="Menus"]
+title = "파일"
+
+[node name="Edit" type="PopupMenu" parent="Menus"]
+title = "편집"
+
+[node name="Settings" type="PopupMenu" parent="Menus"]
+title = "설정"
+theme_type_variation = &"EditorSettingsMenu"
+hide_on_checkable_item_selection = false

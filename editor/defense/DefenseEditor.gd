@@ -23,7 +23,7 @@ const SAVE_TITLE: String = "저장할 맵 폴더 선택 또는 생성"
 @onready var _editor: DefenseMapEditor = $DefenseMapEditor
 @onready var _playtest: DefensePlaytestController = $Playtest
 @onready var _imagePicker: FileDialog = $ImagePicker
-@onready var _bake: BasicButton = $Tools/Bake
+@onready var _bake: Button = $Tools/Bake
 @onready var _busy: CanvasLayer = $Busy
 @onready var _report: AcceptDialog = $BakeReport
 @onready var _details: RichTextLabel = $BakeReport/Details
@@ -203,7 +203,6 @@ func _RememberSaved(folder: String = "") -> void:
 
 func _UpdateTools() -> void:
 	_bake.visible = _editor.GetMapData().terrain != null
-	tools.get_node("Controls").text = "" if _bake.visible else "우클릭·가운데 드래그 이동   ·   휠 확대 / 축소"
 
 
 func _Changed() -> void:
@@ -239,7 +238,7 @@ func _ToggleNavigation() -> void:
 	if not IsBusy() and not _playtest.IsActive():
 		_editor.FinishEditing()
 		_editor.navigationView.Toggle()
-		tools.get_node("Navigation").textKey = "지형 닫기" if _editor.navigationView.visible else "지형 보기"
+		tools.get_node("Navigation").text = "지형 닫기" if _editor.navigationView.visible else "지형 보기"
 
 
 func _Bake() -> void:

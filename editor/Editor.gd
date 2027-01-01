@@ -1,6 +1,6 @@
 extends VBoxContainer
 
-enum Action { NEW, OPEN, SAVE, SAVE_AS, QUIT, CREATE_PROJECT, OPEN_PROJECT, SETTINGS, CLOSE_PROJECT, IMPORT_MAP, RENAME, REMOVE }
+enum Action { NEW, OPEN, SAVE, SAVE_AS, QUIT, CREATE_PROJECT, OPEN_PROJECT, SETTINGS, CLOSE_PROJECT, IMPORT_MAP, RENAME, REMOVE, TOGGLE_CONTENTS }
 
 const ScenarioFile = preload("res://editor/ScenarioFile.gd")
 const DefenseEditor = preload("res://editor/defense/DefenseEditor.gd")
@@ -18,17 +18,15 @@ var _importFolder: String
 
 @export var initialContent: PackedScene
 
-@onready var _play: BasicButton = $Header/Row/Play
-@onready var _fileButton: BasicButton = $Header/Row/File
+@onready var _play: Button = $Header/Row/Play
 @onready var _nameLabel: Label = $Header/Row/ProjectName
-@onready var _menu: PopupMenu = $FileMenu
+@onready var _menuBar: EditorMenuBar = $MenuBar
 @onready var _folder: FileDialog = $Folder
 @onready var _unsaved: ConfirmationDialog = $Unsaved
 @onready var _overwrite: ConfirmationDialog = $Overwrite
 @onready var _message: AcceptDialog = $Message
 @onready var _sidebar: Container = $Workspace/Sidebar
 @onready var _list: ItemList = $Workspace/Sidebar/Column/List
-@onready var _toggle: BasicButton = $Header/Row/Contents
 
 var _content: Control
 var _activeScene: PackedScene
@@ -44,6 +42,13 @@ var _previousAutoQuit: bool
 
 
 func _ready() -> void:
+	_menuBar.fileMenu.id_pressed.connect(_RequestFromMenu)
+	_menuBar.fileMenu.about_to_popup.connect(_BuildFileMenu)
+	_menuBar.editMenu.id_pressed.connect(_RequestFromMenu)
+	_menuBar.editMenu.about_to_popup.connect(_BuildEditMenu)
+	_menuBar.settingsMenu.add_separator()
+	_menuBar.settingsMenu.add_item("시나리오 설정…", Action.SETTINGS)
+	_menuBar.settingsMenu.id_pressed.connect(_OnSettingsItem)
 	_Activate(initialContent, "")
 	$Home.DefenseRequested.connect(OpenWorkspace)
 	$Header/Row/Home.pressed.connect(_ShowHome)
@@ -51,19 +56,13 @@ func _ready() -> void:
 		_ShowHome()
 	else:
 		OpenWorkspace()
-	_column.get_node("Settings").pressed.connect(_Request.bind(Action.SETTINGS))
 	_form.confirmed.connect(_ApplyForm)
-	_column.get_node("Rename").pressed.connect(_Request.bind(Action.RENAME))
-	_column.get_node("Remove").pressed.connect(_Request.bind(Action.REMOVE))
 	$Remove.confirmed.connect(_RemoveMap)
 	_title.text_changed.connect(_NameChanged)
-	_toggle.pressed.connect(_ToggleList)
 	_list.item_selected.connect(_SelectItem)
 	$Workspace/Sidebar/Column/New.pressed.connect(_Request.bind(Action.NEW))
 	$Workspace/Sidebar/Column/Open.pressed.connect(_Request.bind(Action.OPEN))
 	_play.pressed.connect(_Play)
-	_fileButton.pressed.connect(_ShowMenu)
-	_menu.id_pressed.connect(_Request)
 	_folder.current_dir = OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
 	_folder.cancel_button_text = "취소"
 	_folder.dir_selected.connect(_OnFolderSelected)
@@ -102,7 +101,6 @@ func _ShowHome() -> void:
 		return
 	_content.FinishEditing()
 	# 편집본과 시나리오를 유지하고 숨은 화면의 입력만 중단한다.
-	set_process_shortcut_input(false)
 	$Workspace.process_mode = Node.PROCESS_MODE_DISABLED
 	$Workspace.hide()
 	$Header.hide()
@@ -113,14 +111,13 @@ func _ShowHome() -> void:
 
 
 func _ToggleList() -> void:
-	if _DialogVisible() or _content.IsPlaying():
-		return
-	_content.FinishEditing()
-	_sidebar.visible = not _sidebar.visible
-	_toggle.textKey = "콘텐츠 ◂" if _sidebar.visible else "콘텐츠 ▸"
+	if $Workspace.visible:
+		_sidebar.visible = not _sidebar.visible
+	else:
+		OpenWorkspace()
+		_sidebar.show()
 	if _sidebar.visible:
 		_list.ensure_current_is_visible()
-
 
 func _SelectItem(index: int) -> void:
 	if index == _activeRow:
@@ -178,7 +175,7 @@ func _Activate(scene: PackedScene, folder: String) -> void:
 	_content.tools.reparent($Header/Row/Tools, false)
 	_content.process_mode = Node.PROCESS_MODE_INHERIT
 	_content.show()
-	$Header/Row/ContentType.SetText(_content.CONTENT_NAME)
+	$Header/Row/ContentType.text = _content.CONTENT_NAME
 	_message.title = _content.CONTENT_NAME
 	_content.Changed.connect(_UpdateStatus)
 	_content.Imported.connect(_SetCurrentFolder.bind(""))
@@ -209,36 +206,60 @@ func _OnPlayStopped(message: String) -> void:
 
 
 func _BuildMenu() -> void:
-	_menu.clear()
-	_menu.add_item("새 시나리오…", Action.CREATE_PROJECT)
-	_menu.add_item("시나리오 열기…", Action.OPEN_PROJECT)
+	_BuildFileMenu()
+	_BuildEditMenu()
+	var settings: PopupMenu = _menuBar.settingsMenu
+	settings.set_item_disabled(settings.get_item_index(Action.SETTINGS), _project == null)
+
+
+func _BuildFileMenu() -> void:
+	var menu: PopupMenu = _menuBar.fileMenu
+	menu.clear()
+	menu.add_item("새 시나리오…", Action.CREATE_PROJECT)
+	menu.add_item("시나리오 열기…", Action.OPEN_PROJECT)
 	if _project != null:
-		_menu.add_item("시나리오 설정…", Action.SETTINGS)
-		_menu.add_item("시나리오 닫기", Action.CLOSE_PROJECT)
-		_menu.add_separator()
-		_menu.add_item(_content.CONTENT_NAME + " 추가…", Action.NEW, KEY_MASK_CTRL | KEY_N)
-		_menu.add_item("기존 맵 가져오기…", Action.IMPORT_MAP, KEY_MASK_CTRL | KEY_O)
-		_menu.add_item("모두 저장", Action.SAVE, KEY_MASK_CTRL | KEY_S)
+		menu.add_item("시나리오 닫기", Action.CLOSE_PROJECT)
+		menu.add_separator()
+		menu.add_item(_content.CONTENT_NAME + " 추가…", Action.NEW, KEY_MASK_CTRL | KEY_N)
+		menu.add_item("기존 맵 가져오기…", Action.IMPORT_MAP, KEY_MASK_CTRL | KEY_O)
+		menu.add_item("모두 저장", Action.SAVE, KEY_MASK_CTRL | KEY_S)
 		if not _Empty():
-			_content.AddFileActions(_menu)
-		return
-	_menu.add_separator()
-	_menu.add_item("새로 만들기", Action.NEW, KEY_MASK_CTRL | KEY_N)
-	_content.AddCreateActions(_menu)
-	_menu.add_item("열기", Action.OPEN, KEY_MASK_CTRL | KEY_O)
-	_menu.add_separator()
-	_menu.add_item("저장", Action.SAVE, KEY_MASK_CTRL | KEY_S)
-	_menu.add_item("다른 이름으로 저장", Action.SAVE_AS, KEY_MASK_CTRL | KEY_MASK_SHIFT | KEY_S)
-	_content.AddFileActions(_menu)
+			_content.AddFileActions(menu)
+	else:
+		menu.add_separator()
+		menu.add_item("새로 만들기", Action.NEW, KEY_MASK_CTRL | KEY_N)
+		_content.AddCreateActions(menu)
+		menu.add_item("열기", Action.OPEN, KEY_MASK_CTRL | KEY_O)
+		menu.add_separator()
+		menu.add_item("저장", Action.SAVE, KEY_MASK_CTRL | KEY_S)
+		menu.add_item("다른 이름으로 저장", Action.SAVE_AS, KEY_MASK_CTRL | KEY_MASK_SHIFT | KEY_S)
+		_content.AddFileActions(menu)
+	menu.add_separator()
+	menu.add_item("종료", Action.QUIT)
 
 
-func _ShowMenu() -> void:
-	if _DialogVisible() or _content.IsPlaying():
-		return
-	_BuildMenu()
-	var rect: Rect2 = _fileButton.get_global_rect()
-	_menu.popup(Rect2i(Vector2i(rect.position.x, rect.end.y + 6), Vector2i(360, 0)))
+func _BuildEditMenu() -> void:
+	var menu: PopupMenu = _menuBar.editMenu
+	var hasMap: bool = _project != null and not _Empty()
+	menu.clear()
+	menu.add_check_item("콘텐츠 목록", Action.TOGGLE_CONTENTS)
+	menu.set_item_checked(0, $Workspace.visible and _sidebar.visible)
+	menu.add_separator()
+	menu.add_item("맵 이름 변경…", Action.RENAME)
+	menu.set_item_disabled(menu.get_item_index(Action.RENAME), not hasMap)
+	menu.add_item("목록에서 제거…", Action.REMOVE)
+	menu.set_item_disabled(menu.get_item_index(Action.REMOVE), not hasMap)
 
+
+func _RequestFromMenu(action: int) -> void:
+	if action not in [Action.QUIT, Action.TOGGLE_CONTENTS] and not $Workspace.visible:
+		OpenWorkspace()
+	_Request(action)
+
+
+func _OnSettingsItem(id: int) -> void:
+	if id == Action.SETTINGS and _project != null:
+		_Request(id)
 
 func _DialogVisible() -> bool:
 	return $Remove.visible or _form.visible or _content.IsBusy() or _folder.visible or _unsaved.visible or _overwrite.visible or _message.visible
@@ -249,7 +270,7 @@ func _shortcut_input(event: InputEvent) -> void:
 		return
 	if not event.ctrl_pressed or event.alt_pressed or event.meta_pressed:
 		return
-	if _menu.activate_item_by_event(event):
+	if _menuBar.fileMenu.activate_item_by_event(event):
 		get_viewport().set_input_as_handled()
 
 
@@ -262,6 +283,8 @@ func _Request(action: int) -> void:
 		return
 	_content.FinishEditing()
 	match action:
+		Action.TOGGLE_CONTENTS:
+			_ToggleList()
 		Action.CREATE_PROJECT, Action.OPEN_PROJECT:
 			_ConfirmChange(_PickProject.bind(action))
 		Action.SETTINGS:
@@ -542,14 +565,10 @@ func _ShowProject(index: int) -> void:
 	_content.tools.visible = active
 	_play.visible = active
 	$Header/Row/ContentType.visible = active
-	_column.get_node("Settings").visible = _project != null
-	_column.get_node("New").textKey = "+ 맵 추가" if _project != null else "새로 만들기"
-	_column.get_node("Open").textKey = "기존 맵 가져오기" if _project != null else "폴더 열기"
-	_column.get_node("Rename").visible = _project != null and active
-	_column.get_node("Remove").visible = _project != null and active
+	_column.get_node("New").text = "+ 맵 추가" if _project != null else "새로 만들기"
+	_column.get_node("Open").text = "기존 맵 가져오기" if _project != null else "폴더 열기"
 	_column.get_node("Hint").text = "Ctrl+S로 모두 저장" if _project != null else "목록은 에디터를 닫으면 초기화됩니다."
 	_sidebar.show()
-	_toggle.textKey = "콘텐츠 ◂"
 	_BuildMenu()
 	if _project != null:
 		for entry in _project.data.contents:

@@ -10,7 +10,7 @@ const Validator = preload("res://editor/defense/DefensePlaytestValidator.gd")
 const BATTLE: PackedScene = preload("res://scene/DefenseScene.tscn")
 
 @onready var _overlay: CanvasLayer = $Overlay
-@onready var _stopButton: BasicButton = $Overlay/Stop
+@onready var _stopButton: Button = $Overlay/Stop
 
 var _battle: DefenseScene
 var _stopping: bool = false

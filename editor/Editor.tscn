@@ -1,38 +1,17 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://ui/common/parchment/ParchmentPanel.gd" id="1_panel"]
-[ext_resource type="PackedScene" path="res://ui/common/parchment/ParchmentBadge.tscn" id="2_badge"]
 [ext_resource type="PackedScene" path="res://editor/defense/DefenseEditor.tscn" id="3_content"]
-[ext_resource type="PackedScene" path="res://ui/common/buttons/BasicButton.tscn" id="4_button"]
+
 [ext_resource type="Script" path="res://editor/Editor.gd" id="5_editor"]
-[ext_resource type="Theme" path="res://editor/EditorDialogTheme.tres" id="6_dialog"]
+
 [ext_resource type="PackedScene" path="res://editor/EditorHome.tscn" id="7_home"]
 
-[sub_resource type="StyleBoxEmpty" id="NoFill"]
+[ext_resource type="Theme" path="res://editor/theme/EditorTheme.tres" id="editor_theme"]
 
-[sub_resource type="StyleBoxFlat" id="MenuPaper"]
-bg_color = Color(0.94, 0.8, 0.58, 1)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.36, 0.2, 0.09, 1)
-content_margin_left = 12.0
-content_margin_right = 12.0
-content_margin_top = 10.0
-content_margin_bottom = 10.0
-
-[sub_resource type="StyleBoxFlat" id="MenuHover"]
-bg_color = Color(0.36, 0.19, 0.075, 1)
-
-[sub_resource type="StyleBoxFlat" id="ListPaper"]
-bg_color = Color(1, 0.91, 0.69, 0.52)
-content_margin_left = 8.0
-content_margin_top = 10.0
-content_margin_right = 8.0
-content_margin_bottom = 10.0
+[ext_resource type="PackedScene" path="res://editor/common/EditorMenuBar.tscn" id="menu_bar"]
 
 [node name="Editor" type="VBoxContainer"]
+theme = ExtResource("editor_theme")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -42,50 +21,37 @@ theme_override_constants/separation = 0
 script = ExtResource("5_editor")
 initialContent = ExtResource("3_content")
 
+[node name="MenuBar" parent="." instance=ExtResource("menu_bar")]
+layout_mode = 2
+
 [node name="Home" parent="." instance=ExtResource("7_home")]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="Header" type="Container" parent="."]
+[node name="Header" type="PanelContainer" parent="."]
+theme_type_variation = &"EditorToolbar"
 visible = false
 layout_mode = 2
-script = ExtResource("1_panel")
-contentMarginLeft = 32
-contentMarginRight = 32
 
 [node name="Row" type="HBoxContainer" parent="Header"]
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_override_constants/separation = 8
 
-[node name="Home" parent="Header/Row" instance=ExtResource("4_button")]
+[node name="Home" type="Button" parent="Header/Row"]
 custom_minimum_size = Vector2(132, 48)
 layout_mode = 2
-textKey = "‹  에디터 홈"
-maxFontSize = 20
-horizontalPadding = 12.0
+text = "‹ 에디터 홈"
+theme_override_font_sizes/font_size = 20
 
-[node name="File" parent="Header/Row" instance=ExtResource("4_button")]
-custom_minimum_size = Vector2(120, 48)
-layout_mode = 2
-textKey = "파일 ▾"
-maxFontSize = 20
-
-[node name="Contents" parent="Header/Row" instance=ExtResource("4_button")]
-custom_minimum_size = Vector2(138, 48)
-layout_mode = 2
-textKey = "콘텐츠 ▸"
-maxFontSize = 20
-horizontalPadding = 12.0
-
-[node name="ContentType" parent="Header/Row" instance=ExtResource("2_badge")]
+[node name="ContentType" type="Label" parent="Header/Row"]
+theme_type_variation = &"EditorAccent"
 layout_mode = 2
 size_flags_vertical = 4
 text = ""
 
 [node name="ProjectName" type="Label" parent="Header/Row"]
-custom_minimum_size = Vector2(164, 0)
+custom_minimum_size = Vector2(132, 0)
 layout_mode = 2
-theme_type_variation = &"ParchmentLabel"
 theme_override_font_sizes/font_size = 20
 text_overrun_behavior = 3
 
@@ -93,11 +59,12 @@ text_overrun_behavior = 3
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Play" parent="Header/Row" instance=ExtResource("4_button")]
+[node name="Play" type="Button" parent="Header/Row"]
+theme_type_variation = &"EditorPrimaryButton"
 custom_minimum_size = Vector2(200, 48)
 layout_mode = 2
-textKey = "테스트 플레이"
-maxFontSize = 21
+text = "테스트 플레이"
+theme_override_font_sizes/font_size = 21
 
 [node name="Workspace" type="HBoxContainer" parent="."]
 visible = false
@@ -105,74 +72,42 @@ layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 0
 
-[node name="Sidebar" type="Container" parent="Workspace"]
+[node name="Sidebar" type="PanelContainer" parent="Workspace"]
 visible = false
 custom_minimum_size = Vector2(238, 0)
 layout_mode = 2
-script = ExtResource("1_panel")
-contentMarginLeft = 20
-contentMarginRight = 20
-contentMarginTop = 28
-contentMarginBottom = 26
 
 [node name="Column" type="VBoxContainer" parent="Workspace/Sidebar"]
 theme_override_constants/separation = 14
 
 [node name="Title" type="Label" parent="Workspace/Sidebar/Column"]
-theme_type_variation = &"ParchmentTitleLabel"
+theme_type_variation = &"EditorHeading"
 theme_override_font_sizes/font_size = 26
 text_overrun_behavior = 3
 text = "콘텐츠"
 
 [node name="Type" type="Label" parent="Workspace/Sidebar/Column"]
-theme_type_variation = &"ParchmentLabel"
 theme_override_font_sizes/font_size = 20
 text = "이번에 연 항목"
-
-[node name="Settings" parent="Workspace/Sidebar/Column" instance=ExtResource("4_button")]
-visible = false
-custom_minimum_size = Vector2(0, 44)
-textKey = "시나리오 설정"
-maxFontSize = 19
 
 [node name="List" type="ItemList" parent="Workspace/Sidebar/Column"]
 size_flags_vertical = 3
 fixed_column_width = 156
-theme_override_styles/panel = SubResource("ListPaper")
-theme_override_styles/selected = SubResource("MenuHover")
-theme_override_styles/selected_focus = SubResource("MenuHover")
-theme_override_styles/hovered_selected = SubResource("MenuHover")
-theme_override_styles/hovered_selected_focus = SubResource("MenuHover")
-theme_override_colors/font_color = Color(0.21, 0.12, 0.045, 1)
-theme_override_colors/font_selected_color = Color(1, 0.93, 0.73, 1)
-theme_override_colors/font_hovered_color = Color(0.42, 0.17, 0.04, 1)
 theme_override_constants/v_separation = 15
 theme_override_font_sizes/font_size = 19
 
-[node name="New" parent="Workspace/Sidebar/Column" instance=ExtResource("4_button")]
+[node name="New" type="Button" parent="Workspace/Sidebar/Column"]
 custom_minimum_size = Vector2(0, 48)
-textKey = "새로 만들기"
-maxFontSize = 20
+text = "새로 만들기"
+theme_override_font_sizes/font_size = 20
 
-[node name="Open" parent="Workspace/Sidebar/Column" instance=ExtResource("4_button")]
+[node name="Open" type="Button" parent="Workspace/Sidebar/Column"]
 custom_minimum_size = Vector2(0, 48)
-textKey = "폴더 열기"
-maxFontSize = 20
-
-[node name="Rename" parent="Workspace/Sidebar/Column" instance=ExtResource("4_button")]
-visible = false
-custom_minimum_size = Vector2(0, 44)
-textKey = "이름 변경"
-maxFontSize = 19
-
-[node name="Remove" parent="Workspace/Sidebar/Column" instance=ExtResource("4_button")]
-visible = false
-custom_minimum_size = Vector2(0, 44)
-textKey = "목록에서 제거"
-maxFontSize = 19
+text = "폴더 열기"
+theme_override_font_sizes/font_size = 20
 
 [node name="Hint" type="Label" parent="Workspace/Sidebar/Column"]
-theme_type_variation = &"ParchmentSmallLabel"
+theme_type_variation = &"EditorMuted"
 theme_override_font_sizes/font_size = 17
 autowrap_mode = 2
 text = "목록은 에디터를 닫으면 초기화됩니다."
@@ -181,24 +116,21 @@ text = "목록은 에디터를 닫으면 초기화됩니다."
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Empty" type="CenterContainer" parent="Workspace"]
+[node name="Empty" type="PanelContainer" parent="Workspace"]
+theme_type_variation = &"EditorCanvas"
 visible = false
 size_flags_horizontal = 3
 
-[node name="Paper" type="Container" parent="Workspace/Empty"]
-script = ExtResource("1_panel")
-contentMarginLeft = 52
-contentMarginRight = 52
-contentMarginTop = 40
-contentMarginBottom = 40
+[node name="Paper" type="PanelContainer" parent="Workspace/Empty"]
+size_flags_horizontal = 4
+size_flags_vertical = 4
 
 [node name="Guide" type="Label" parent="Workspace/Empty/Paper"]
-theme_type_variation = &"ParchmentLabel"
 text = "아직 맵이 없습니다.\n콘텐츠 목록에서 맵을 추가하거나 가져오세요."
 horizontal_alignment = 1
 
 [node name="Form" type="ConfirmationDialog" parent="."]
-theme = ExtResource("6_dialog")
+theme = ExtResource("editor_theme")
 cancel_button_text = "취소"
 dialog_hide_on_ok = false
 
@@ -212,54 +144,37 @@ placeholder_text = "이름"
 
 [node name="Tycoon" type="CheckBox" parent="Form/Fields"]
 text = "타이쿤 포함"
-theme_override_styles/normal = SubResource("NoFill")
-theme_override_styles/hover = SubResource("NoFill")
-theme_override_styles/pressed = SubResource("NoFill")
-theme_override_styles/hover_pressed = SubResource("NoFill")
-theme_override_colors/font_hover_color = Color(0.19, 0.1, 0.04, 1)
-theme_override_colors/font_hover_pressed_color = Color(0.19, 0.1, 0.04, 1)
-theme_override_colors/font_color = Color(0.19, 0.1, 0.04, 1)
-theme_override_colors/font_pressed_color = Color(0.19, 0.1, 0.04, 1)
 
 [node name="Hint" type="Label" parent="Form/Fields"]
 custom_minimum_size = Vector2(490, 60)
 autowrap_mode = 3
 
-[node name="FileMenu" type="PopupMenu" parent="."]
-theme_override_styles/panel = SubResource("MenuPaper")
-theme_override_styles/hover = SubResource("MenuHover")
-theme_override_colors/font_color = Color(0.19, 0.1, 0.04, 1)
-theme_override_colors/font_hover_color = Color(1, 0.94, 0.79, 1)
-theme_override_colors/font_accelerator_color = Color(0.51, 0.3, 0.13, 1)
-theme_override_constants/v_separation = 16
-theme_override_font_sizes/font_size = 20
-
 [node name="Folder" type="FileDialog" parent="."]
-theme = ExtResource("6_dialog")
+theme = ExtResource("editor_theme")
 file_mode = 2
 access = 2
 size = Vector2i(940, 640)
 
 [node name="Unsaved" type="ConfirmationDialog" parent="."]
-theme = ExtResource("6_dialog")
+theme = ExtResource("editor_theme")
 title = "미저장 변경사항"
 dialog_text = "현재 콘텐츠의 변경사항을 저장하시겠습니까?"
 ok_button_text = "저장"
 cancel_button_text = "취소"
 
 [node name="Remove" type="ConfirmationDialog" parent="."]
-theme = ExtResource("6_dialog")
+theme = ExtResource("editor_theme")
 title = "목록에서 제거"
 ok_button_text = "목록에서 제거"
 cancel_button_text = "취소"
 
 [node name="Overwrite" type="ConfirmationDialog" parent="."]
-theme = ExtResource("6_dialog")
+theme = ExtResource("editor_theme")
 title = "덮어쓰기 확인"
 ok_button_text = "덮어쓰기"
 cancel_button_text = "취소"
 
 [node name="Message" type="AcceptDialog" parent="."]
-theme = ExtResource("6_dialog")
+theme = ExtResource("editor_theme")
 title = "TOD 에디터"
 ok_button_text = "확인"

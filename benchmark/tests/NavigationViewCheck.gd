@@ -62,7 +62,7 @@ func _Display() -> bool:
 	if not _Check(_panel.visible and _panel._regions.disabled, "미베이크 표시"):
 		return false
 	_Check(_ui.size.x <= root.get_visible_rect().size.x, "지형 보기 가로 폭")
-	_Check(_panel._regions.get_theme_stylebox("pressed").bg_color.r > 0.5, "양피지 체크 배경")
+	_Check(_panel._regions.get_theme_stylebox("pressed") == _ui.theme.get_stylebox("pressed", "CheckBox"), "지형 체크박스에 공통 에디터 테마 적용")
 	_Press(_panel._mask)
 	await _Frames()
 	_Check(_panel._maskTexture != null, "마스크 표시")
@@ -179,5 +179,9 @@ func _Errors(data: RefCounted) -> bool:
 	_ui._message.hide()
 	await _ClickIssue()
 	_Check(_editor._center == Vector2(192, 192) and _panel._detail.text.contains("스폰 Key 73"), "스폰 접근 오류 이동")
-	_Check(_panel._issues.get_theme_stylebox("hovered_selected_focus").bg_color.r < 0.5, "선택 행 대비")
+	var selectedRow: StyleBoxFlat = _panel._issues.get_theme_stylebox("hovered_selected_focus") as StyleBoxFlat
+	var rowText: Color = _panel._issues.get_theme_color("font_selected_color")
+	var backgroundLight: float = selectedRow.bg_color.srgb_to_linear().get_luminance()
+	var foregroundLight: float = rowText.srgb_to_linear().get_luminance()
+	_Check((maxf(backgroundLight, foregroundLight) + 0.05) / (minf(backgroundLight, foregroundLight) + 0.05) >= 4.5, "선택 행 대비")
 	return true

@@ -1,0 +1,91 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://editor/database/DatabaseEditor.tscn" id="1_editor"]
+[ext_resource type="Theme" path="res://editor/theme/EditorTheme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://editor/common/EditorFloatingPopup.gd" id="3_popup"]
+
+[node name="DatabaseWindow" type="CanvasLayer"]
+layer = 10
+visible = false
+script = ExtResource("3_popup")
+
+[node name="Frame" type="PanelContainer" parent="."]
+offset_right = 1040.0
+offset_bottom = 694.0
+theme = ExtResource("2_theme")
+theme_type_variation = &"EditorPopupFrame"
+
+[node name="Surface" type="Control" parent="Frame"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Layout" type="VBoxContainer" parent="Frame/Surface"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="TitleBar" type="PanelContainer" parent="Frame/Surface/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"EditorMenuStrip"
+
+[node name="Row" type="HBoxContainer" parent="Frame/Surface/Layout/TitleBar"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="Spacer" type="Control" parent="Frame/Surface/Layout/TitleBar/Row"]
+custom_minimum_size = Vector2(42, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Frame/Surface/Layout/TitleBar/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "데이터베이스"
+horizontal_alignment = 1
+
+[node name="Close" type="Button" parent="Frame/Surface/Layout/TitleBar/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(42, 34)
+layout_mode = 2
+tooltip_text = "데이터베이스 닫기"
+theme_type_variation = &"EditorCloseButton"
+accessibility_name = "데이터베이스 닫기"
+
+[node name="DatabaseEditor" parent="Frame/Surface/Layout" instance=ExtResource("1_editor")]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ResizeGrip" type="Control" parent="Frame/Surface"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -18.0
+offset_top = -18.0
+mouse_default_cursor_shape = 12
+tooltip_text = "창 크기 조절"
+
+[node name="Mark" type="Label" parent="Frame/Surface/ResizeGrip"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_type_variation = &"EditorMuted"
+theme_override_font_sizes/font_size = 13
+text = "◢"
+horizontal_alignment = 2
+vertical_alignment = 2
+
+[connection signal="pressed" from="Frame/Surface/Layout/TitleBar/Row/Close" to="." method="hide"]

@@ -1,0 +1,187 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://editor/database/DatabaseEditor.gd" id="1_editor"]
+
+[ext_resource type="Theme" path="res://editor/theme/EditorTheme.tres" id="editor_theme"]
+
+[ext_resource type="PackedScene" path="res://editor/common/EditorDivider.tscn" id="editor_divider"]
+
+[sub_resource type="ButtonGroup" id="ButtonGroup_tabs"]
+resource_local_to_scene = true
+
+[node name="DatabaseEditor" type="VBoxContainer"]
+theme = ExtResource("editor_theme")
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
+script = ExtResource("1_editor")
+
+[node name="Layout" type="HBoxContainer" parent="."]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 0
+
+[node name="Navigation" type="PanelContainer" parent="Layout"]
+custom_minimum_size = Vector2(224, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Scroll" type="ScrollContainer" parent="Layout/Navigation"]
+layout_mode = 2
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Tabs" type="VBoxContainer" parent="Layout/Navigation/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="Character" type="Button" parent="Layout/Navigation/Scroll/Tabs"]
+theme_type_variation = &"EditorNavButton"
+layout_mode = 2
+custom_minimum_size = Vector2(0, 36)
+toggle_mode = true
+button_group = SubResource("ButtonGroup_tabs")
+text = "캐릭터"
+alignment = 0
+
+[node name="Unit" type="Button" parent="Layout/Navigation/Scroll/Tabs"]
+theme_type_variation = &"EditorNavButton"
+layout_mode = 2
+custom_minimum_size = Vector2(0, 36)
+toggle_mode = true
+button_pressed = true
+button_group = SubResource("ButtonGroup_tabs")
+text = "유닛"
+alignment = 0
+
+[node name="Divider1" parent="Layout/Navigation/Scroll/Tabs" instance=ExtResource("editor_divider")]
+layout_mode = 2
+
+[node name="Attack" type="Button" parent="Layout/Navigation/Scroll/Tabs"]
+theme_type_variation = &"EditorNavButton"
+layout_mode = 2
+custom_minimum_size = Vector2(0, 36)
+toggle_mode = true
+button_group = SubResource("ButtonGroup_tabs")
+text = "공격"
+alignment = 0
+
+[node name="Skill" type="Button" parent="Layout/Navigation/Scroll/Tabs"]
+theme_type_variation = &"EditorNavButton"
+layout_mode = 2
+custom_minimum_size = Vector2(0, 36)
+toggle_mode = true
+button_group = SubResource("ButtonGroup_tabs")
+text = "스킬"
+alignment = 0
+
+[node name="Effect" type="Button" parent="Layout/Navigation/Scroll/Tabs"]
+theme_type_variation = &"EditorNavButton"
+layout_mode = 2
+custom_minimum_size = Vector2(0, 36)
+toggle_mode = true
+button_group = SubResource("ButtonGroup_tabs")
+text = "효과"
+alignment = 0
+
+[node name="CombatObject" type="Button" parent="Layout/Navigation/Scroll/Tabs"]
+theme_type_variation = &"EditorNavButton"
+layout_mode = 2
+custom_minimum_size = Vector2(0, 36)
+toggle_mode = true
+button_group = SubResource("ButtonGroup_tabs")
+text = "전투 오브젝트"
+alignment = 0
+
+[node name="Attribute" type="Button" parent="Layout/Navigation/Scroll/Tabs"]
+theme_type_variation = &"EditorNavButton"
+layout_mode = 2
+custom_minimum_size = Vector2(0, 36)
+toggle_mode = true
+button_group = SubResource("ButtonGroup_tabs")
+text = "속성"
+alignment = 0
+
+[node name="Divider2" parent="Layout/Navigation/Scroll/Tabs" instance=ExtResource("editor_divider")]
+layout_mode = 2
+
+[node name="Equipment" type="Button" parent="Layout/Navigation/Scroll/Tabs"]
+theme_type_variation = &"EditorNavButton"
+layout_mode = 2
+custom_minimum_size = Vector2(0, 36)
+toggle_mode = true
+button_group = SubResource("ButtonGroup_tabs")
+text = "장비"
+alignment = 0
+
+[node name="Item" type="Button" parent="Layout/Navigation/Scroll/Tabs"]
+theme_type_variation = &"EditorNavButton"
+layout_mode = 2
+custom_minimum_size = Vector2(0, 36)
+toggle_mode = true
+button_group = SubResource("ButtonGroup_tabs")
+text = "아이템"
+alignment = 0
+
+[node name="Divider3" parent="Layout/Navigation/Scroll/Tabs" instance=ExtResource("editor_divider")]
+layout_mode = 2
+
+[node name="Facility" type="Button" parent="Layout/Navigation/Scroll/Tabs"]
+theme_type_variation = &"EditorNavButton"
+layout_mode = 2
+custom_minimum_size = Vector2(0, 36)
+toggle_mode = true
+button_group = SubResource("ButtonGroup_tabs")
+text = "시설"
+alignment = 0
+
+[node name="Resource" type="Button" parent="Layout/Navigation/Scroll/Tabs"]
+theme_type_variation = &"EditorNavButton"
+layout_mode = 2
+custom_minimum_size = Vector2(0, 36)
+toggle_mode = true
+button_group = SubResource("ButtonGroup_tabs")
+text = "자원"
+alignment = 0
+
+[node name="Indicator" type="Button" parent="Layout/Navigation/Scroll/Tabs"]
+theme_type_variation = &"EditorNavButton"
+layout_mode = 2
+custom_minimum_size = Vector2(0, 36)
+toggle_mode = true
+button_group = SubResource("ButtonGroup_tabs")
+text = "지표"
+alignment = 0
+
+[node name="Divider4" parent="Layout/Navigation/Scroll/Tabs" instance=ExtResource("editor_divider")]
+layout_mode = 2
+
+[node name="Tag" type="Button" parent="Layout/Navigation/Scroll/Tabs"]
+theme_type_variation = &"EditorNavButton"
+layout_mode = 2
+custom_minimum_size = Vector2(0, 36)
+toggle_mode = true
+button_group = SubResource("ButtonGroup_tabs")
+text = "태그"
+alignment = 0
+
+[node name="Content" type="PanelContainer" parent="Layout"]
+theme_type_variation = &"EditorCanvas"
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 4.0
+
+[node name="Page" type="VBoxContainer" parent="Layout/Content"]
+layout_mode = 2
+
+[node name="PageTitle" type="Label" parent="Layout/Content/Page"]
+theme_type_variation = &"EditorHeading"
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3

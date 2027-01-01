@@ -1,4 +1,4 @@
-extends ParchmentPanel
+extends PanelContainer
 
 signal FocusRequested(world: Vector2)
 
@@ -44,6 +44,7 @@ func Initialize(map: Sprite2D, layer: Control) -> void:
 	_issues.item_activated.connect(_OnIssueClicked.bind(Vector2.ZERO, MOUSE_BUTTON_LEFT))
 	_opacity.value_changed.connect(_SetOpacity)
 	_SetOpacity(_opacity.value)
+	_size.get_popup().theme = theme
 	_size.item_selected.connect(_RefreshList.unbind(1))
 	_list.item_selected.connect(_Select)
 	_list.empty_clicked.connect(_Select.bind(-1).unbind(2))

@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://editor/common/EditorDivider.gd" id="1_divider"]
+
+[node name="EditorDivider" type="Control"]
+mouse_filter = 2
+script = ExtResource("1_divider")

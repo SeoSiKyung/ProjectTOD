@@ -8,13 +8,13 @@ const Point = DefenseMapData.DefenseSpawnPointData
 
 enum Mode { ADD, EDIT, DUPLICATE }
 
-@onready var _toggle: BasicButton = $Paper/Column/Bar/Toggle
+@onready var _toggle: Button = $Paper/Column/Bar/Toggle
 @onready var _summary: Label = $Paper/Column/Bar/Summary
 @onready var _filter: OptionButton = $Paper/Column/Bar/Filter
-@onready var _add: BasicButton = $Paper/Column/Bar/Add
-@onready var _edit: BasicButton = $Paper/Column/Bar/Edit
-@onready var _duplicate: BasicButton = $Paper/Column/Bar/Duplicate
-@onready var _delete: BasicButton = $Paper/Column/Bar/Delete
+@onready var _add: Button = $Paper/Column/Bar/Add
+@onready var _edit: Button = $Paper/Column/Bar/Edit
+@onready var _duplicate: Button = $Paper/Column/Bar/Duplicate
+@onready var _delete: Button = $Paper/Column/Bar/Delete
 @onready var _list: Tree = $Paper/Column/List
 @onready var _dialog: ConfirmationDialog = $Dialog
 @onready var _time: LineEdit = $Dialog/Form/Fields/Time
@@ -33,9 +33,6 @@ var _editing: DefenseSpawnData
 func _ready() -> void:
 	for option: OptionButton in [_filter, _point, _enemy]:
 		option.get_popup().theme = _dialog.theme
-		option.add_theme_stylebox_override("hover_pressed", option.get_theme_stylebox("normal"))
-		option.add_theme_color_override("font_hover_pressed_color", option.get_theme_color("font_color"))
-		option.add_theme_color_override("icon_normal_color", Color("593217"))
 	for enemy: CharacterData in GameDataManager.GetCharacterDataByType(CharacterType.ENEMY):
 		_enemy.add_item(enemy.characterName)
 		_enemy.set_item_metadata(_enemy.item_count - 1, enemy.characterKey)
@@ -60,7 +57,7 @@ func _FitFilter() -> void:
 	var compact: bool = size.x < 1150.0
 	_filter.custom_minimum_size.x = 190.0 if compact else 315.0
 	_add.custom_minimum_size.x = 100.0 if compact else 124.0
-	for button: BasicButton in [_edit, _duplicate, _delete]:
+	for button: Button in [_edit, _duplicate, _delete]:
 		button.custom_minimum_size.x = 80.0 if compact else 104.0
 	if _data != null and _data.spawnPoints.is_empty():
 		_ShowEmptySummary()
@@ -94,7 +91,7 @@ func RefreshPoints() -> void:
 		_point.add_item(label)
 		if point == _filterPoint:
 			_filter.select(_filter.item_count - 1)
-	_add.SetDisabled(_point.item_count == 0 or _enemy.item_count == 0)
+	_add.disabled = _point.item_count == 0 or _enemy.item_count == 0
 	_Refresh()
 
 
@@ -117,7 +114,7 @@ func HasPanelFocus() -> bool:
 
 func _Toggle() -> void:
 	_list.visible = not _list.visible
-	_toggle.textKey = "웨이브 접기" if _list.visible else "웨이브 펼치기"
+	_toggle.text = "웨이브 접기" if _list.visible else "웨이브 펼치기"
 	for control: Control in [_filter, _add, _edit, _duplicate, _delete]:
 		control.visible = _list.visible
 
@@ -160,8 +157,8 @@ func _Refresh() -> void:
 
 
 func _UpdateButtons() -> void:
-	for button: BasicButton in [_edit, _duplicate, _delete]:
-		button.SetDisabled(_selected == null)
+	for button: Button in [_edit, _duplicate, _delete]:
+		button.disabled = _selected == null
 
 
 func _OnSelected() -> void:

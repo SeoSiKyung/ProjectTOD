@@ -12,6 +12,16 @@ Godot에서 [Editor.tscn](Editor.tscn)을 현재 씬으로 실행한다. 게임 
 | [DefenseMapFile.gd](defense/DefenseMapFile.gd), [DefenseTerrain.gd](defense/DefenseTerrain.gd) | 단독 프로젝트의 JSON, 이미지, 베이크 검증 및 복원 |
 | [DefensePlaytestController.gd](defense/DefensePlaytestController.gd) | 편집 데이터를 검증해 전투에 전달하고 종료와 상태 복원을 처리 |
 
+## 화면 테마
+
+상단 공용 메뉴는 **파일 / 편집 / 설정** 순서다. 그 아래 도구줄에는 홈의 디펜스 사이클 만들기·데이터베이스 또는 현재 편집 화면의 전용 도구가 표시된다. 맵 목록은 **편집 → 콘텐츠 목록**에서 열고, 시나리오 이름과 타이쿤 포함 여부는 **설정 → 시나리오 설정**에서 편집한다.
+
+**설정 → 다크 모드**를 선택하면 에디터 테마가 전환된다. 초기 모드는 라이트이며 다크 모드가 켜져 있으면 메뉴 항목에 체크가 표시된다. 데이터베이스 팝업은 메인 에디터의 테마 설정을 따라간다.
+
+새 에디터 씬은 [공용 메뉴](common/EditorMenuBar.tscn), [에디터 UI 규칙](../ui/README.md#에디터-ui)과 [공유 Theme](theme/EditorTheme.tres)를 사용한다. DB는 [DatabaseEditor.tscn](database/DatabaseEditor.tscn)으로 단독 실행하거나 [DatabaseWindow.tscn](database/DatabaseWindow.tscn)을 인스턴스화하고 `popup_centered()`를 호출해 열 수 있다. DB 팝업은 메인 에디터의 뷰포트에 직접 그리며, 제목 표시줄을 끌어 이동하고 오른쪽 아래에서 크기를 조절한다.
+
+DB 화면의 구현 범위와 공용 UI 구성은 [인수인계서](../docs/EditorDatabaseUI_Handoff.md)를 참고한다.
+
 ## 콘텐츠 화면 연결
 
 1. 담당 폴더에 `Control` 기반 진입 씬을 만들고 편집 영역의 레이아웃과 입력을 그 안에서 구성한다. [공통 UI 규칙](../ui/README.md)을 따른다. 전용 도구는 진입 씬의 `HBoxContainer`에 두고 `tools`로 노출한다.

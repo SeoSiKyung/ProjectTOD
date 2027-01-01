@@ -18,12 +18,12 @@ const MAX_ZOOM: float = 4.0
 @onready var _waves: WavePanel = $Workspace/Canvas/Waves
 @onready var _deletePoint: ConfirmationDialog = $DeletePoint
 @onready var _list: ItemList = $Workspace/Inspector/Column/List
-@onready var _commandPost: BasicButton = $Workspace/Inspector/Column/CommandPost
-@onready var _restore: BasicButton = $Workspace/Inspector/Column/Restore
+@onready var _commandPost: Button = $Workspace/Inspector/Column/CommandPost
+@onready var _restore: Button = $Workspace/Inspector/Column/Restore
 @onready var _properties: Label = $Workspace/Inspector/Column/Properties
 @onready var _keyLabel: Label = $Workspace/Inspector/Column/Fields/KeyLabel
-@onready var _add: BasicButton = $Workspace/Inspector/Column/Add
-@onready var _delete: BasicButton = $Workspace/Inspector/Column/Delete
+@onready var _add: Button = $Workspace/Inspector/Column/Add
+@onready var _delete: Button = $Workspace/Inspector/Column/Delete
 @onready var _hint: Label = $Workspace/Inspector/Column/Hint
 @onready var _key: LineEdit = $Workspace/Inspector/Column/Fields/Key
 @onready var _x: LineEdit = $Workspace/Inspector/Column/Fields/X
@@ -31,8 +31,8 @@ const MAX_ZOOM: float = 4.0
 @onready var _mapInfo: Label = $Status/Row/MapInfo
 @onready var _coordinates: Label = $Status/Row/Coordinates
 @onready var _zoomLabel: Label = $Status/Row/Zoom
-@onready var _zoomIn: BasicButton = $Status/Row/ZoomIn
-@onready var _zoomOut: BasicButton = $Status/Row/ZoomOut
+@onready var _zoomIn: Button = $Status/Row/ZoomIn
+@onready var _zoomOut: Button = $Status/Row/ZoomOut
 
 var commandPostPlacement: CommandPostPlacement
 var _builtinPlacement: CommandPostPlacement
@@ -54,6 +54,8 @@ var _originalPosition: Vector2
 
 
 func _ready() -> void:
+	_view.theme_changed.connect(_UpdateMapBackground)
+	_UpdateMapBackground()
 	_mapSize = _map.texture.get_size()
 	var navigation := NavigationService.new()
 	navigation.navigationData = preload("res://maps/2_navigation.res")
@@ -96,6 +98,10 @@ func _ready() -> void:
 	_zoomOut.pressed.connect(_ZoomAtCenter.bind(1.0 / ZOOM_STEP))
 	_ClearCoordinates()
 	_OnViewResized()
+
+
+func _UpdateMapBackground() -> void:
+	_view.color = _view.get_theme_color("background", "EditorMap")
 
 
 func IsDialogVisible() -> bool:
@@ -503,7 +509,7 @@ func _ToggleAdd() -> void:
 		_hint.text = "최대 Key에 도달했습니다."
 		return
 	_adding = true
-	_add.textKey = "추가 취소"
+	_add.text = "추가 취소"
 	_hint.text = "맵을 클릭해 위치를 지정하세요.\nEsc로 추가를 취소합니다."
 	_view.mouse_default_cursor_shape = Control.CURSOR_CROSS
 
@@ -547,7 +553,7 @@ func _OnListSelected(index: int) -> void:
 func _Select(spawn: DefenseSpawnPointData, commandPost: bool = false) -> void:
 	_CommitCellEdit()
 	_adding = false
-	_add.textKey = "+  스폰 추가"
+	_add.text = "+  스폰 추가"
 	_EndDrag()
 	_selected = spawn
 	_cpSelected = commandPost
@@ -567,7 +573,7 @@ func _Select(spawn: DefenseSpawnPointData, commandPost: bool = false) -> void:
 		_hint.text = "지휘소를 드래그하거나\n셀 좌표를 입력하세요."
 	else:
 		_hint.text = "맵의 마커나 목록에서\n스폰 위치를 선택하세요."
-	_delete.SetDisabled(spawn == null)
+	_delete.disabled = spawn == null
 	_key.editable = spawn != null
 	_x.editable = spawn != null or commandPost
 	_y.editable = spawn != null or commandPost
@@ -590,7 +596,7 @@ func _UpdateListEntry() -> void:
 
 
 func _ShowFields() -> void:
-	_commandPost.textKey = "지휘소     %s" % _data.commandPostCell
+	_commandPost.text = "지휘소     %s" % _data.commandPostCell
 	if _cpSelected:
 		_x.text = str(_previewCell.x)
 		_y.text = str(_previewCell.y)
